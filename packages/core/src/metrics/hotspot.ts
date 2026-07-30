@@ -66,8 +66,13 @@ function rankNormalizer(values: number[]): (v: number) => number {
 }
 
 function minmaxNormalizer(values: number[]): (v: number) => number {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  // Math.min(...values) は要素数が多いとスタックオーバーフローするためループで求める
+  let min = Infinity;
+  let max = -Infinity;
+  for (const v of values) {
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
   if (!Number.isFinite(min) || max === min) return () => 0;
   return (v: number): number => (v - min) / (max - min);
 }

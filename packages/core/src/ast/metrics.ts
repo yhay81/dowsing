@@ -288,23 +288,23 @@ export function analyzeSource(filePath: string, source: string): FileAstMetrics 
 
   visit(result.program as unknown as AstNode, 0, null, false);
 
-  const cyclomaticValues = functions.map((f) => f.cyclomatic);
-  const cognitiveValues = functions.map((f) => f.cognitive);
+  let cyclomaticTotal = moduleCounter.cyclomatic;
+  let cyclomaticMax = 0;
+  let cognitiveTotal = moduleCounter.cognitive;
+  let cognitiveMax = 0;
+  for (const f of functions) {
+    cyclomaticTotal += f.cyclomatic;
+    cognitiveTotal += f.cognitive;
+    if (f.cyclomatic > cyclomaticMax) cyclomaticMax = f.cyclomatic;
+    if (f.cognitive > cognitiveMax) cognitiveMax = f.cognitive;
+  }
   return {
     lines: lineCount,
     loc,
     commentLines,
     blankLines,
-    cyclomatic: {
-      total:
-        moduleCounter.cyclomatic + cyclomaticValues.reduce((a, b) => a + b, 0),
-      max: Math.max(0, ...cyclomaticValues),
-    },
-    cognitive: {
-      total:
-        moduleCounter.cognitive + cognitiveValues.reduce((a, b) => a + b, 0),
-      max: Math.max(0, ...cognitiveValues),
-    },
+    cyclomatic: { total: cyclomaticTotal, max: cyclomaticMax },
+    cognitive: { total: cognitiveTotal, max: cognitiveMax },
     functions,
     parseErrors: result.errors.length,
   };
