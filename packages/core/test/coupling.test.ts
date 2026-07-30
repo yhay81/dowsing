@@ -71,6 +71,34 @@ describe("computeFileCoupling", () => {
     ).toHaveLength(1);
   });
 
+  it("単独変更のコミットもリビジョン数に数える（degree の分母）", () => {
+    // 回帰テスト: 単独コミットを落とすと |A| が過小になり degree が過大評価される。
+    // a と b は 6 回共変更、a はさらに単独で 6 回変更 → |A|=12, |B|=6
+    const commits = [
+      ...Array.from({ length: 6 }, (_, i) => commit(`s${i}`, ["a.ts", "b.ts"])),
+      ...Array.from({ length: 6 }, (_, i) => commit(`solo${i}`, ["a.ts"])),
+    ];
+    const result = computeFileCoupling(history(commits), { minDegree: 0 });
+    const pair = result.pairs.find((p) => p.a === "a.ts" && p.b === "b.ts");
+    expect(pair?.revisionsA).toBe(12);
+    expect(pair?.revisionsB).toBe(6);
+    expect(pair?.degree).toBeCloseTo((2 * 6) / 18); // 0.667、単独を落とすと 1.0 になってしまう
+  });
+
+  it("package 粒度でも単独パッケージのコミットを分母に含める", () => {
+    const packageOfPath = (p: string): string | null =>
+      p.startsWith("a/") ? "@x/a" : p.startsWith("b/") ? "@x/b" : null;
+    const commits = [
+      ...Array.from({ length: 6 }, (_, i) => commit(`s${i}`, ["a/f.ts", "b/f.ts"])),
+      ...Array.from({ length: 6 }, (_, i) => commit(`solo${i}`, ["a/g.ts"])),
+    ];
+    const result = computePackageCoupling(history(commits), packageOfPath, {
+      minDegree: 0,
+    });
+    expect(result.revisions.get("@x/a")).toBe(12);
+    expect(result.pairs[0]?.degree).toBeCloseTo((2 * 6) / 18);
+  });
+
   it("巨大 changeset は coupling から除外し件数を報告する", () => {
     const big = commit("big", Array.from({ length: 60 }, (_, i) => `f${i}.ts`));
     const commits = [

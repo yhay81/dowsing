@@ -58,6 +58,23 @@ export {
   type BuildFindingsInput,
 } from "./metrics/findings.js";
 export {
+  explainCoupling,
+  type CouplingExplanation,
+  type ExplainOptions,
+  type FilePairShare,
+  type FileInvolvement,
+  type ExplainCommit,
+  type TargetMatcher,
+} from "./metrics/explain.js";
+export {
+  explainPair,
+  resolveTarget,
+  type ExplainRequest,
+  type ExplainResult,
+  type ResolvedTarget,
+  type TargetKind,
+} from "./explain-target.js";
+export {
   SCHEMA_VERSION,
   yacsReportSchema,
   workspaceSchema,

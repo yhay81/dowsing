@@ -13,16 +13,39 @@
 ```
 yacs <command> [options]
 
-  analyze     モノレポを解析し yacs.json を生成、要約を表示（デフォルト）
-  serve       解析 → ローカルサーバ起動 → ブラウザで可視化
-  report      解析 → 静的レポート（HTML/SVG/MD）を生成
-  hotspots    hotspot ランキングだけを素早く表示
-  coupling    change coupling / 隠れた結合を表示
-  knowledge   ownership / bus factor / knowledge map を表示
-  health      Code Health（透明版）と smell 内訳を表示
-  mcp         MCP サーバとして起動（stdio）
-  diff        2リビジョン間の変化（health 低下・新規 hotspot）を表示 ※CI向け・後期
+  analyze     モノレポを解析し yacs.json を生成、要約を表示（デフォルト）  ✅実装済
+  hotspots    hotspot ランキングだけを素早く表示                          ✅実装済
+  coupling    change coupling / 隠れた結合を表示                          ✅実装済
+  why <a> <b> 2 つの対象が「なぜ」一緒に変わるのかを説明                   ✅実装済
+  report      解析 → 静的レポート（単一 HTML）を生成                      ✅実装済
+  mcp         MCP サーバとして起動（stdio）                               ✅実装済
+  knowledge   ownership / bus factor / knowledge map を表示               ※Phase 5
+  health      Code Health（透明版）と smell 内訳を表示                    ※Phase 5
+  serve       解析 → ローカルサーバ起動 → ブラウザで可視化                ※バックログ
+  diff        2リビジョン間の変化（health 低下・新規 hotspot）を表示       ※CI向け・後期
 ```
+
+## `yacs why` — 結合のドリルダウン
+
+`coupling` が「どこが結合しているか」を出すのに対し、`why` は**なぜ**を出す。
+degree の数値だけでは行動に移せないため、実際に共変更しているファイルの組・
+関与ファイル・代表コミットを提示して、結合の実体を確認できるようにする。
+
+```console
+$ yacs why @acme/admin-web @acme/doctor-web
+@acme/admin-web ↔ @acme/doctor-web
+結合度 33% — 91 回同時に変更（それぞれ 228 / 328 リビジョン）
+
+■ 最も一緒に変わるファイルの組
+  src/lib/server-api.ts  ↔  src/lib/server-api.ts      13
+  src/app/(authed)/page.tsx ↔ src/app/(authed)/page.tsx 15
+  ...
+■ 代表コミット（新しい順）
+  c23db79c 2026-07-09 セッション失効時の再ログイン誘導を3面へ追加 [A:3 B:6 files]
+```
+
+対象はパッケージ名・ファイルパス・ディレクトリのいずれでも指定できる
+（パッケージ名 → 完全一致パス → 前方一致の順に解決）。
 
 ## 主要オプション（共通）
 ```
@@ -92,11 +115,14 @@ export default defineConfig({
 - `yacs diff <base>..<head> --check` で「新規 hotspot / health 低下」を PR でブロック（後期）。
 
 ## MCP（`yacs mcp`）
-- stdio で MCP サーバ起動。公開する tool（案）:
-  - `yacs_hotspots(top, package?)` — hotspot 上位
-  - `yacs_package_risk(package)` — 指定パッケージの health/bus factor/coupling
-  - `yacs_hidden_coupling(package?)` — 型依存にない共変更
-  - `yacs_findings()` — 合成インサイト
+- stdio で MCP サーバ起動。公開する tool:
+  - `yacs_findings(top?)` — 合成インサイト（エージェントの起点）✅
+  - `yacs_hotspots(top?, package?)` — hotspot 上位 ✅
+  - `yacs_hidden_coupling(top?, includeObvious?)` — 依存グラフにない共変更 ✅
+  - `yacs_explain_coupling(a, b, ...)` — なぜ結合しているかのドリルダウン ✅
+  - `yacs_file_metrics(file)` — メトリクス内訳 ✅
+  - `yacs_refresh()` — 再解析 ✅
+  - `yacs_package_risk(package)` — health/bus factor（Phase 5）
 - Claude Code / Codex 等がコードベースのリスクを対話的にクエリできる。**competitive parity（fallow/repowise が保有）**。
 
 ## ヘルプ・発見性

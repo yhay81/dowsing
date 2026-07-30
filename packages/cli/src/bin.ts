@@ -7,6 +7,7 @@ import {
   runReport,
   TOOL_VERSION,
 } from "./analyze.js";
+import { runWhy } from "./why.js";
 
 const program = new Command();
 
@@ -23,6 +24,14 @@ const complexityOption = [
   "--complexity <type>",
   "複雑度プロキシ: loc|cyclomatic|cognitive（既定: loc）",
 ] as const;
+const minDegreeOption = [
+  "--min-degree <n>",
+  "coupling の最小結合度（0-1 または % 表記。既定: 0.3）",
+] as const;
+const minSharedOption = [
+  "--min-shared <n>",
+  "coupling の最小共有コミット数（既定: 5）",
+] as const;
 
 program
   .command("analyze")
@@ -31,6 +40,8 @@ program
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
+  .option(...minDegreeOption)
+  .option(...minSharedOption)
   .option("--top <n>", "表示する hotspot 件数", "10")
   .option("--out <path>", "yacs.json の出力先（既定: .yacs/yacs.json)")
   .option("--json", "yacs.json を標準出力へ（ファイルは書かない）", false)
@@ -56,11 +67,42 @@ program
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
+  .option(...minDegreeOption)
+  .option(...minSharedOption)
   .option("--top <n>", "表示件数", "20")
   .option("--hidden", "隠れた結合のみ表示", false)
   .option("--files", "ファイル粒度の coupling も表示", false)
   .option("--json", "JSON を標準出力へ", false)
+  .addHelpText(
+    "after",
+    `
+例:
+  $ yacs coupling --hidden               # 依存のない共変更だけを見る
+  $ yacs coupling --hidden --min-degree 15   # 閾値を下げて見落としを拾う`,
+  )
   .action(runCoupling);
+
+program
+  .command("why")
+  .description(
+    "2 つの対象が「なぜ」一緒に変わるのかを説明する（共変更するファイルの組・代表コミット）",
+  )
+  .argument("<a>", "パッケージ名 / ファイルパス / ディレクトリ")
+  .argument("<b>", "パッケージ名 / ファイルパス / ディレクトリ")
+  .option("--cwd <path>", "解析対象ディレクトリ", ".")
+  .option(...sinceOption)
+  .option(...untilOption)
+  .option("--top <n>", "表示するファイル件数", "10")
+  .option("--commits <n>", "表示する代表コミット件数", "10")
+  .option("--json", "JSON を標準出力へ", false)
+  .addHelpText(
+    "after",
+    `
+例:
+  $ yacs why @acme/admin-web @acme/doctor-web
+  $ yacs why packages/ui src/api --since "6 months ago"`,
+  )
+  .action(runWhy);
 
 program
   .command("report")
