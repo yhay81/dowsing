@@ -1,0 +1,26 @@
+{
+  "name": "yacs",
+  "version": "0.0.0",
+  "description": "Behavioral code analysis for TypeScript monorepos",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "yacs": "./dist/bin.mjs"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@yacs/core": "workspace:*",
+    "commander": "catalog:",
+    "console-table-printer": "catalog:",
+    "picocolors": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

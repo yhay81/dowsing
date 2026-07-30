@@ -1,0 +1,105 @@
+# 06. 技術選定
+
+> 2026-06 時点の調査に基づく推奨。**実装着手時にバージョン・メンテ状況を再確認すること**（ESM 化や Rust ツールチェーン移行が急速に進行中）。
+
+## 2026年の前提（横断トレンド）
+- **Rust ツールチェーンの主導**: パーサ/バンドラ/リンタが oxc/Rolldown/SWC/oxlint/Biome に移行。ただし「単一ファイル同期パースは TypeScript 純正が最速級」で、優位は**大量ファイルの並列処理**で出る。
+- **ESM-only の一斉進行**: commander v15, yargs v18, ora, open, get-port, vite 等が ESM-only。**yacs は ESM + Node 22+ 前提で設計**。
+- **TypeScript ネイティブ移植（tsgo / TS7）**: プレビュー段階。公式 Compiler API（`@typescript/api`）は WIP。**型解析の主軸は当面 ts-morph / Compiler API が安全**。
+- **エージェントハーネスの成熟**: Claude Agent SDK / MCP がコーディングエージェントの標準基盤になり、「修正の実行」は自前実装不要のコモディティになった（→ [00-vision.md](./00-vision.md) 賭け 6）。
+
+## 実装言語の決定 — TypeScript（Rust/Go は不採用、2026-07 決定）
+
+コア〜オーケストレーションは **TypeScript** で書く。検討の記録:
+
+| 選択肢 | 判定 | 理由 |
+|---|---|---|
+| **フル Rust** | ❌ | 最大の差別化「型グラフ × 共変更」に TS 型チェッカーが必須だが、実用段階の Rust 製 TS 型チェッカーが存在しない（stc 停止、Ezno 実験段階）。性能が要る構文解析は oxc-parser（Rust + napi）で既に Rust の速度を享受できるため、フル Rust の利得が薄い。 |
+| **フル Go** | ❌ | tsgo（TS7）が Go 製なので直接リンクできれば最有力だったが、**tsgo の Go パッケージは `internal/` に閉じており、Microsoft は公開 Go API の提供に否定的**（Discussion #481）。外部利用はコミュニティフォーク（buke/typescript-go-internal, Zzzen/typescript-go の use-at-your-own-risk パス）頼みで、差別化の核を非公式フォークに賭けるのは危険。さらに公式サポート経路 `@typescript/api` は **JS/TS から IPC で Go コンパイラを使う**設計なので、**TS のままでも tsgo の速度は手に入る**。Claude Agent SDK も TS/Python のみ。 |
+| **TypeScript + Rust/Go 製ライブラリ** | ✅ | 差別化ロジック（型解析・メトリクス・閉ループのオーケストレーション）を TS で書き、性能は oxc-parser（Rust）・将来 tsgo（Go, IPC）から「借りる」。`npx` 配布・TS 開発者コミュニティとの親和性も最大。 |
+
+**再評価トリガー**（いずれかが起きたら見直す）:
+- Microsoft が tsgo の公式 Go API を出す → 解析エンジン（レイヤ1）の Go 化を検討（turbo 方式: Go バイナリを npm で配布 + TS オーケストレーション）。
+- 自前 TS コードのホットパス（例: 数百万コミット×ファイルの coupling 計算）がプロファイルで支配的になる → その一箇所だけ napi-rs モジュールに切り出す。
+
+## コア解析エンジン
+
+### パース・AST（ハイブリッド2系統）
+型の正確さと構文の速度は1ライブラリで両立しない。**2系統を併用**。
+- **プライマリ（型の権威）= ts-morph**（背後は TypeScript Compiler API）。シンボル解決・参照・型依存が必要な解析（**隠れた結合の検出＝差別化の核**）を担当。モノレポ対策に Project References / incremental を活用し、パッケージ単位でプログラムを分割。
+- **セカンダリ（高速バルク）= oxc-parser**。型不要の構文メトリクス（LoC/複雑度/import/関数境界の数千ファイル一括走査）。**SWC でなく oxc を推す理由**: ① 最速級、② 出力が **TS-ESTree 準拠**で typescript-eslint 資産を流用可、③ production-ready。
+
+### 複雑度メトリクス
+- **Cyclomatic** = 自前の軽量実装（ESLint complexity 相当、classic/modified 切替）。
+- **Cognitive** = `eslint-plugin-sonarjs` のアルゴリズムを再利用（**自前ゼロ実装しない**）。数値だけ欲しければ `cognitive-complexity-ts` も候補。
+  - ⚠️ ライセンス注意: sonarjs 2.x+ は **SSALv1（source-available）**。旧 1.x は LGPL-3.0。再配布前に要確認。アルゴリズム参照のみなら問題は小さいが、依存として取り込む場合は精査。
+- **Halstead / MI** = 任意・補助。必要なら **FTA (fta-cli, Rust+SWC, 超高速)** をサブプロセスで。**品質ゲートにしない**。
+
+### 依存グラフ
+- **第一推奨 = dependency-cruiser**（活発・MIT）。`cruise()` が構造化グラフを返す一級 API。tsconfig paths/extends/**references**/workspaces を箱から扱える。**モノレポでは各パッケージの tsConfig を明示指定**して alias 取りこぼし(issue #862)を回避。
+- 代替/補完 = **skott**（モノレポ resolver が最良、未使用検出）。
+- **madge は不採用**（停滞 + pnpm/alias 取りこぼし）。
+- 解決精度を極めるなら将来 **oxc-resolver** ベースの内製も検討。まず dependency-cruiser で要件充足を検証。
+
+### git 履歴
+- **`git log --numstat -z` を1回 streaming 実行して自前パース**（code-maat/CodeScene の王道、最速・最堅牢）。
+  ```
+  git log --all --no-merges -z --numstat --no-renames \
+    --pretty=format:'%x00C%x00%H%x00%aI%x00%aN%x00%aE%x00%s'
+  ```
+  `%aN/%aE`（mailmap 適用）。binary は `-\t-`。事前に `git commit-graph write --changed-paths` で高速化。**出力を capture せず逐次読む**（大規模で数百MB）。
+- ラッパーが欲しい箇所だけ **simple-git**（活発・事実上標準）を薄く。blame は `.raw(['blame','--line-porcelain', file])`。
+- **避ける**: nodegit（2020停滞・segfault地雷）、isomorphic-git（diff/numstat/blame 欠落・pure-JS で遅い）。
+- 将来の in-process 化候補 = **es-git**（napi-rs+libgit2、prebuilt 同梱）をパイロット。
+
+## CLI
+- **第一候補 = commander v15**（最小ボイラープレート・依存ゼロ・成熟）。ESM + Node 22 前提なら最適。
+- **型安全最重視なら @stricli/core**（Bloomberg、end-to-end 型・依存ゼロ・遅延ロード）。
+- **oclif は過剰**（プラグイン拡張する大規模 CLI スイートになってから検討）。
+- 出力: **picocolors**（色）+ **console-table-printer**（表）+ **cli-progress**（進捗）。多段表示が要れば **listr2**。
+
+## 可視化（[07-visualization.md](./07-visualization.md) 参照）
+
+> 2026-07 改訂: **静的レポート（単一 HTML）を先行**させ、インタラクティブ SPA はバックログ（需要実証後）。以下の SPA 選定は保存しておく。
+
+- **インタラクティブ（React、バックログ）**:
+  - 依存/結合グラフ = **React Flow + @dagrejs/dagre/elkjs**（数万規模になれば **sigma.js v3 + graphology**）。
+  - circle packing / 内包図 = **@visx/hierarchy**（内部 d3-hierarchy）。
+  - チャート = **nivo**（ヒートマップ/カレンダー）+ **Recharts**（トレンド）、または1本統一で **ECharts**。
+- **静的レポート**:
+  - 依存グラフ = **@hpcc-js/wasm-graphviz**（DOT→SVG、ブラウザ不要）。
+  - チャート = **Observable Plot + jsdom** / **d3-node**。
+  - 単一ファイル HTML = **vite-plugin-singlefile**。
+- **ローカルサーバ**: **sirv + node:http + open@11**（`listen(0)` で空きポート）。データ API/ライブが要れば **Hono + @hono/node-server**。
+
+## MCP サーバ・エージェント統合
+- **MCP サーバ**: `@modelcontextprotocol/sdk`（TS）で `yacs.json` を tool として公開。「hotspot 上位を返す」「このパッケージの bus factor」「隠れた結合一覧」「診断所見」等を tool 化。**Phase 1 から実装**（エージェントが第一の消費者、[10-roadmap.md](./10-roadmap.md)）。
+- **Claude Code プラグイン / skill**: `/yacs` 相当の skill と MCP 設定を同梱し、インストール一発でセッション内から使えるようにする。
+
+## LLM 診断・閉ループ（レイヤ2/3、[05-architecture.md](./05-architecture.md)）
+- **診断（レイヤ2）**: 公式 Anthropic SDK（`@anthropic-ai/sdk`）+ 構造化出力（`output_config.format` + zod スキーマ）で診断 JSON を取得。上位 N 件のみに限定してコストを固定化。BYOK（ユーザーの API キー）前提。モデルはユーザー選択可（既定は高能力モデル、バルク処理は下位モデルへフォールバック可能な設計）。
+- **修正実行（レイヤ3）**: 第一候補 = **Claude Agent SDK（`@anthropic-ai/claude-agent-sdk`）**。Claude Code のハーネス（Read/Edit/Bash/権限管理）をライブラリとして利用でき、リファクタ実行に必要な足回りを自前実装しなくて済む。代替 = Claude Code CLI のサブプロセス委任（ユーザーの既存サブスクリプション/設定に乗れる利点）。Phase 4 着手時に両者を PoC して確定。
+- **検証**: エージェント任せにせず、yacs 側で `tsc` / テストランナーを直接実行して判定する（報告の正直さを担保）。
+- ⚠️ 実装着手時に SDK のバージョン・API 形状を必ず再確認すること（この領域は変化が速い）。
+
+## yacs 自身のビルド構成
+| 役割 | 採用 | 理由 |
+|---|---|---|
+| package manager | **pnpm**（catalogs） | 厳格な依存・catalogs で一元管理・最速 |
+| task runner | **Turborepo** | 最小設定でキャッシュ/並列。小規模に最適（Nx は過剰） |
+| バンドラ | **tsdown**（Rolldown+Oxc） | **tsup は実質メンテ終了**（README が tsdown を推奨）。CLI バンドル・publint 内蔵 |
+| 型/.d.ts | isolatedDeclarations + oxc 経路 | 高速宣言生成。ライブラリは `moduleResolution: nodenext` |
+| 出力 | 原則 **ESM-only** | Node 22/24 が require(esm) 対応。dual hazard 回避 |
+| Lint | **oxlint**（高速ゲート）+ ESLint 10 + typescript-eslint | 速度と網羅の両取り |
+| Format | **Prettier**（or Biome） | — |
+| Test | **Vitest** | TS/ESM ゼロ設定・高速。メトリクスのゴールデンテストに最適 |
+| versioning | **changesets** | モノレポ標準 |
+| 公開前検証 | **publint + attw** | exports/型解決の正しさを CI 検証 |
+
+## 主要リスク・要再検証
+- sonarjs のライセンス（SSALv1）と依存方針。
+- tsgo / oxc 型解析の成熟度（型解析の主軸を将来差し替えるか）。`@typescript/api` の安定化状況は Phase 0 で PoC。
+- ts-morph のバス係数（メンテナ 1 名）。Compiler API 直書きへのフォールバック余地を残す。
+- dependency-cruiser がモノレポのパッケージグラフを期待通り出せるか（PoC 必須）。
+- Claude Agent SDK / MCP SDK の API 変化速度（レイヤ3 の実装形態は Phase 4 着手時に PoC で確定）。
+- LLM 診断のコスト・再現性（既定 OFF / 上位 N 件限定 / BYOK で緩和。決定的レイヤだけで完結する原則を崩さない）。

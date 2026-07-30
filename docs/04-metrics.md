@@ -1,0 +1,159 @@
+# 04. メトリクスカタログ（yacs が実装する指標）
+
+> [02-foundations.md](./02-foundations.md) の学術定義を踏まえ、**yacs が実際に採用する式・閾値・出力**を確定する。原則「すべての式を公開し、すべてのスコアを分解表示できる」。
+
+## 設計原則
+
+- **透明性**: 各スコアは構成要素に分解して表示できる（例: hotspot score = churn × complexity の内訳）。
+- **設定可能**: 閾値・期間・複雑度プロキシは設定で変更でき、デフォルトは明示する。
+- **粒度の階層**: `function → file → package → workspace` の4階層で集約する。**package 粒度が yacs の差別化の主役**。
+- **正直さ**: 閾値は「仮説」であり校正対象であることを UI/出力に明記する。
+
+## 集約の階層モデル
+
+```
+workspace (モノレポ全体)
+└── package (pnpm/npm/yarn workspace, Nx project, Turborepo package)
+    └── file (.ts/.tsx)
+        └── function/method
+```
+- 多くのメトリクスは file 粒度で計算し、**LoC 重み付き平均**で package / workspace へ集約（CodeScene の Code Health 集約に倣う）。
+- coupling と knowledge は file 粒度と **package 粒度の両方**で計算する。
+
+---
+
+## A. 複雑度メトリクス（静的・スナップショット）
+
+| 指標 | 採用 | 実装方針 |
+|---|---|---|
+| **LoC**（実効行数） | ✅ デフォルトの複雑度プロキシ | コメント/空行除去。hotspot ランキングの既定 |
+| **Cyclomatic Complexity** | ✅ | 自前実装（決定点 +1）。ESLint complexity 相当。classic/modified 切替 |
+| **Cognitive Complexity** | ✅ 推奨指標 | `eslint-plugin-sonarjs` のロジックを再利用（自前ゼロ実装しない）。理解時間の代理 |
+| **字下げ複雑度** | ⭕ オプション | 言語非依存・高速。trend 計算で歴史バージョンに使うと安価 |
+| **Halstead / MI** | △ 補助のみ | FTA 等で取得。**品質ゲートにしない**。分布(p90,max)で見る |
+
+**複雑度プロキシの選択（設定）**: `--complexity=loc|cyclomatic|cognitive`。デフォルトは `loc`（高速・言語非依存・ランキング用）。深掘り時に `cognitive`。
+
+---
+
+## B. Hotspot（変更頻度 × 複雑度）
+
+```
+change_frequency(f) = 期間内に f を変更したコミット数（マージ/bot/整形コミット除外後）
+complexity(f)       = 選択した複雑度プロキシ（既定 LoC）
+hotspot_score(f)    = normalize(change_frequency) × normalize(complexity)
+```
+- **normalize**: ランク正規化（パーセンタイル）または min-max。両方を内訳として保持し、可視化で「面積=複雑度・色=頻度」を再現できるようにする。
+- **期間**: `--since`（既定: 直近12か月）。sliding window 対応。
+- **package 集約**: `hotspot_score(pkg) = Σ_{f ∈ pkg} hotspot_score(f)`、または LoC 重み平均（両方出す）。
+- **出力**: ファイル/パッケージのランキング表 ＋ circle packing。
+
+---
+
+## C. Temporal / Change Coupling
+
+**採用する分母**: **Tornhill/Code Maat 方式（対称・平均）をデフォルト**にし、confidence（非対称）もオプションで出す。
+```
+degree(A,B) = 2·|A∩B| / (|A|+|B|) × 100   # デフォルト（対称）
+confidence(A⇒B) = |A∩B| / |A|             # オプション（方向性）
+SOC(A) = Σ_{B≠A} |A∩B|
+```
+**デフォルトフィルタ**（設定可、CodeScene 初期値に倣う）:
+- 最小リビジョン: 5（< 5 のファイルは無視）
+- 最小共有コミット: 5
+- 最小結合度: 30%
+- **巨大 changeset 除外: 50 ファイル超のコミットは共変更計算から除外**
+
+**yacs 独自**: coupling を **file 粒度**と **package 粒度**の両方で計算。
+- **パッケージ間 coupling**: 異なるパッケージのファイルが共変更される度合い。
+- **型依存との突き合わせ（賭け1）**: 「依存グラフに辺がないのに高 coupling」＝**隠れた結合**として強調。「辺があるのに高 coupling」＝自明、として区別。
+
+**出力**: coupling graph（ノード=file/package、エッジ=結合度）、SOC ランキング、隠れた結合リスト。
+
+---
+
+## D. Code Age / Complexity Trend
+
+- **Code Age**: ファイルの最終変更からの経過（月粒度）。リネーム追跡を有効化（[09-pitfalls.md](./09-pitfalls.md)）。年齢分布チャート。
+- **Complexity Trend**: hotspot の各履歴バージョンの複雑度を時系列化。安価な**字下げ複雑度**を使う（全リビジョンの再パースを避ける）。上昇=劣化、下降=改善。
+
+---
+
+## E. Code Health（透明版）★差別化 gap-3
+
+CodeScene のブラックボックスに対し、**全公開・分解可能**なヘルススコアを定義する。
+
+**方針**: 複数の code smell を検出し、各 smell に重みを付けて 0–10 のスコアに集約。**各ファイルのスコアは「どの smell が何点引いたか」を完全に分解表示**できる。
+
+初期に実装する smell（[02-foundations.md](./02-foundations.md) §3 と CodeScene カタログから、TS で計算可能なもの）:
+| smell | 検出 | 根拠 |
+|---|---|---|
+| Complex Method | cyclomatic > 閾値 | McCabe |
+| High Cognitive Complexity | cognitive > 閾値(15) | Campbell/SonarSource |
+| Deep Nesting | nesting depth > 3 | — |
+| Large Method | 関数 LoC > 閾値 | — |
+| Large File | ファイル LoC > 閾値 | — |
+| Many Function Arguments | 引数数 > 閾値 | Primitive Obsession 系 |
+| Low Cohesion | LCOM 系（TS 適応） | — |
+| Bumpy Road | 1関数内の複数の深いネスト塊 | Tornhill |
+| Duplicated Code | AST ハッシュ重複 | — |
+
+```
+health(f) = 10 − Σ_smell (weight_smell × severity_smell(f))   # 下限 1.0 にクランプ
+health(pkg) = LoC 重み付き平均(health(f))   # CodeScene と同じ集約
+```
+- **重みはデフォルト公開＋設定可**。「我々の重みは仮説」であることを明示し、リポジトリでの校正手段を提供。
+- **正直さ**: LoC のみのベースラインと health の差分を併記する（CodeScene が隠す点）。
+
+> 注: これは野心的。MVP では smell を 3–4 個に絞り、段階的に増やす（[10-roadmap.md](./10-roadmap.md)）。
+
+---
+
+## F. Knowledge / Ownership / Bus Factor
+
+- **Ownership**: `ownership(d,f) = commits_by_d(f) / total_commits(f)`。main developer は**追加行数ベース（deep history）**を採用（blame の shallow ownership を避ける）。
+- **Minor contributors**: ownership < 5% の貢献者数（**欠陥との相関が最強**の指標）。
+- **Bus Factor（パッケージ単位）★ gap-5**: Avelino の DOA + greedy（[02-foundations.md](./02-foundations.md) §4.3）を**パッケージ粒度**で計算。「このパッケージは bus factor 1」を出す。既存ツールにない。
+- **Knowledge Map**: ファイル/パッケージを main developer で着色。
+- **Off-boarding シミュレーション**: 開発者を除外したときに孤立するパッケージ（hotspot 重み付き）。
+- **前提**: `.mailmap` 正規化と bot 除外を**必ず先に**行う。
+
+---
+
+## G. Risk（PR/コミット単位、後期フェーズ）
+
+- コミットを技術指標（変更量・ファイル数・diffusion=触れたパッケージ数）＋社会指標（作者の経験）で 1–10 採点。
+- **yacs 独自の diffusion**: 「何**パッケージ**に跨るか」をパッケージグラフで測る。
+- delta 分析（PR で health 低下・hotspot 悪化を検出）は CI 統合フェーズ。
+
+---
+
+## メトリクス × 粒度 マトリクス（実装対象の一覧）
+
+| メトリクス | function | file | package | workspace | フェーズ |
+|---|---|---|---|---|---|
+| LoC / Cyclomatic / Cognitive | ✅ | ✅ | ✅(集約) | ✅ | MVP |
+| Hotspot | ✅(X-Ray) | ✅ | ✅ ★ | ✅ | MVP |
+| Change Coupling | ✅ | ✅ | ✅ ★ | — | v1 |
+| 隠れた結合（型×共変更） | — | ✅ ★★ | ✅ ★★ | — | v1+ |
+| Code Age / Trend | — | ✅ | ✅ | ✅ | v1 |
+| Code Health（透明版） | ✅ | ✅ | ✅ | ✅ | v1（smell 漸増） |
+| Ownership / Minor | — | ✅ | ✅ | ✅ | v1 |
+| Bus Factor | — | — | ✅ ★ | ✅ | v1 |
+| Off-boarding sim | — | — | ✅ ★ | ✅ | v2 |
+| Commit/PR Risk | — | — | ✅(diffusion) | — | v2 |
+
+★ = CodeScene にない、または弱い差別化ポイント。★★ = 型情報を使う最有力の差別化。
+
+## デフォルト閾値の一覧（すべて設定可・校正対象）
+| 閾値 | 既定 | 出典 |
+|---|---|---|
+| cyclomatic 警告 | 10 | CodeScene/ESLint |
+| cognitive 警告 | 15 | SonarSource |
+| nesting depth 警告 | 3 | CodeScene |
+| coupling 最小リビジョン | 5 | Code Maat |
+| coupling 最小結合度 | 30% | Code Maat |
+| 巨大 changeset 除外 | 50 files | CodeScene |
+| minor contributor | < 5% | Bird et al. |
+| bus factor カバレッジ停止 | < 50% | Avelino |
+| hotspot 期間 | 12 か月 | — |

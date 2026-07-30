@@ -1,0 +1,26 @@
+{
+  "name": "@yacs/mcp",
+  "version": "0.0.0",
+  "description": "yacs MCP server — expose analysis results as tools for coding agents (Phase 1)",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@yacs/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

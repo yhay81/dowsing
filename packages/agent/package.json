@@ -1,0 +1,26 @@
+{
+  "name": "@yacs/agent",
+  "version": "0.0.0",
+  "description": "yacs layer 2/3 — LLM diagnosis and the measure→fix→verify closed loop (Phase 4)",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@yacs/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}
