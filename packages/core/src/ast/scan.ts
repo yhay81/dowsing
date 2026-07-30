@@ -1,8 +1,13 @@
+import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join, sep } from "node:path";
+import { promisify } from "node:util";
 import { glob } from "tinyglobby";
 import type { WorkspaceInfo } from "../discover/workspace.js";
+import { isExcludedPath } from "../git/log.js";
 import { analyzeSource, type FileAstMetrics } from "./metrics.js";
+
+const execFileAsync = promisify(execFile);
 
 export interface ScannedFile extends FileAstMetrics {
   /** リポジトリルート相対パス（posix） */
@@ -42,16 +47,45 @@ export function packageOf(
   return best?.name ?? null;
 }
 
+const TS_EXTENSION = /\.(ts|tsx|mts|cts)$/;
+const DECLARATION = /\.d\.(ts|mts|cts)$/;
+
+/**
+ * 解析対象ファイルの列挙。
+ * git 管理下なら `git ls-files`（= .gitignore を尊重し、生成物を拾わない）。
+ * git がなければ glob にフォールバックする。
+ */
+async function listTargetFiles(root: string): Promise<string[]> {
+  try {
+    const { stdout } = await execFileAsync(
+      "git",
+      ["ls-files", "-z", "--cached", "--", "*.ts", "*.tsx", "*.mts", "*.cts"],
+      { cwd: root, maxBuffer: 512 * 1024 * 1024 },
+    );
+    return stdout
+      .split("\0")
+      .filter(
+        (p) =>
+          p !== "" &&
+          TS_EXTENSION.test(p) &&
+          !DECLARATION.test(p) &&
+          !isExcludedPath(p),
+      );
+  } catch {
+    return glob(SCAN_PATTERNS, {
+      cwd: root,
+      ignore: SCAN_IGNORE,
+      absolute: false,
+    });
+  }
+}
+
 /** ワークスペース配下の .ts/.tsx を走査し AST メトリクスを算出する */
 export async function scanWorkspaceFiles(
   workspace: WorkspaceInfo,
   onProgress?: (done: number, total: number) => void,
 ): Promise<ScannedFile[]> {
-  const paths = await glob(SCAN_PATTERNS, {
-    cwd: workspace.root,
-    ignore: SCAN_IGNORE,
-    absolute: false,
-  });
+  const paths = await listTargetFiles(workspace.root);
   paths.sort();
 
   const results: ScannedFile[] = [];

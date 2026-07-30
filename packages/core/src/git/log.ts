@@ -23,6 +23,9 @@ const EXCLUDED_PATH_PATTERNS: RegExp[] = [
   /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lockb?|Cargo\.lock|composer\.lock|Gemfile\.lock)$/,
   /\.min\.(js|cjs|mjs|css)$/,
   /\.(map|snap)$/,
+  // 自動生成コード（偽 churn の代表例。ドッグフーディングで実証）
+  /(^|\/)(generated|__generated__)\//,
+  /\.(generated|gen)\.(ts|tsx|js|mjs|cjs)$/,
 ];
 
 const BOT_AUTHOR_PATTERN = /\[bot\]/i;
