@@ -35,11 +35,27 @@
   - ⚠️ ライセンス注意: sonarjs 2.x+ は **SSALv1（source-available）**。旧 1.x は LGPL-3.0。再配布前に要確認。アルゴリズム参照のみなら問題は小さいが、依存として取り込む場合は精査。
 - **Halstead / MI** = 任意・補助。必要なら **FTA (fta-cli, Rust+SWC, 超高速)** をサブプロセスで。**品質ゲートにしない**。
 
-### 依存グラフ
-- **第一推奨 = dependency-cruiser**（活発・MIT）。`cruise()` が構造化グラフを返す一級 API。tsconfig paths/extends/**references**/workspaces を箱から扱える。**モノレポでは各パッケージの tsConfig を明示指定**して alias 取りこぼし(issue #862)を回避。
-- 代替/補完 = **skott**（モノレポ resolver が最良、未使用検出）。
-- **madge は不採用**（停滞 + pnpm/alias 取りこぼし）。
-- 解決精度を極めるなら将来 **oxc-resolver** ベースの内製も検討。まず dependency-cruiser で要件充足を検証。
+### 依存グラフ — **自前実装を採用**（2026-07 PoC 実施済み）
+
+**結論: dependency-cruiser は不採用。oxc の module 情報から自前で構築する。**
+
+Phase 2 の PoC（kotobuki: 40 パッケージ / 2,238 ファイル）での実測:
+
+| 方式 | 実測 | 判定 |
+|---|---|---|
+| dependency-cruiser 18.x | **18.6 秒** | ❌ 解析全体（7 秒）の 3 倍近い追加コスト |
+| oxc の `module.staticImports` / `staticExports` | **実質 0 秒** | ✅ 採用 |
+
+理由:
+- **すでに全ファイルを oxc でパースしている**ため、import 情報の取得は追加コストがゼロ。
+- oxc は `isType` フラグを返すので、**型のみの依存と値の依存を最初から区別できる**（Phase 3 の型解析への布石）。
+- パッケージ境界の判定に必要なのは「import 指定子 → ワークスペースパッケージ名」の解決だけで、dependency-cruiser のファイル単位の完全解決は過剰。
+- 依存を 1 つ増やさずに済む。
+
+実装（[packages/core/src/graph/package-graph.ts](../packages/core/src/graph/package-graph.ts)）は宣言依存（package.json）と実 import 依存の**両方**を辺として持ち、「宣言だけで import されない」= 不要依存、「import はあるが宣言がない」= phantom dependency を検出できる。
+
+- 将来の再検討: tsconfig paths のエイリアスを多用するリポジトリで解決漏れが出た場合は **oxc-resolver** の導入を検討する。
+- **madge / skott も不採用**（同じ理由: 追加コストに見合わない）。
 
 ### git 履歴
 - **`git log --numstat -z` を1回 streaming 実行して自前パース**（code-maat/CodeScene の王道、最速・最堅牢）。

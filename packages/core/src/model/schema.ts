@@ -94,6 +94,63 @@ export const packageMetricsSchema = z.object({
   hotspotLocWeighted: z.number(),
 });
 
+export const packageEdgeSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  declared: z.boolean(),
+  imported: z.boolean(),
+  importingFiles: z.number().int().nonnegative(),
+  typeOnly: z.boolean(),
+});
+
+const couplingPairShape = {
+  a: z.string(),
+  b: z.string(),
+  shared: z.number().int().nonnegative(),
+  revisionsA: z.number().int().nonnegative(),
+  revisionsB: z.number().int().nonnegative(),
+  degree: z.number(),
+  confidenceAtoB: z.number(),
+  confidenceBtoA: z.number(),
+};
+
+export const fileCouplingSchema = z.object(couplingPairShape);
+
+export const packageCouplingSchema = z.object({
+  ...couplingPairShape,
+  /** hidden = 依存グラフに辺なし（yacs の差別化） */
+  kind: z.enum(["hidden", "type-only", "declared-only", "obvious"]),
+  dependencyDirection: z.enum(["a->b", "b->a", "both"]).nullable(),
+});
+
+export const couplingSchema = z.object({
+  /** 適用したフィルタ（式の透明性） */
+  filters: z.object({
+    minRevisions: z.number(),
+    minShared: z.number(),
+    minDegree: z.number(),
+    maxChangesetSize: z.number(),
+    limit: z.number(),
+  }),
+  /** coupling 計算から除外した巨大 changeset 数 */
+  excludedLargeChangesets: z.number().int().nonnegative(),
+  files: z.array(fileCouplingSchema),
+  packages: z.array(packageCouplingSchema),
+});
+
+export const findingSchema = z.object({
+  kind: z.enum([
+    "hotspot-file",
+    "hidden-coupling",
+    "hotspot-package",
+    "unused-dependency",
+  ]),
+  target: z.string(),
+  severity: z.number(),
+  summary: z.string(),
+  evidence: z.record(z.string(), z.union([z.string(), z.number()])),
+});
+
 export const yacsReportSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   meta: metaSchema,
@@ -102,14 +159,24 @@ export const yacsReportSchema = z.object({
   files: z.array(fileEntrySchema),
   /** hotspotSum 降順 */
   packages: z.array(packageMetricsSchema),
+  /** パッケージ依存グラフ（宣言 + 実 import） */
+  packageGraph: z.object({
+    nodes: z.array(z.string()),
+    edges: z.array(packageEdgeSchema),
+  }),
+  /** change coupling。git 履歴がなければ null */
+  coupling: couplingSchema.nullable(),
+  /** 合成インサイト（severity 降順） */
+  findings: z.array(findingSchema),
   /** 使用した複雑度プロキシ（式の透明性のため出力に含める） */
   config: z.object({
     complexity: z.enum(["loc", "cyclomatic", "cognitive"]),
   }),
-  // Phase 2 以降: coupling / findings
   // Phase 4 以降: diagnoses / fixReports（docs/05-architecture.md 参照）
 });
 
 export type YacsReport = z.infer<typeof yacsReportSchema>;
 export type YacsWorkspace = z.infer<typeof workspaceSchema>;
 export type YacsFileEntry = z.infer<typeof fileEntrySchema>;
+export type YacsPackageCoupling = z.infer<typeof packageCouplingSchema>;
+export type YacsFinding = z.infer<typeof findingSchema>;

@@ -33,6 +33,31 @@ export {
   type HotspotComponents,
 } from "./metrics/hotspot.js";
 export {
+  buildPackageGraph,
+  resolveWorkspacePackage,
+  type PackageGraph,
+  type PackageEdge,
+} from "./graph/package-graph.js";
+export {
+  computeFileCoupling,
+  computePackageCoupling,
+  type CouplingFilters,
+  type CouplingPair,
+  type CouplingResult,
+} from "./metrics/coupling.js";
+export {
+  classifyPackageCoupling,
+  type CouplingKind,
+  type PackageCouplingEdge,
+  type HiddenCouplingResult,
+} from "./metrics/hidden-coupling.js";
+export {
+  buildFindings,
+  type Finding,
+  type FindingKind,
+  type BuildFindingsInput,
+} from "./metrics/findings.js";
+export {
   SCHEMA_VERSION,
   yacsReportSchema,
   workspaceSchema,
@@ -41,8 +66,15 @@ export {
   gitMetaSchema,
   fileEntrySchema,
   packageMetricsSchema,
+  packageEdgeSchema,
+  couplingSchema,
+  packageCouplingSchema,
+  fileCouplingSchema,
+  findingSchema,
   type YacsReport,
   type YacsWorkspace,
   type YacsFileEntry,
+  type YacsPackageCoupling,
+  type YacsFinding,
 } from "./model/schema.js";
 export { buildReport, type BuildReportOptions } from "./report.js";

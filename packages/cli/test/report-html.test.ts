@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import type { YacsReport } from "@yacs/core";
+import { renderHtmlReport } from "../src/report-html.js";
+
+const baseReport: YacsReport = {
+  schemaVersion: 0,
+  meta: {
+    generatedAt: "2026-07-31T00:00:00.000Z",
+    repoRoot: "/tmp/demo",
+    toolVersion: "0.0.0-test",
+    git: {
+      since: "12 months ago",
+      until: null,
+      commitCount: 100,
+      shallow: false,
+      exclusions: {
+        merges: 3,
+        bots: 2,
+        formatOnly: 1,
+        ignoreRevs: 0,
+        largeChangesets: 4,
+      },
+    },
+  },
+  workspace: {
+    manager: "pnpm",
+    tools: { turborepo: true, nx: false },
+    packages: [
+      {
+        name: "@x/a",
+        relDir: "packages/a",
+        version: "1.0.0",
+        private: true,
+        hasTsconfig: true,
+      },
+    ],
+  },
+  files: [
+    {
+      path: "packages/a/src/<script>.ts",
+      package: "@x/a",
+      lines: 100,
+      loc: 80,
+      complexity: {
+        cyclomatic: 10,
+        cyclomaticMax: 5,
+        cognitive: 8,
+        cognitiveMax: 4,
+      },
+      churn: {
+        commits: 12,
+        authors: 3,
+        addedLines: 100,
+        deletedLines: 20,
+        firstSeen: "2026-01-01T00:00:00+09:00",
+        lastChanged: "2026-06-01T00:00:00+09:00",
+      },
+      hotspot: {
+        score: 0.9,
+        components: {
+          changeFrequency: 12,
+          complexity: 80,
+          frequencyRank: 0.95,
+          complexityRank: 0.95,
+          frequencyMinmax: 0.9,
+          complexityMinmax: 0.9,
+        },
+      },
+    },
+  ],
+  packages: [
+    {
+      package: "@x/a",
+      files: 1,
+      loc: 80,
+      churnCommits: 12,
+      hotspotSum: 0.9,
+      hotspotLocWeighted: 0.9,
+    },
+  ],
+  packageGraph: { nodes: ["@x/a"], edges: [] },
+  coupling: {
+    filters: {
+      minRevisions: 5,
+      minShared: 5,
+      minDegree: 0.3,
+      maxChangesetSize: 50,
+      limit: 500,
+    },
+    excludedLargeChangesets: 4,
+    files: [],
+    packages: [
+      {
+        a: "@x/a",
+        b: "@x/b",
+        shared: 9,
+        revisionsA: 12,
+        revisionsB: 10,
+        degree: 0.82,
+        confidenceAtoB: 0.75,
+        confidenceBtoA: 0.9,
+        kind: "hidden",
+        dependencyDirection: null,
+      },
+    ],
+  },
+  findings: [
+    {
+      kind: "hidden-coupling",
+      target: "@x/a ↔ @x/b",
+      severity: 0.98,
+      summary: "依存関係がないのに 9 回同時に変更されている",
+      evidence: { degree: 0.82, sharedCommits: 9 },
+    },
+  ],
+  config: { complexity: "loc" },
+};
+
+describe("renderHtmlReport", () => {
+  const html = renderHtmlReport(baseReport);
+
+  it("外部リソースを参照しない自己完結 HTML を生成する", () => {
+    expect(html.startsWith("<!doctype html>")).toBe(true);
+    expect(html).not.toMatch(/https?:\/\//);
+    // データ埋め込み用の script が 1 つだけ
+    expect(html.match(/<script/g)).toHaveLength(1);
+  });
+
+  it("埋め込みデータがそのままパースできる（</script> を壊さない）", () => {
+    const match = /<script type="application\/json" id="yacs-data">([\s\S]*?)<\/script>/.exec(
+      html,
+    );
+    expect(match).not.toBeNull();
+    const parsed = JSON.parse(match?.[1] ?? "") as YacsReport;
+    expect(parsed.files).toHaveLength(1);
+    expect(parsed.findings[0]?.kind).toBe("hidden-coupling");
+  });
+
+  it("ファイルパスの HTML 特殊文字をエスケープする", () => {
+    // パスに含まれる <script> がタグとして解釈されない
+    expect(html).toContain("&lt;script&gt;.ts");
+    expect(html).not.toContain("<script>.ts");
+  });
+
+  it("除外件数と隠れた結合を表示する（正直さ原則）", () => {
+    expect(html).toContain("3 merge");
+    expect(html).toContain("2 bot");
+    expect(html).toContain("1 format-only");
+    expect(html).toContain("hidden");
+    expect(html).toContain("minShared=5");
+  });
+
+  it("git 履歴がない場合も破綻せず縮退表示する", () => {
+    const degraded = renderHtmlReport({
+      ...baseReport,
+      meta: { ...baseReport.meta, git: null },
+      coupling: null,
+    });
+    expect(degraded).toContain("git 履歴なし");
+    expect(degraded).toContain("該当なし");
+  });
+});

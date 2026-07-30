@@ -1,13 +1,21 @@
 import { discoverWorkspace } from "./discover/workspace.js";
 import { collectGitHistory } from "./git/log.js";
 import type { GitHistory } from "./git/types.js";
-import { scanWorkspaceFiles, type ScannedFile } from "./ast/scan.js";
+import { packageOf, scanWorkspaceFiles, type ScannedFile } from "./ast/scan.js";
+import { buildPackageGraph } from "./graph/package-graph.js";
 import { computeChurn, type FileChurn } from "./metrics/churn.js";
 import {
   aggregateHotspotsByPackage,
   computeHotspots,
   type ComplexityProxy,
 } from "./metrics/hotspot.js";
+import {
+  computeFileCoupling,
+  computePackageCoupling,
+  type CouplingFilters,
+} from "./metrics/coupling.js";
+import { classifyPackageCoupling } from "./metrics/hidden-coupling.js";
+import { buildFindings } from "./metrics/findings.js";
 import {
   SCHEMA_VERSION,
   yacsReportSchema,
@@ -24,6 +32,8 @@ export interface BuildReportOptions {
   complexity?: ComplexityProxy;
   /** git 履歴収集をスキップ（テスト・非 git 環境用） */
   skipGit?: boolean;
+  /** change coupling のフィルタ（既定は docs/04-metrics.md の値） */
+  coupling?: CouplingFilters;
   /** 進捗ログ（CLI 用） */
   log?: (line: string) => void;
 }
@@ -79,6 +89,40 @@ export async function buildReport(
     history !== null ? computeChurn(history) : new Map();
   const hotspots = computeHotspots(files, churn, complexity);
   const packages = aggregateHotspotsByPackage(files, hotspots, churn);
+
+  const graph = await buildPackageGraph(workspace, files);
+  log(
+    `Building package graph... ${graph.nodes.length} packages, ${graph.edges.length} edges`,
+  );
+
+  // 解析対象外のファイル（テスト用フィクスチャ等）も coupling ではパッケージへ寄せたいので
+  // ワークスペース定義から直接解決する
+  const resolvePackage = (path: string): string | null =>
+    packageOf(workspace, path);
+
+  let coupling: YacsReport["coupling"] = null;
+  let classified: ReturnType<typeof classifyPackageCoupling> = {
+    edges: [],
+    hidden: [],
+  };
+  if (history !== null) {
+    const fileCoupling = computeFileCoupling(history, options.coupling);
+    const pkgCoupling = computePackageCoupling(
+      history,
+      resolvePackage,
+      options.coupling,
+    );
+    classified = classifyPackageCoupling(pkgCoupling, graph);
+    coupling = {
+      filters: fileCoupling.filters,
+      excludedLargeChangesets: fileCoupling.excludedLargeChangesets,
+      files: fileCoupling.pairs,
+      packages: classified.edges,
+    };
+    log(
+      `Computing change coupling... ${fileCoupling.pairs.length} file pairs, ${classified.edges.length} package pairs (${classified.hidden.length} hidden)`,
+    );
+  }
   log("Computing metrics... done");
 
   const hotspotByPath = new Map(hotspots.map((h) => [h.path, h]));
@@ -163,6 +207,16 @@ export async function buildReport(
       hotspotSum: p.hotspotSum,
       hotspotLocWeighted: p.hotspotLocWeighted,
     })),
+    packageGraph: { nodes: graph.nodes, edges: graph.edges },
+    coupling,
+    findings: buildFindings({
+      files: fileEntries,
+      packages,
+      packageCoupling: classified.edges,
+      unusedDependencies: graph.edges
+        .filter((e) => e.declared && !e.imported)
+        .map((e) => ({ from: e.from, to: e.to })),
+    }),
     config: { complexity },
   };
   return yacsReportSchema.parse(report);
