@@ -12,6 +12,23 @@ export interface CommonOptions {
   until?: string;
   complexity?: string;
   json?: boolean;
+  /** coupling の閾値（既定は docs/04-metrics.md の値。すべて仮説なので調整可） */
+  minDegree?: string;
+  minShared?: string;
+}
+
+function couplingFilters(opts: CommonOptions): {
+  minDegree?: number;
+  minShared?: number;
+} {
+  const filters: { minDegree?: number; minShared?: number } = {};
+  if (opts.minDegree !== undefined) {
+    const value = Number(opts.minDegree);
+    // 30 のような百分率表記も受け付ける
+    filters.minDegree = value > 1 ? value / 100 : value;
+  }
+  if (opts.minShared !== undefined) filters.minShared = Number(opts.minShared);
+  return filters;
 }
 
 function asProxy(value: string | undefined): ComplexityProxy {
@@ -34,7 +51,10 @@ export async function analyzeToReport(
     ...(opts.since !== undefined ? { since: opts.since } : {}),
     ...(opts.until !== undefined ? { until: opts.until } : {}),
     complexity: asProxy(opts.complexity),
-    ...(quiet ? {} : { log: (line: string) => console.error(pc.dim(`  ${line}`)) }),
+    coupling: couplingFilters(opts),
+    ...(quiet
+      ? {}
+      : { log: (line: string) => console.error(pc.dim(`  ${line}`)) }),
   });
 }
 
@@ -284,7 +304,13 @@ export async function runCoupling(
     ),
   );
   if (packages.length === 0) {
-    console.log(pc.dim("  該当なし（フィルタを緩めるには --since を伸ばす）"));
+    console.log(
+      pc.dim(
+        `  該当なし（--min-degree ${Math.round(
+          report.coupling.filters.minDegree * 100,
+        )} を下げる、--since を伸ばす、などで範囲を広げられます）`,
+      ),
+    );
   } else {
     couplingTable(packages.slice(0, top)).printTable();
     console.log(
@@ -321,6 +347,12 @@ export async function runCoupling(
     pc.dim(
       `filters: minRevisions=${f.minRevisions} minShared=${f.minShared} minDegree=${f.minDegree} | ` +
         `${report.coupling.excludedLargeChangesets} 件の巨大 changeset(>${f.maxChangesetSize} files)を除外`,
+    ),
+  );
+  console.log(
+    pc.dim(
+      "閾値は仮説です（docs/04-metrics.md）。活発なパッケージ同士は分母が大きく degree が下がるため、" +
+        "--min-degree を下げると見落としを拾えます。",
     ),
   );
 }

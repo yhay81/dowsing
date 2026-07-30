@@ -1,11 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import {
-  buildReport,
-  type ComplexityProxy,
-  type YacsReport,
-} from "@yacs/core";
+import type { ComplexityProxy, YacsReport } from "@yacs/core";
+import { buildReport, explainPair } from "@yacs/core";
 
 /**
  * @yacs/mcp — yacs の解析結果をコーディングエージェントへ公開する MCP サーバ。
@@ -159,6 +156,38 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
         filters: report.coupling.filters,
         note: analysisNote(report),
       });
+    },
+  );
+
+  server.registerTool(
+    "yacs_explain_coupling",
+    {
+      title: "Explain why two targets co-change",
+      description:
+        "2 つの対象（パッケージ名 / ファイルパス / ディレクトリ）が「なぜ」一緒に変更されるのかを説明する。" +
+        "実際に共変更しているファイルの組・関与ファイル・代表コミットを返すので、" +
+        "結合の実体（コピーされたコード、暗黙のプロトコル、共通パターン）を特定できる。" +
+        "yacs_hidden_coupling で見つけたペアの調査に使う。",
+      inputSchema: {
+        a: z.string().describe("パッケージ名 / ファイルパス / ディレクトリ"),
+        b: z.string().describe("パッケージ名 / ファイルパス / ディレクトリ"),
+        topFiles: z.number().int().min(1).max(50).optional().describe("既定 10"),
+        topCommits: z.number().int().min(1).max(50).optional().describe("既定 10"),
+      },
+    },
+    async ({ a, b, topFiles, topCommits }) => {
+      const result = await explainPair(options.rootDir, a, b, {
+        ...(options.since !== undefined ? { since: options.since } : {}),
+        ...(topFiles !== undefined ? { topFiles } : {}),
+        ...(topCommits !== undefined ? { topCommits } : {}),
+      });
+      if (result.sharedCommits === 0) {
+        return textResult({
+          ...result,
+          hint: "共変更が見つかりません。対象名（パッケージ名 / パス）が正しいか確認してください。",
+        });
+      }
+      return textResult(result);
     },
   );
 
