@@ -16,6 +16,7 @@ import {
 } from "./metrics/coupling.js";
 import { classifyPackageCoupling } from "./metrics/hidden-coupling.js";
 import { buildFindings } from "./metrics/findings.js";
+import { verifyChurn, type ChurnVerification } from "./metrics/churn-verify.js";
 import {
   SCHEMA_VERSION,
   yacsReportSchema,
@@ -34,6 +35,11 @@ export interface BuildReportOptions {
   skipGit?: boolean;
   /** change coupling のフィルタ（既定は docs/04-metrics.md の値） */
   coupling?: CouplingFilters;
+  /**
+   * 偽 churn の検証（AST 比較でリネーム・整形のみの変更を除外）。
+   * hotspot 上位 N 件だけを対象にする。0 / 未指定なら実行しない。
+   */
+  verifyChurnTop?: number;
   /** 進捗ログ（CLI 用） */
   log?: (line: string) => void;
 }
@@ -125,6 +131,33 @@ export async function buildReport(
   }
   log("Computing metrics... done");
 
+  // 偽 churn の検証（オプトイン）。hotspot 上位のみを対象にコストを抑える。
+  let verifications = new Map<string, ChurnVerification>();
+  const verifyTop = options.verifyChurnTop ?? 0;
+  if (verifyTop > 0 && history !== null) {
+    const targets = hotspots
+      .filter((h) => h.score > 0)
+      .slice(0, verifyTop)
+      .map((h) => h.path);
+    verifications = await verifyChurn(
+      workspace.root,
+      targets,
+      options.since !== undefined ? { since: options.since } : {},
+    );
+    let renameOnly = 0;
+    let compared = 0;
+    for (const v of verifications.values()) {
+      renameOnly +=
+        v.breakdown["rename-only"] +
+        v.breakdown["format-only"] +
+        v.breakdown.identical;
+      compared += v.rawCommits;
+    }
+    log(
+      `Verifying churn (AST diff, top ${targets.length})... ${renameOnly} / ${compared} revisions were rename or reorder only`,
+    );
+  }
+
   const hotspotByPath = new Map(hotspots.map((h) => [h.path, h]));
   const fileEntries = files
     .map((f) => {
@@ -163,6 +196,16 @@ export async function buildReport(
             complexityMinmax: 0,
           },
         },
+        churnVerification: ((): YacsReport["files"][number]["churnVerification"] => {
+          const v = verifications.get(f.path);
+          if (v === undefined) return null;
+          return {
+            rawCommits: v.rawCommits,
+            effectiveCommits: v.effectiveCommits,
+            effectiveRatio: v.effectiveRatio,
+            breakdown: v.breakdown,
+          };
+        })(),
       };
     })
     .sort(

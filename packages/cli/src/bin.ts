@@ -32,6 +32,10 @@ const minSharedOption = [
   "--min-shared <n>",
   "coupling の最小共有コミット数（既定: 5）",
 ] as const;
+const verifyChurnOption = [
+  "--verify-churn [n]",
+  "hotspot 上位 N 件の churn を AST 比較で検証し、リネーム・整形だけの偽 churn を見分ける（既定: 20）",
+] as const;
 
 program
   .command("analyze")
@@ -42,6 +46,7 @@ program
   .option(...complexityOption)
   .option(...minDegreeOption)
   .option(...minSharedOption)
+  .option(...verifyChurnOption)
   .option("--top <n>", "表示する hotspot 件数", "10")
   .option("--out <path>", "yacs.json の出力先（既定: .yacs/yacs.json)")
   .option("--json", "yacs.json を標準出力へ（ファイルは書かない）", false)
@@ -54,6 +59,7 @@ program
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
+  .option(...verifyChurnOption)
   .option("--top <n>", "表示件数", "15")
   .option("--json", "JSON を標準出力へ", false)
   .action(runHotspots);

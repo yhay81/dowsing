@@ -23,6 +23,18 @@ export {
   type FunctionMetric,
 } from "./ast/metrics.js";
 export { scanWorkspaceFiles, packageOf, type ScannedFile } from "./ast/scan.js";
+export {
+  fingerprintSource,
+  compareStructure,
+  type StructureFingerprint,
+  type StructuralVerdict,
+} from "./ast/structure.js";
+export {
+  verifyChurn,
+  type ChurnVerification,
+  type VerifyChurnOptions,
+} from "./metrics/churn-verify.js";
+export { showFileAtRevision, listRevisionsForFile } from "./git/show.js";
 export { computeChurn, type FileChurn } from "./metrics/churn.js";
 export {
   computeHotspots,
@@ -82,6 +94,7 @@ export {
   metaSchema,
   gitMetaSchema,
   fileEntrySchema,
+  churnVerificationSchema,
   packageMetricsSchema,
   packageEdgeSchema,
   couplingSchema,

@@ -70,6 +70,21 @@ export const hotspotSchema = z.object({
   }),
 });
 
+/** AST 比較による churn 検証結果（--verify-churn 指定時のみ） */
+export const churnVerificationSchema = z.object({
+  rawCommits: z.number().int().nonnegative(),
+  effectiveCommits: z.number().int().nonnegative(),
+  effectiveRatio: z.number(),
+  breakdown: z.object({
+    changed: z.number().int().nonnegative(),
+    "rename-only": z.number().int().nonnegative(),
+    "format-only": z.number().int().nonnegative(),
+    /** 内容が完全に同一（ファイル移動・モード変更） */
+    identical: z.number().int().nonnegative(),
+    unknown: z.number().int().nonnegative(),
+  }),
+});
+
 export const fileEntrySchema = z.object({
   path: z.string(),
   package: z.string().nullable(),
@@ -83,6 +98,8 @@ export const fileEntrySchema = z.object({
   }),
   churn: fileChurnSchema.nullable(),
   hotspot: hotspotSchema,
+  /** 偽 churn 検証（オプトイン）。未実行なら null */
+  churnVerification: churnVerificationSchema.nullable().default(null),
 });
 
 export const packageMetricsSchema = z.object({

@@ -5,7 +5,7 @@
 ## 2026年の前提（横断トレンド）
 - **Rust ツールチェーンの主導**: パーサ/バンドラ/リンタが oxc/Rolldown/SWC/oxlint/Biome に移行。ただし「単一ファイル同期パースは TypeScript 純正が最速級」で、優位は**大量ファイルの並列処理**で出る。
 - **ESM-only の一斉進行**: commander v15, yargs v18, ora, open, get-port, vite 等が ESM-only。**yacs は ESM + Node 22+ 前提で設計**。
-- **TypeScript ネイティブ移植（tsgo / TS7）**: プレビュー段階。公式 Compiler API（`@typescript/api`）は WIP。**型解析の主軸は当面 ts-morph / Compiler API が安全**。
+- **TypeScript ネイティブ移植（tsgo / TS7）**: 2026-07 時点で TypeScript 7.0.2 が公開済み。ただし後述の PoC のとおり **`typescript` パッケージはネイティブバイナリのみで JS API を持たない**（`createProgram` も `createSourceFile` も存在しない）。プログラマティックな型解析用の公式 API `@typescript/api` は **npm 未公開**。**型解析が必要なら現状 ts-morph 一択**。
 - **エージェントハーネスの成熟**: Claude Agent SDK / MCP がコーディングエージェントの標準基盤になり、「修正の実行」は自前実装不要のコモディティになった（→ [00-vision.md](./00-vision.md) 賭け 6）。
 
 ## 実装言語の決定 — TypeScript（Rust/Go は不採用、2026-07 決定）
@@ -28,6 +28,23 @@
 型の正確さと構文の速度は1ライブラリで両立しない。**2系統を併用**。
 - **プライマリ（型の権威）= ts-morph**（背後は TypeScript Compiler API）。シンボル解決・参照・型依存が必要な解析（**隠れた結合の検出＝差別化の核**）を担当。モノレポ対策に Project References / incremental を活用し、パッケージ単位でプログラムを分割。
 - **セカンダリ（高速バルク）= oxc-parser**。型不要の構文メトリクス（LoC/複雑度/import/関数境界の数千ファイル一括走査）。**SWC でなく oxc を推す理由**: ① 最速級、② 出力が **TS-ESTree 準拠**で typescript-eslint 資産を流用可、③ production-ready。
+
+### 型解析基盤 — **オプトイン方針**（2026-07 PoC 実施済み）
+
+| 方式 | 実測・状況 | 判定 |
+|---|---|---|
+| `@typescript/api`（公式・tsgo 経由） | **npm 未公開（404）** | ❌ 現時点で使用不可 |
+| `typescript` 7.0.2 の JS API | **存在しない**（ネイティブバイナリと `tsc` のみ） | ❌ |
+| **ts-morph 28**（TypeScript 同梱） | 1 パッケージ 713 ファイルで **init 1.95 秒 + シンボル解決 5ms/file** | ✅ ただしオプトイン |
+
+ts-morph は動くが、最大パッケージ 1 つで約 2 秒。全 40 パッケージに適用すると解析全体（7 秒）の数倍になる。
+したがって **型解析は既定 OFF のオプトイン**とし、hotspot 上位や隠れた結合の候補など**対象を絞って**適用する
+（docs/05-architecture.md の「深掘りが要る箇所のみ型解析パス」方針どおり）。
+
+**重要**: Phase 3 の中核である「偽 churn の除外」は**型情報を必要としない**。
+oxc の構文 AST を正規化ハッシュ化して比較するだけで、リネーム・整形・ファイル移動を判別できる
+（[packages/core/src/ast/structure.ts](../packages/core/src/ast/structure.ts)）。
+型解析が使えるようになるのを待つ必要はなかった。
 
 ### 複雑度メトリクス
 - **Cyclomatic** = 自前の軽量実装（ESLint complexity 相当、classic/modified 切替）。
