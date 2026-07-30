@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import { runAnalyze, runHotspots, TOOL_VERSION } from "./analyze.js";
+import {
+  runAnalyze,
+  runCoupling,
+  runHotspots,
+  runReport,
+  TOOL_VERSION,
+} from "./analyze.js";
 
 const program = new Command();
 
@@ -40,6 +46,31 @@ program
   .option("--top <n>", "表示件数", "15")
   .option("--json", "JSON を標準出力へ", false)
   .action(runHotspots);
+
+program
+  .command("coupling")
+  .description(
+    "change coupling を表示する（--hidden で依存関係のない共変更＝隠れた結合のみ）",
+  )
+  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .option(...sinceOption)
+  .option(...untilOption)
+  .option(...complexityOption)
+  .option("--top <n>", "表示件数", "20")
+  .option("--hidden", "隠れた結合のみ表示", false)
+  .option("--files", "ファイル粒度の coupling も表示", false)
+  .option("--json", "JSON を標準出力へ", false)
+  .action(runCoupling);
+
+program
+  .command("report")
+  .description("自己完結の単一 HTML レポートを生成する（共有可能）")
+  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .option(...sinceOption)
+  .option(...untilOption)
+  .option(...complexityOption)
+  .option("--out <path>", "出力先（既定: .yacs/report.html）")
+  .action(runReport);
 
 program
   .command("mcp")

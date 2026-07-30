@@ -1,10 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import {
-  buildReport,
-  type ComplexityProxy,
-  type YacsReport,
-} from "@yacs/core";
+import type { ComplexityProxy, YacsReport } from "@yacs/core";
+import { buildReport } from "@yacs/core";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
 
@@ -74,6 +71,50 @@ function hotspotTable(report: YacsReport, top: number): Table {
   return table;
 }
 
+const KIND_LABEL: Record<string, string> = {
+  hidden: "hidden ⚠",
+  "type-only": "type-only",
+  "declared-only": "declared",
+  obvious: "obvious",
+};
+
+function couplingTable(
+  rows: NonNullable<YacsReport["coupling"]>["packages"],
+): Table {
+  const table = new Table({
+    columns: [
+      { name: "a", alignment: "left" },
+      { name: "b", alignment: "left" },
+      { name: "degree", alignment: "right" },
+      { name: "shared", alignment: "right" },
+      { name: "kind", alignment: "left" },
+    ],
+  });
+  for (const row of rows) {
+    table.addRow(
+      {
+        a: row.a,
+        b: row.b,
+        degree: `${Math.round(row.degree * 100)}%`,
+        shared: row.shared,
+        kind: KIND_LABEL[row.kind] ?? row.kind,
+      },
+      { color: row.kind === "hidden" ? "red" : undefined },
+    );
+  }
+  return table;
+}
+
+function printFindings(report: YacsReport, limit: number): void {
+  if (report.findings.length === 0) return;
+  console.log(pc.bold("\n📌 Top findings (where to look first):"));
+  for (const f of report.findings.slice(0, limit)) {
+    const icon =
+      f.kind === "hidden-coupling" ? "🔗" : f.kind === "hotspot-package" ? "📦" : "🔥";
+    console.log(`  ${icon} ${pc.bold(f.target)} — ${f.summary}`);
+  }
+}
+
 export interface AnalyzeCommandOptions extends CommonOptions {
   out?: string;
   top?: string;
@@ -109,13 +150,28 @@ export async function runAnalyze(
 
   const top = Number(opts.top ?? 10);
   if (report.files.some((f) => f.hotspot.score > 0)) {
-    console.log(pc.bold(`\n⚠ Top hotspots (complexity=${report.config.complexity}):`));
+    console.log(
+      pc.bold(`\n⚠ Top hotspots (complexity=${report.config.complexity}):`),
+    );
     hotspotTable(report, top).printTable();
   } else {
     console.log(
       pc.dim("\nhotspot なし（git 履歴がないか、期間内の変更がありません）"),
     );
   }
+
+  printFindings(report, 6);
+
+  const hidden = report.coupling?.packages.filter((p) => p.kind === "hidden") ?? [];
+  if (hidden.length > 0) {
+    console.log(
+      pc.bold(
+        `\n🔗 Hidden coupling — 依存関係がないのに同時に変更されるパッケージ (${hidden.length}):`,
+      ),
+    );
+    couplingTable(hidden.slice(0, 5)).printTable();
+  }
+
   console.log(pc.dim(`report: ${outPath}`));
   console.log(
     pc.dim(
@@ -158,4 +214,113 @@ export async function runHotspots(
       ),
     );
   }
+}
+
+export interface ReportCommandOptions extends CommonOptions {
+  out?: string;
+}
+
+export async function runReport(
+  dir: string,
+  opts: ReportCommandOptions,
+): Promise<void> {
+  const { renderHtmlReport } = await import("./report-html.js");
+  const report = await analyzeToReport(dir, opts, false);
+  const outPath = resolve(dir, opts.out ?? join(".yacs", "report.html"));
+  await mkdir(dirname(outPath), { recursive: true });
+  await writeFile(outPath, renderHtmlReport(report));
+  console.log(`\n${pc.bold("report:")} ${outPath}`);
+  console.log(
+    pc.dim("単一 HTML・外部依存なし。そのまま共有できます（データも埋め込み済み）"),
+  );
+}
+
+export interface CouplingCommandOptions extends CommonOptions {
+  top?: string;
+  hidden?: boolean;
+  files?: boolean;
+}
+
+export async function runCoupling(
+  dir: string,
+  opts: CouplingCommandOptions,
+): Promise<void> {
+  const json = opts.json ?? false;
+  const report = await analyzeToReport(dir, opts, json);
+  const top = Number(opts.top ?? 20);
+
+  if (report.coupling === null) {
+    console.error(
+      pc.yellow("git 履歴がないため change coupling を計算できません"),
+    );
+    return;
+  }
+
+  const packages = opts.hidden === true
+    ? report.coupling.packages.filter((p) => p.kind === "hidden")
+    : report.coupling.packages;
+
+  if (json) {
+    process.stdout.write(
+      `${JSON.stringify(
+        {
+          filters: report.coupling.filters,
+          excludedLargeChangesets: report.coupling.excludedLargeChangesets,
+          packages: packages.slice(0, top),
+          ...(opts.files === true
+            ? { files: report.coupling.files.slice(0, top) }
+            : {}),
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    return;
+  }
+
+  console.log(
+    pc.bold(
+      `\nPackage change coupling${opts.hidden === true ? " — hidden only" : ""} (top ${top})`,
+    ),
+  );
+  if (packages.length === 0) {
+    console.log(pc.dim("  該当なし（フィルタを緩めるには --since を伸ばす）"));
+  } else {
+    couplingTable(packages.slice(0, top)).printTable();
+    console.log(
+      pc.dim(
+        "hidden = 依存グラフに辺がないのに共変更（構造に現れない結合）。" +
+          "type-only = 型でしか繋がっていない。",
+      ),
+    );
+  }
+
+  if (opts.files === true) {
+    console.log(pc.bold(`\nFile change coupling (top ${top})`));
+    const table = new Table({
+      columns: [
+        { name: "a", alignment: "left" },
+        { name: "b", alignment: "left" },
+        { name: "degree", alignment: "right" },
+        { name: "shared", alignment: "right" },
+      ],
+    });
+    for (const row of report.coupling.files.slice(0, top)) {
+      table.addRow({
+        a: row.a,
+        b: row.b,
+        degree: `${Math.round(row.degree * 100)}%`,
+        shared: row.shared,
+      });
+    }
+    table.printTable();
+  }
+
+  const f = report.coupling.filters;
+  console.log(
+    pc.dim(
+      `filters: minRevisions=${f.minRevisions} minShared=${f.minShared} minDegree=${f.minDegree} | ` +
+        `${report.coupling.excludedLargeChangesets} 件の巨大 changeset(>${f.maxChangesetSize} files)を除外`,
+    ),
+  );
 }

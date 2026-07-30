@@ -21,6 +21,14 @@ export interface FunctionMetric {
   cognitive: number;
 }
 
+/** import / export ... from / dynamic import の参照先 */
+export interface ModuleImport {
+  /** 記述されたモジュール指定子（未解決） */
+  specifier: string;
+  /** `import type` / `export type` のみか（Phase 3 の型依存判定の布石） */
+  typeOnly: boolean;
+}
+
 export interface FileAstMetrics {
   /** 総行数 */
   lines: number;
@@ -31,7 +39,48 @@ export interface FileAstMetrics {
   cyclomatic: { total: number; max: number };
   cognitive: { total: number; max: number };
   functions: FunctionMetric[];
+  imports: ModuleImport[];
   parseErrors: number;
+}
+
+interface ModuleRecord {
+  staticImports?: {
+    moduleRequest?: { value?: string };
+    entries?: { isType?: boolean }[];
+  }[];
+  staticExports?: {
+    entries?: { moduleRequest?: { value?: string }; isType?: boolean }[];
+  }[];
+}
+
+/**
+ * import / export ... from を収集する。
+ * dependency-cruiser を使わず oxc の module 情報を使う理由は docs/06-stack.md を参照
+ * （既にパース済みで追加コストがなく、実測で 3 倍近く速い）。
+ * dynamic import はモジュール指定子が定数とは限らないためここでは扱わない。
+ */
+function collectImports(moduleRecord: unknown): ModuleImport[] {
+  const record = moduleRecord as ModuleRecord | undefined;
+  const found = new Map<string, boolean>(); // specifier → typeOnly
+  const add = (specifier: string | undefined, typeOnly: boolean): void => {
+    if (specifier === undefined || specifier === "") return;
+    const prev = found.get(specifier);
+    // 同じ指定子に値 import が 1 つでもあれば値依存として扱う
+    found.set(specifier, prev === undefined ? typeOnly : prev && typeOnly);
+  };
+  for (const imp of record?.staticImports ?? []) {
+    const entries = imp.entries ?? [];
+    // entries が空 = `import "x"` の副作用 import（値依存）
+    const typeOnly = entries.length > 0 && entries.every((e) => e.isType === true);
+    add(imp.moduleRequest?.value, typeOnly);
+  }
+  for (const exp of record?.staticExports ?? []) {
+    for (const entry of exp.entries ?? []) {
+      if (entry.moduleRequest?.value === undefined) continue;
+      add(entry.moduleRequest.value, entry.isType === true);
+    }
+  }
+  return [...found].map(([specifier, typeOnly]) => ({ specifier, typeOnly }));
 }
 
 interface AstNode {
@@ -306,6 +355,7 @@ export function analyzeSource(filePath: string, source: string): FileAstMetrics 
     cyclomatic: { total: cyclomaticTotal, max: cyclomaticMax },
     cognitive: { total: cognitiveTotal, max: cognitiveMax },
     functions,
+    imports: collectImports(result.module),
     parseErrors: result.errors.length,
   };
 }

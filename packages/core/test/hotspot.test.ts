@@ -14,6 +14,7 @@ function file(path: string, pkg: string | null, loc: number): ScannedFile {
     cyclomatic: { total: 1, max: 1 },
     cognitive: { total: 0, max: 0 },
     functions: [],
+    imports: [],
     parseErrors: 0,
   };
 }

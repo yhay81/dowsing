@@ -1,0 +1,184 @@
+import type { YacsReport } from "@yacs/core";
+
+/**
+ * 自己完結の単一 HTML レポート（docs/10-roadmap.md Phase 2）。
+ * 外部 CDN・ビルドツールに依存せず、データを埋め込んで配布可能にする。
+ * SPA はバックログ（需要が実証されてから）。
+ */
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** </script> でレポートが壊れないようにエスケープする */
+function embedJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+const STYLE = `
+:root{--bg:#0f1115;--panel:#171a21;--fg:#e6e8ee;--muted:#8b93a7;--line:#262b36;
+--hot:#ff5f56;--warn:#ffbd2e;--ok:#27c93f;--accent:#6aa9ff}
+@media(prefers-color-scheme:light){:root{--bg:#f7f8fa;--panel:#fff;--fg:#1a1d24;
+--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+font:14px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:32px 0 12px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card .n{font-size:22px;font-weight:600}.card .l{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;background:var(--panel);
+border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12px}
+tr:last-child td{border-bottom:none}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:60px}
+.bar>span{display:block;height:100%;background:var(--accent)}
+.bar.hot>span{background:var(--hot)}
+.tag{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;border:1px solid var(--line)}
+.tag.hidden{background:rgba(255,95,86,.15);color:var(--hot);border-color:transparent}
+.tag.type-only{background:rgba(255,189,46,.15);color:var(--warn);border-color:transparent}
+.finding{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
+border-radius:8px;padding:10px 14px;margin-bottom:8px}
+.finding.hidden-coupling{border-left-color:var(--hot)}
+.finding .t{font-weight:600}.finding .s{color:var(--muted);font-size:12.5px}
+.note{color:var(--muted);font-size:12px;margin-top:10px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+`;
+
+export function renderHtmlReport(report: YacsReport): string {
+  const git = report.meta.git;
+  const hidden = report.coupling?.packages.filter((p) => p.kind === "hidden") ?? [];
+  const topFiles = report.files.filter((f) => f.hotspot.score > 0).slice(0, 25);
+  const maxScore = topFiles[0]?.hotspot.score ?? 1;
+
+  const findingsHtml = report.findings
+    .slice(0, 10)
+    .map(
+      (f) => `<div class="finding ${escapeHtml(f.kind)}">
+<div class="t">${escapeHtml(f.target)}</div>
+<div class="s">${escapeHtml(f.summary)}</div></div>`,
+    )
+    .join("");
+
+  const filesHtml = topFiles
+    .map(
+      (f, i) => `<tr>
+<td class="num">${i + 1}</td>
+<td><code>${escapeHtml(f.path)}</code></td>
+<td><div class="bar ${f.hotspot.score > 0.5 ? "hot" : ""}"><span style="width:${(
+        (f.hotspot.score / maxScore) *
+        100
+      ).toFixed(1)}%"></span></div></td>
+<td class="num">${f.hotspot.score.toFixed(3)}</td>
+<td class="num">${f.hotspot.components.changeFrequency}</td>
+<td class="num">${f.loc}</td>
+<td class="num">${f.churn?.authors ?? 0}</td>
+<td>${escapeHtml(f.package ?? "-")}</td></tr>`,
+    )
+    .join("");
+
+  const packagesHtml = report.packages
+    .slice(0, 20)
+    .map(
+      (p) => `<tr>
+<td>${escapeHtml(p.package)}</td>
+<td class="num">${p.hotspotSum.toFixed(2)}</td>
+<td class="num">${p.hotspotLocWeighted.toFixed(3)}</td>
+<td class="num">${p.files}</td>
+<td class="num">${p.loc}</td>
+<td class="num">${p.churnCommits}</td></tr>`,
+    )
+    .join("");
+
+  const couplingHtml = (report.coupling?.packages ?? [])
+    .slice(0, 30)
+    .map(
+      (c) => `<tr>
+<td>${escapeHtml(c.a)}</td>
+<td>${escapeHtml(c.b)}</td>
+<td><div class="bar ${c.kind === "hidden" ? "hot" : ""}"><span style="width:${(
+        c.degree * 100
+      ).toFixed(0)}%"></span></div></td>
+<td class="num">${Math.round(c.degree * 100)}%</td>
+<td class="num">${c.shared}</td>
+<td><span class="tag ${escapeHtml(c.kind)}">${escapeHtml(c.kind)}</span></td></tr>`,
+    )
+    .join("");
+
+  const exclusionNote =
+    git === null
+      ? "git 履歴なし（churn / coupling は計算されていません）"
+      : `${git.commitCount} commits since ${escapeHtml(git.since)} — 除外: ${
+          git.exclusions.merges
+        } merge, ${git.exclusions.bots} bot, ${git.exclusions.formatOnly} format-only, ${
+          git.exclusions.ignoreRevs
+        } ignore-revs${git.shallow ? " ⚠ shallow clone のため精度が低下しています" : ""}`;
+
+  return `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>yacs report — ${escapeHtml(report.meta.repoRoot.split("/").pop() ?? "")}</title>
+<style>${STYLE}</style></head><body><div class="wrap">
+<h1>yacs report</h1>
+<div class="sub"><code>${escapeHtml(report.meta.repoRoot)}</code><br>
+generated ${escapeHtml(report.meta.generatedAt)} · complexity proxy: <b>${escapeHtml(
+    report.config.complexity,
+  )}</b></div>
+
+<div class="cards">
+<div class="card"><div class="n">${report.workspace.packages.length}</div><div class="l">packages</div></div>
+<div class="card"><div class="n">${report.files.length}</div><div class="l">files</div></div>
+<div class="card"><div class="n">${git?.commitCount ?? 0}</div><div class="l">commits</div></div>
+<div class="card"><div class="n">${hidden.length}</div><div class="l">hidden coupling</div></div>
+<div class="card"><div class="n">${report.packageGraph.edges.length}</div><div class="l">package edges</div></div>
+</div>
+<div class="note">${exclusionNote}</div>
+
+<h2>📌 Top findings</h2>
+${findingsHtml === "" ? '<div class="note">findings なし</div>' : findingsHtml}
+
+<h2>🔥 Hotspots — 頻繁に変更される × 複雑</h2>
+<table><thead><tr><th>#</th><th>file</th><th>score</th><th>value</th>
+<th>commits</th><th>LoC</th><th>authors</th><th>package</th></tr></thead>
+<tbody>${filesHtml}</tbody></table>
+<div class="note">score = rank(変更頻度) × rank(複雑度)。両方が高いものだけが上位に来ます。</div>
+
+<h2>📦 Package risk</h2>
+<table><thead><tr><th>package</th><th>hotspot Σ</th><th>LoC 重み平均</th>
+<th>files</th><th>LoC</th><th>file-commits</th></tr></thead>
+<tbody>${packagesHtml}</tbody></table>
+
+<h2>🔗 Change coupling</h2>
+${
+  couplingHtml === ""
+    ? '<div class="note">該当なし</div>'
+    : `<table><thead><tr><th>a</th><th>b</th><th></th><th>degree</th><th>shared</th><th>kind</th></tr></thead>
+<tbody>${couplingHtml}</tbody></table>
+<div class="note"><b>hidden</b> = 依存グラフに辺がないのに共変更（構造に現れない結合＝見落としリスク）。
+<b>type-only</b> = 型でしか繋がっていない。degree = 2·|A∩B| / (|A|+|B|)。</div>`
+}
+
+<h2>ℹ️ 計算条件</h2>
+<div class="note">
+すべての式・閾値は公開されています（docs/04-metrics.md）。除外の根拠は docs/09-pitfalls.md。
+${
+  report.coupling === null
+    ? ""
+    : `<br>coupling filters: minRevisions=${report.coupling.filters.minRevisions},
+minShared=${report.coupling.filters.minShared}, minDegree=${report.coupling.filters.minDegree},
+巨大 changeset(&gt;${report.coupling.filters.maxChangesetSize} files) を ${report.coupling.excludedLargeChangesets} 件除外`
+}
+<br>閾値は仮説です。リポジトリごとに校正してください。
+</div>
+</div>
+<script type="application/json" id="yacs-data">${embedJson(report)}</script>
+</body></html>`;
+}

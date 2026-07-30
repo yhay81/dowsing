@@ -123,6 +123,66 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
+    "yacs_hidden_coupling",
+    {
+      title: "Hidden coupling between packages",
+      description:
+        "依存関係がないのに繰り返し同時に変更されているパッケージ対を返す。" +
+        "構造に現れない結合なので、片方だけ変更すると壊れるリスクがある。" +
+        "kind=hidden は依存グラフに辺なし、type-only は型でしか繋がっていない。",
+      inputSchema: {
+        top: z.number().int().min(1).max(100).optional().describe("件数（既定 20）"),
+        includeObvious: z
+          .boolean()
+          .optional()
+          .describe("依存のある自明な結合も含める（既定 false）"),
+      },
+    },
+    async ({ top, includeObvious }) => {
+      const report = await getReport();
+      if (report.coupling === null) {
+        return textResult({ error: "no git history — coupling unavailable" });
+      }
+      const rows = report.coupling.packages
+        .filter((p) => includeObvious === true || p.kind === "hidden")
+        .slice(0, top ?? 20)
+        .map((p) => ({
+          packages: [p.a, p.b],
+          kind: p.kind,
+          degree: Number(p.degree.toFixed(3)),
+          sharedCommits: p.shared,
+          revisions: [p.revisionsA, p.revisionsB],
+          dependencyDirection: p.dependencyDirection,
+        }));
+      return textResult({
+        coupling: rows,
+        filters: report.coupling.filters,
+        note: analysisNote(report),
+      });
+    },
+  );
+
+  server.registerTool(
+    "yacs_findings",
+    {
+      title: "Synthesized findings",
+      description:
+        "複数の指標が重なった「まず見るべき場所」を優先度順に返す。" +
+        "リファクタリングの起点を尋ねられたら最初にこれを見る。",
+      inputSchema: {
+        top: z.number().int().min(1).max(50).optional().describe("件数（既定 10）"),
+      },
+    },
+    async ({ top }) => {
+      const report = await getReport();
+      return textResult({
+        findings: report.findings.slice(0, top ?? 10),
+        note: analysisNote(report),
+      });
+    },
+  );
+
+  server.registerTool(
     "yacs_refresh",
     {
       title: "Refresh analysis",

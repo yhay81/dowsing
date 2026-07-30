@@ -36,15 +36,17 @@
 
 **差別化チェック**: メトリクス自体は code-complexity と大差ない。エージェント統合の即時性で差をつけ、次フェーズで本丸へ。
 
-## Phase 2: 差別化の核 — パッケージグラフ × 振る舞い
+## Phase 2: 差別化の核 — パッケージグラフ × 振る舞い ✅ 完了（2026-07-31）
 **ゴール**: 「リスク版 affected」と change coupling。yacs の看板。
-- **package graph collector**: workspace 設定（pnpm/npm/yarn/Nx/Turborepo）+ dependency-cruiser でパッケージ依存グラフ。
+- **package graph collector**: workspace 設定（pnpm/npm/yarn/Nx/Turborepo）+ **oxc の import 情報**でパッケージ依存グラフ（宣言依存と実 import 依存を区別）。dependency-cruiser は PoC の結果、不採用（[06-stack.md](./06-stack.md)）。
 - **change coupling**: file/package 両粒度。Tornhill 方式（[04-metrics.md](./04-metrics.md)）。フィルタ実装。
-- **package 粒度の hotspot/health 集約**を主役に。
-- **CLI**: `coupling`、findings（「hotspot かつ…」）。MCP tool にも追加。
-- **可視化 v1（縮小）**: `report` で単一 HTML（静的レポート）。SPA（`serve`）はバックログへ。
+- **隠れた結合**: 依存グラフに辺がないのに共変更するパッケージ対を `hidden` として分類（`type-only` / `declared-only` / `obvious` と区別）。
+- **findings**: 複数指標が重なった「まず見るべき場所」を根拠付きで合成。
+- **CLI**: `coupling`（`--hidden` / `--files`）、`report`（単一 HTML）。MCP に `yacs_hidden_coupling` / `yacs_findings` を追加。
 
 **完了条件**: パッケージ依存グラフ上に hotspot/coupling が載り、CLI / HTML / MCP で参照できる。**これは Nx/Turborepo にも CodeScene にもない**。
+
+**ドッグフーディング結果**（実プロジェクト A: 3,920 commits / 40 packages / 2,238 files, 解析 7 秒）: 隠れた結合を 8 件検出。3 つの Web アプリ（A / B / C）が相互に依存を持たないまま結合度 55–64% で共変更しており、構造に現れない結合の実例を確認。
 
 ## Phase 3: 型情報 — 隠れた結合（最も模倣困難な差別化）
 **ゴール**: 型依存を取り、共変更と突き合わせて「隠れた結合」を検出。
