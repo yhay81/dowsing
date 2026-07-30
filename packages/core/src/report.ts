@@ -1,27 +1,147 @@
 import { discoverWorkspace } from "./discover/workspace.js";
-import { SCHEMA_VERSION, yacsReportSchema, type YacsReport } from "./model/schema.js";
+import { collectGitHistory } from "./git/log.js";
+import type { GitHistory } from "./git/types.js";
+import { scanWorkspaceFiles, type ScannedFile } from "./ast/scan.js";
+import { computeChurn, type FileChurn } from "./metrics/churn.js";
+import {
+  aggregateHotspotsByPackage,
+  computeHotspots,
+  type ComplexityProxy,
+} from "./metrics/hotspot.js";
+import {
+  SCHEMA_VERSION,
+  yacsReportSchema,
+  type YacsReport,
+} from "./model/schema.js";
 
 export interface BuildReportOptions {
   /** 出力の meta.generatedAt（テスト用に注入可能） */
   now?: Date;
   toolVersion?: string;
+  /** git が解釈できる日付表現。既定 "12 months ago" */
+  since?: string;
+  until?: string;
+  complexity?: ComplexityProxy;
+  /** git 履歴収集をスキップ（テスト・非 git 環境用） */
+  skipGit?: boolean;
+  /** 進捗ログ（CLI 用） */
+  log?: (line: string) => void;
 }
 
 /**
- * 解析パイプラインの入口。Phase 0 では Discover のみ。
- * Collect / Compute が実装されるごとにここへ合流する。
+ * 解析パイプラインの入口（docs/05-architecture.md）:
+ * Discover → Collect(git, AST) → Compute(churn, hotspot) → Emit(yacs.json)。
+ * 出力は常に自スキーマで検証してから返す（透明性: 出力＝スキーマ）。
  */
 export async function buildReport(
   rootDir: string,
   options: BuildReportOptions = {},
 ): Promise<YacsReport> {
+  const log = options.log ?? ((): void => {});
+  const complexity = options.complexity ?? "loc";
+
   const workspace = await discoverWorkspace(rootDir);
+  log(
+    `Discovering workspace... ${workspace.packages.length} packages (${workspace.manager})`,
+  );
+
+  const scanPromise = scanWorkspaceFiles(workspace);
+
+  let history: GitHistory | null = null;
+  if (options.skipGit !== true) {
+    try {
+      history = await collectGitHistory(workspace.root, {
+        ...(options.since !== undefined ? { since: options.since } : {}),
+        ...(options.until !== undefined ? { until: options.until } : {}),
+      });
+      const e = history.exclusions;
+      log(
+        `Reading git history (since ${history.since})... ${history.commits.length} commits`,
+      );
+      log(
+        `  excluded: ${e.merges} merge, ${e.bots} bot, ${e.formatOnly} format-only, ${e.ignoreRevs} ignore-revs (${e.largeChangesets} large changesets flagged)`,
+      );
+      if (history.shallow) {
+        log(
+          "  ⚠ shallow clone を検出。churn/hotspot の精度が低下します（full clone を推奨）",
+        );
+      }
+    } catch {
+      log("  ⚠ git 履歴を取得できません（git リポジトリ外?）。churn なしで続行");
+      history = null;
+    }
+  }
+
+  const files: ScannedFile[] = await scanPromise;
+  log(`Parsing AST (oxc)... ${files.length} files`);
+
+  const churn: Map<string, FileChurn> =
+    history !== null ? computeChurn(history) : new Map();
+  const hotspots = computeHotspots(files, churn, complexity);
+  const packages = aggregateHotspotsByPackage(files, hotspots, churn);
+  log("Computing metrics... done");
+
+  const hotspotByPath = new Map(hotspots.map((h) => [h.path, h]));
+  const fileEntries = files
+    .map((f) => {
+      const hotspot = hotspotByPath.get(f.path);
+      const c = churn.get(f.path);
+      return {
+        path: f.path,
+        package: f.package,
+        lines: f.lines,
+        loc: f.loc,
+        complexity: {
+          cyclomatic: f.cyclomatic.total,
+          cyclomaticMax: f.cyclomatic.max,
+          cognitive: f.cognitive.total,
+          cognitiveMax: f.cognitive.max,
+        },
+        churn:
+          c === undefined
+            ? null
+            : {
+                commits: c.commits,
+                authors: c.authors,
+                addedLines: c.addedLines,
+                deletedLines: c.deletedLines,
+                firstSeen: c.firstSeen,
+                lastChanged: c.lastChanged,
+              },
+        hotspot: {
+          score: hotspot?.score ?? 0,
+          components: hotspot?.components ?? {
+            changeFrequency: 0,
+            complexity: 0,
+            frequencyRank: 0,
+            complexityRank: 0,
+            frequencyMinmax: 0,
+            complexityMinmax: 0,
+          },
+        },
+      };
+    })
+    .sort(
+      (a, b) =>
+        b.hotspot.score - a.hotspot.score || a.path.localeCompare(b.path),
+    );
+
   const report: YacsReport = {
     schemaVersion: SCHEMA_VERSION,
     meta: {
       generatedAt: (options.now ?? new Date()).toISOString(),
       repoRoot: workspace.root,
       toolVersion: options.toolVersion ?? "0.0.0",
+      git:
+        history === null
+          ? null
+          : {
+              since: history.since,
+              until: history.until,
+              commitCount: history.commits.length,
+              shallow: history.shallow,
+              exclusions: history.exclusions,
+            },
     },
     workspace: {
       manager: workspace.manager,
@@ -34,7 +154,16 @@ export async function buildReport(
         hasTsconfig: p.hasTsconfig,
       })),
     },
+    files: fileEntries,
+    packages: packages.map((p) => ({
+      package: p.package,
+      files: p.files,
+      loc: p.loc,
+      churnCommits: p.churnCommits,
+      hotspotSum: p.hotspotSum,
+      hotspotLocWeighted: p.hotspotLocWeighted,
+    })),
+    config: { complexity },
   };
-  // 常に自スキーマで検証してから返す（透明性: 出力＝スキーマ）
   return yacsReportSchema.parse(report);
 }

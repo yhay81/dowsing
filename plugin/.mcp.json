@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "yacs": {
+      "command": "npx",
+      "args": ["-y", "yacs", "mcp"]
+    }
+  }
+}
