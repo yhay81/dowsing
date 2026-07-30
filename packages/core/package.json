@@ -10,13 +10,16 @@
       "default": "./dist/index.mjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsdown",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "oxc-parser": "^0.142.0",
     "tinyglobby": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"

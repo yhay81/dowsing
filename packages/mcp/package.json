@@ -10,13 +10,17 @@
       "default": "./dist/index.mjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@yacs/core": "workspace:*"
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@yacs/core": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
