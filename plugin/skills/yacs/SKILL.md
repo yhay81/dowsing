@@ -20,16 +20,21 @@ MCP サーバ（`yacs`）が接続されている場合は tool を使う:
 4. **`yacs_explain_coupling`** — 2 つの対象が「なぜ」一緒に変わるのかを説明。
    共変更しているファイルの組・代表コミットが返るので、結合の実体（コピーされたコード、
    暗黙のプロトコル）を特定できる。**hidden coupling を見つけたら必ずこれで裏を取る**。
-5. **`yacs_file_metrics`** — 特定ファイルの内訳（LoC / cyclomatic / cognitive / churn / スコア構成）。
+5. **`yacs_verify_churn`** — そのファイルの変更頻度が「本物」かを AST 比較で検証。
+   **リファクタ対象を提案する前に上位候補を確認する**（リネーム・整形・コメント修正だけで
+   churn が膨らんでいるファイルは優先度が下がる）。
+6. **`yacs_file_metrics`** — 特定ファイルの内訳（LoC / cyclomatic / cognitive / churn / スコア構成）。
    「なぜこのファイルが上位なのか」を説明するときに使う。
-6. **`yacs_refresh`** — 大きな変更を加えた後に再解析させる。
+7. **`yacs_refresh`** — 大きな変更を加えた後に再解析させる。
 
 MCP が未接続の場合は CLI を使う:
 
 ```bash
 npx -y yacs hotspots --top 15
 npx -y yacs coupling --hidden
-npx -y yacs report          # 共有可能な単一 HTML
+npx -y yacs analyze --verify-churn   # 偽 churn を見分ける
+npx -y yacs why <a> <b>              # なぜ結合しているか
+npx -y yacs report                   # 共有可能な単一 HTML
 ```
 
 ## 解釈のガイド
@@ -44,6 +49,9 @@ npx -y yacs report          # 共有可能な単一 HTML
   既定の閾値（30%）で出てこなくても、`yacs coupling --hidden --min-degree 15` で拾える。
 - 結合を報告するときは必ず `yacs_explain_coupling` の結果を添えて、
   **具体的にどのファイルが一緒に変わっているか**を示す。抽象的な警告だけでは行動できない。
+- **churn は額面どおりに受け取らない**。`yacs_verify_churn` の `effectiveRatio` が 0.8 を下回るなら、
+  その変更頻度はリネームや整形で水増しされている。「255 回変更されている」ではなく
+  「255 回のうち 230 回が実質的な変更」と報告する。
 - 応答の `note.git.excluded` に除外済みコミット数（merge / bot / format-only）が入っている。
   ユーザーに結果を示すときは、この除外があることと、期間（`since`）を添えて正直に伝える。
 - 判断の根拠（式・閾値）はリポジトリの docs/04-metrics.md にすべて公開されている。

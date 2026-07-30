@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import type { ComplexityProxy, YacsReport } from "@yacs/core";
-import { buildReport, explainPair } from "@yacs/core";
+import { buildReport, explainPair, verifyChurn } from "@yacs/core";
 
 /**
  * @yacs/mcp — yacs の解析結果をコーディングエージェントへ公開する MCP サーバ。
@@ -188,6 +188,58 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
         });
       }
       return textResult(result);
+    },
+  );
+
+  server.registerTool(
+    "yacs_verify_churn",
+    {
+      title: "Verify whether churn is real",
+      description:
+        "指定ファイルの変更履歴を AST 比較し、変更頻度のうち何回が「意味のある変更」かを返す。" +
+        "リネーム・整形・コメント修正・ファイル移動は行 diff 上は大きな変更に見えるが、" +
+        "コードの構造は変わっていない。hotspot が高いファイルでも churn が偽物なら" +
+        "リファクタの優先度は下がるので、上位候補を提案する前に確認する。",
+      inputSchema: {
+        files: z
+          .array(z.string())
+          .min(1)
+          .max(20)
+          .describe("リポジトリルートからの相対パス"),
+        maxRevisions: z
+          .number()
+          .int()
+          .min(2)
+          .max(200)
+          .optional()
+          .describe("1 ファイルあたり遡るリビジョン数（既定 40）"),
+      },
+    },
+    async ({ files, maxRevisions }) => {
+      const verifications = await verifyChurn(options.rootDir, files, {
+        ...(options.since !== undefined ? { since: options.since } : {}),
+        ...(maxRevisions !== undefined ? { maxRevisions } : {}),
+      });
+      return textResult({
+        verifications: [...verifications.values()].map((v) => ({
+          path: v.path,
+          rawCommits: v.rawCommits,
+          effectiveCommits: v.effectiveCommits,
+          effectiveRatio: Number(v.effectiveRatio.toFixed(3)),
+          breakdown: v.breakdown,
+        })),
+        note: {
+          verdicts: {
+            changed: "意味のある変更",
+            "rename-only": "識別子のリネームのみ（構造は不変）",
+            "format-only": "空白・コメントのみ（AST は同一）",
+            identical: "内容が完全に同一（ファイル移動など）",
+            unknown: "判定不能。実変更として数えている（安全側）",
+          },
+          caveat:
+            "型情報は使わず構文 AST の比較。unknown は実変更に含めているため effectiveCommits は過大評価側に倒れている。",
+        },
+      });
     },
   );
 

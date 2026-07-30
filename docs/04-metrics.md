@@ -72,6 +72,39 @@ SOC(A) = Σ_{B≠A} |A∩B|
 
 ---
 
+## C-2. Churn の検証（偽 churn の除外）★差別化
+
+変更頻度は hotspot の半分を占める入力だが、**git の行 diff は意味の変化を判定できない**。
+リネーム・整形・コメント修正は行 diff 上は大きな変更に見え、churn を膨らませる
+（CodeScene も「型リネームで churn が誇張される」ことを弱点として認めている）。
+
+各リビジョンの内容を AST 比較して判定する:
+
+```
+fingerprint(src) = hash(AST を走査し、識別子ノードの name/value だけ除外した構造)
+                   ※ 演算子・リテラル値・修飾子は意味を持つので構造に含める
+
+identical    : before === after                      # ファイル移動・モード変更
+format-only  : AST が名前まで完全一致                 # 空白・コメント・セミコロン
+rename-only  : 構造ハッシュ一致 かつ ノード数一致      # 識別子のリネーム
+changed      : 上記以外
+unknown      : パース失敗 / ノード数 < 5
+
+effective_commits(f) = |changed| + |unknown| + 1     # 最古リビジョンは比較相手がないため +1
+effective_ratio(f)   = effective_commits / raw_commits
+```
+
+**設計上の非対称性（意図的）**: `unknown` は実変更として数える。
+判定不能な変更を「偽 churn」と誤って除外する（偽陰性）ほうが、
+churn をやや過大評価する（偽陽性）より危険なため、安全側に倒している。
+
+**コスト**: リビジョンごとに `git show` が必要なため全ファイルには適用できない。
+hotspot 上位 N 件のみを対象とするオプトイン（`--verify-churn`、既定 OFF）。
+
+**型情報は不要**。構文 AST の比較だけで成立する。
+
+---
+
 ## D. Code Age / Complexity Trend
 
 - **Code Age**: ファイルの最終変更からの経過（月粒度）。リネーム追跡を有効化（[09-pitfalls.md](./09-pitfalls.md)）。年齢分布チャート。

@@ -66,6 +66,7 @@ const baseReport: YacsReport = {
           complexityMinmax: 0.9,
         },
       },
+      churnVerification: null,
     },
   ],
   packages: [

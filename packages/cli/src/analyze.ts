@@ -15,6 +15,8 @@ export interface CommonOptions {
   /** coupling の閾値（既定は docs/04-metrics.md の値。すべて仮説なので調整可） */
   minDegree?: string;
   minShared?: string;
+  /** 偽 churn 検証の対象件数（hotspot 上位 N 件）。値なし指定なら true */
+  verifyChurn?: string | boolean;
 }
 
 function couplingFilters(opts: CommonOptions): {
@@ -52,6 +54,15 @@ export async function analyzeToReport(
     ...(opts.until !== undefined ? { until: opts.until } : {}),
     complexity: asProxy(opts.complexity),
     coupling: couplingFilters(opts),
+    ...(opts.verifyChurn !== undefined
+      ? {
+          // `--verify-churn` を値なしで指定すると true が入る（既定 20 件）
+          verifyChurnTop:
+            typeof opts.verifyChurn === "boolean"
+              ? 20
+              : Number(opts.verifyChurn),
+        }
+      : {}),
     ...(quiet
       ? {}
       : { log: (line: string) => console.error(pc.dim(`  ${line}`)) }),
@@ -63,18 +74,22 @@ function pct(v: number): string {
 }
 
 function hotspotTable(report: YacsReport, top: number): Table {
-  const table = new Table({
-    columns: [
-      { name: "#", alignment: "right" },
-      { name: "file", alignment: "left" },
-      { name: "score", alignment: "right" },
-      { name: "freq", alignment: "right" },
-      { name: "cx", alignment: "right" },
-      { name: "commits", alignment: "right" },
-      { name: "package", alignment: "left" },
-    ],
-  });
+  const verified = report.files.some((f) => f.churnVerification !== null);
+  const columns = [
+    { name: "#", alignment: "right" as const },
+    { name: "file", alignment: "left" as const },
+    { name: "score", alignment: "right" as const },
+    { name: "freq", alignment: "right" as const },
+    { name: "cx", alignment: "right" as const },
+    { name: "commits", alignment: "right" as const },
+    ...(verified
+      ? [{ name: "real", alignment: "right" as const }]
+      : []),
+    { name: "package", alignment: "left" as const },
+  ];
+  const table = new Table({ columns });
   report.files.slice(0, top).forEach((f, i) => {
+    const v = f.churnVerification;
     table.addRow(
       {
         "#": i + 1,
@@ -83,12 +98,80 @@ function hotspotTable(report: YacsReport, top: number): Table {
         freq: pct(f.hotspot.components.frequencyRank),
         cx: pct(f.hotspot.components.complexityRank),
         commits: f.hotspot.components.changeFrequency,
+        ...(verified
+          ? {
+              real:
+                v === null
+                  ? "-"
+                  : `${v.effectiveCommits}/${v.rawCommits}`,
+            }
+          : {}),
         package: f.package ?? "-",
       },
       { color: f.hotspot.score > 0.5 ? "red" : undefined },
     );
   });
   return table;
+}
+
+/** 偽 churn の検証結果を要約する（正直さ: 何をどう除外したかを示す） */
+function printChurnVerification(report: YacsReport): void {
+  const verified = report.files.filter((f) => f.churnVerification !== null);
+  if (verified.length === 0) return;
+
+  let raw = 0;
+  let effective = 0;
+  let renameOnly = 0;
+  let formatOnly = 0;
+  let identical = 0;
+  let unknown = 0;
+  for (const f of verified) {
+    const v = f.churnVerification;
+    if (v === null) continue;
+    raw += v.rawCommits;
+    effective += v.effectiveCommits;
+    renameOnly += v.breakdown["rename-only"];
+    formatOnly += v.breakdown["format-only"];
+    identical += v.breakdown.identical;
+    unknown += v.breakdown.unknown;
+  }
+  const inflated = raw - effective;
+  console.log(
+    pc.bold(`\n🔍 Churn 検証（AST 比較, 上位 ${verified.length} ファイル）:`),
+  );
+  const parts = [
+    renameOnly > 0 ? `リネーム ${renameOnly}` : null,
+    formatOnly > 0 ? `整形のみ ${formatOnly}` : null,
+    identical > 0 ? `内容不変（移動等） ${identical}` : null,
+  ].filter((p): p is string => p !== null);
+  console.log(
+    `  ${raw} リビジョン中 ${pc.bold(String(effective))} が実質的な変更` +
+      (inflated > 0
+        ? pc.dim(`（${inflated} は偽 churn: ${parts.join(" / ")}）`)
+        : pc.dim("（偽 churn なし）")),
+  );
+  const worst = verified
+    .filter((f) => (f.churnVerification?.rawCommits ?? 0) >= 5)
+    .sort(
+      (a, b) =>
+        (a.churnVerification?.effectiveRatio ?? 1) -
+        (b.churnVerification?.effectiveRatio ?? 1),
+    )
+    .slice(0, 3);
+  for (const f of worst) {
+    const v = f.churnVerification;
+    if (v === null || v.effectiveRatio >= 0.95) continue;
+    console.log(
+      pc.dim(
+        `  ⚠ ${f.path}: churn の ${Math.round((1 - v.effectiveRatio) * 100)}% は意味を変えない変更`,
+      ),
+    );
+  }
+  if (unknown > 0) {
+    console.log(
+      pc.dim(`  （${unknown} リビジョンは判定不能。実変更として数えています）`),
+    );
+  }
 }
 
 const KIND_LABEL: Record<string, string> = {
@@ -180,6 +263,7 @@ export async function runAnalyze(
     );
   }
 
+  printChurnVerification(report);
   printFindings(report, 6);
 
   const hidden = report.coupling?.packages.filter((p) => p.kind === "hidden") ?? [];
