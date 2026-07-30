@@ -1,0 +1,22 @@
+{
+  "name": "yacs-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "oxlint packages",
+    "changeset": "changeset"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.31.1",
+    "oxlint": "^1.76.0",
+    "turbo": "^2.10.7",
+    "typescript": "catalog:"
+  }
+}
