@@ -68,16 +68,28 @@ async function readJson<T>(path: string): Promise<T | null> {
  * bun を使っているかを判定する。
  * bun も npm/yarn と同じ package.json#workspaces を使うので、区別できるのは
  * ロックファイル・bunfig.toml・packageManager フィールドだけ。
+ *
+ * **証拠の強さの順に見る**。`packageManager` は「このリポジトリはこれで管理する」
+ * という明示の宣言なので、他のマーカーより常に優先する。ここを取り違えると
+ * 実測で storybookjs/storybook を bun と誤判定した — `packageManager: yarn@4.10.3`
+ * を宣言しつつ、別用途で `bunfig.toml` を置いているリポジトリだった。
+ * bunfig.toml は bun をタスクランナーやテスト実行に使うだけでも置かれるので、
+ * 単独では「bun でインストールしている」証拠にならない。
  */
 async function usesBun(
   root: string,
   pkg: PackageJsonShape | null,
 ): Promise<boolean> {
-  if (pkg?.packageManager?.startsWith("bun@") === true) return true;
-  for (const marker of ["bun.lock", "bun.lockb", "bunfig.toml"]) {
+  const declared = pkg?.packageManager;
+  if (declared !== undefined && declared !== "") {
+    return declared.startsWith("bun@");
+  }
+  // ロックファイルは実際にインストールした痕跡なので次に強い
+  for (const marker of ["bun.lock", "bun.lockb"]) {
     if (await exists(join(root, marker))) return true;
   }
-  return false;
+  // 他に手掛かりが無いときの最後の拠り所
+  return exists(join(root, "bunfig.toml"));
 }
 
 /** pnpm-workspace.yaml / package.json#workspaces から glob パターンを取り出す */

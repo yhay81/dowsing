@@ -50,6 +50,47 @@ describe("discoverWorkspace", () => {
     }
   });
 
+  it("packageManager の宣言は bunfig.toml より強い", async () => {
+    // 実測: storybookjs/storybook は packageManager: yarn を宣言しつつ
+    // 別用途で bunfig.toml を置いており、bun と誤判定していた。
+    // bunfig.toml は bun をタスクランナーに使うだけでも現れる
+    const repo = await mkdtemp(join(tmpdir(), "dowse-declared-"));
+    try {
+      await writeFile(
+        join(repo, "package.json"),
+        JSON.stringify({
+          name: "fixture",
+          workspaces: ["packages/*"],
+          packageManager: "yarn@4.10.3",
+        }),
+      );
+      await writeFile(join(repo, "bunfig.toml"), "");
+      await writeFile(join(repo, "yarn.lock"), "");
+      const ws = await discoverWorkspace(repo);
+      expect(ws.manager).toBe("npm-or-yarn");
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
+  });
+
+  it("packageManager が bun を宣言していればロックファイルが無くても bun", async () => {
+    const repo = await mkdtemp(join(tmpdir(), "dowse-declared-bun-"));
+    try {
+      await writeFile(
+        join(repo, "package.json"),
+        JSON.stringify({
+          name: "fixture",
+          workspaces: ["packages/*"],
+          packageManager: "bun@1.3.0",
+        }),
+      );
+      const ws = await discoverWorkspace(repo);
+      expect(ws.manager).toBe("bun");
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
+  });
+
   it("ワークスペース定義がなければ単一パッケージとして扱う", async () => {
     const ws = await discoverWorkspace(join(sampleRoot, "packages/lib"));
     expect(ws.manager).toBe("single-package");

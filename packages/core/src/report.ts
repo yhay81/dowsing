@@ -191,8 +191,15 @@ export async function buildReport(
       files: fileCoupling.pairs,
       packages: classified.edges,
     };
+    // 打ち切ったなら必ずそう言う。「500 件見つかった」と「500 件で打ち切った」は
+    // 別の情報で、黙って切ると網羅したかのように読める（docs/00-vision.md 正直さの原則）
+    const truncated = (n: number, total: number): string =>
+      total > n ? `${String(n)}/${String(total)} (上位のみ)` : String(n);
     log(
-      `Computing change coupling... ${fileCoupling.pairs.length} file pairs, ${classified.edges.length} package pairs (${classified.hidden.length} hidden)`,
+      `Computing change coupling... ` +
+        `${truncated(fileCoupling.pairs.length, fileCoupling.totalPairs)} file pairs, ` +
+        `${truncated(pkgCoupling.pairs.length, pkgCoupling.totalPairs)} package pairs ` +
+        `(${String(classified.hidden.length)} hidden)`,
     );
   }
   log("Computing metrics... done");
