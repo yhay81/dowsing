@@ -23,21 +23,24 @@ jobs:
         with:
           fetch-depth: 0
 
+      # registry-url は指定しない。指定すると setup 側が NODE_AUTH_TOKEN を
+      # プレースホルダのまま .npmrc に埋めてしまい、npm が OIDC ではなく
+      # 旧来のトークン経路に落ちる。既定のレジストリは registry.npmjs.org なので不要
       - uses: voidzero-dev/setup-vp@v1
         with:
           node-version-file: .node-version
           cache: true
           run-install: true
-          registry-url: https://registry.npmjs.org
 
       - run: vp run -r build
 
       # changeset が溜まっていれば Release PR を作り、
-      # その PR が main にマージされたら publish する
+      # その PR が main にマージされたら publish する。
+      # bun は PATH に無い（Vite+ が内部で管理している）ので vp 経由で叩く
       - uses: changesets/action@v1
         with:
-          version: bun run changeset:version
-          publish: bunx changeset publish
+          version: vp run changeset:version
+          publish: vp exec changeset publish
           title: "release: バージョンを上げる"
           commit: "release: バージョンを上げる"
         env:

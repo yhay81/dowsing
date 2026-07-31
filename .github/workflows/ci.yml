@@ -29,10 +29,13 @@ jobs:
           cache: true
           run-install: true
 
+      # 型チェックはパッケージ間の型を dist/index.d.mts 経由で解決するので、
+      # check より先にビルドしておく必要がある
+      - run: vp run -r build
+
       # 整形・リント・型チェック（oxfmt / oxlint / tsgolint）
       - run: vp check
 
-      - run: vp run -r build
       - run: vp run -r test
 
       # 自分自身を解析する。過去にこれで実在のクラッシュを2件見つけている
