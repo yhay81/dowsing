@@ -44,7 +44,8 @@ function analysisNote(report: DowseReport): Record<string, unknown> {
             excluded: report.meta.git.exclusions,
             shallowClone: report.meta.git.shallow,
           },
-    formulas: "hotspot = rank(change_frequency) × rank(complexity) — docs/04-metrics.md",
+    formulas:
+      "hotspot = rank(change_frequency) × rank(complexity) — docs/04-metrics.md",
   };
 }
 
@@ -70,7 +71,13 @@ export function createDowseMcpServer(options: DowseMcpOptions): McpServer {
         "リポジトリの hotspot（頻繁に変更される × 複雑なファイル）上位を返す。" +
         "リファクタリング対象の優先順位付けに使う。score = rank(change_frequency) × rank(complexity)。",
       inputSchema: {
-        top: z.number().int().min(1).max(200).optional().describe("件数（既定 10）"),
+        top: z
+          .number()
+          .int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe("件数（既定 10）"),
         package: z.string().optional().describe("パッケージ名で絞り込み"),
       },
     },
@@ -128,7 +135,13 @@ export function createDowseMcpServer(options: DowseMcpOptions): McpServer {
         "構造に現れない結合なので、片方だけ変更すると壊れるリスクがある。" +
         "kind=hidden は依存グラフに辺なし、type-only は型でしか繋がっていない。",
       inputSchema: {
-        top: z.number().int().min(1).max(100).optional().describe("件数（既定 20）"),
+        top: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe("件数（既定 20）"),
         includeObvious: z
           .boolean()
           .optional()
@@ -171,8 +184,20 @@ export function createDowseMcpServer(options: DowseMcpOptions): McpServer {
       inputSchema: {
         a: z.string().describe("パッケージ名 / ファイルパス / ディレクトリ"),
         b: z.string().describe("パッケージ名 / ファイルパス / ディレクトリ"),
-        topFiles: z.number().int().min(1).max(50).optional().describe("既定 10"),
-        topCommits: z.number().int().min(1).max(50).optional().describe("既定 10"),
+        topFiles: z
+          .number()
+          .int()
+          .min(1)
+          .max(50)
+          .optional()
+          .describe("既定 10"),
+        topCommits: z
+          .number()
+          .int()
+          .min(1)
+          .max(50)
+          .optional()
+          .describe("既定 10"),
       },
     },
     async ({ a, b, topFiles, topCommits }) => {
@@ -262,7 +287,8 @@ export function createDowseMcpServer(options: DowseMcpOptions): McpServer {
     async ({ package: pkg, top }) => {
       const report = await getReport();
       let packages = report.packages;
-      if (pkg !== undefined) packages = packages.filter((p) => p.package === pkg);
+      if (pkg !== undefined)
+        packages = packages.filter((p) => p.package === pkg);
       const rows = packages.slice(0, top ?? 10).map((p) => ({
         package: p.package,
         files: p.files,
@@ -278,7 +304,8 @@ export function createDowseMcpServer(options: DowseMcpOptions): McpServer {
           ...analysisNote(report),
           busFactor:
             "Avelino et al. の DOA + 貪欲法。1 なら知識が 1 人に集中。個人評価には使わないこと。",
-          health: "health = 10 − Σ(weight × severity)、下限 1.0。式・閾値は全公開。",
+          health:
+            "health = 10 − Σ(weight × severity)、下限 1.0。式・閾値は全公開。",
         },
       });
     },
@@ -327,7 +354,13 @@ export function createDowseMcpServer(options: DowseMcpOptions): McpServer {
         "複数の指標が重なった「まず見るべき場所」を優先度順に返す。" +
         "リファクタリングの起点を尋ねられたら最初にこれを見る。",
       inputSchema: {
-        top: z.number().int().min(1).max(50).optional().describe("件数（既定 10）"),
+        top: z
+          .number()
+          .int()
+          .min(1)
+          .max(50)
+          .optional()
+          .describe("件数（既定 10）"),
       },
     },
     async ({ top }) => {
@@ -357,7 +390,9 @@ export function createDowseMcpServer(options: DowseMcpOptions): McpServer {
 }
 
 /** stdio transport で MCP サーバを起動する（`dowse mcp` から呼ばれる） */
-export async function startDowseMcpStdio(options: DowseMcpOptions): Promise<void> {
+export async function startDowseMcpStdio(
+  options: DowseMcpOptions,
+): Promise<void> {
   const server = createDowseMcpServer(options);
   const transport = new StdioServerTransport();
   await server.connect(transport);

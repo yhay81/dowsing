@@ -97,7 +97,8 @@ export async function parseGitLogStream(
   let headerRemaining = 0;
   const headerFields: string[] = [];
   /** リネーム形式の numstat を読んだ後、old/new パスの2トークンを待つ */
-  let pendingRename: { added: number | null; deleted: number | null } | null = null;
+  let pendingRename: { added: number | null; deleted: number | null } | null =
+    null;
   let pendingRenameFrom: string | null = null;
 
   const numstat = /^(\d+|-)\t(\d+|-)\t(.*)$/s;
@@ -279,7 +280,10 @@ export async function collectGitHistory(
   const detectFormatOnly = options.detectFormatOnly ?? true;
 
   const [raw, ignoreRevs, merges, shallow] = await Promise.all([
-    streamGitLog(root, gitLogArgs({ since, until, whitespaceInsensitive: false })),
+    streamGitLog(
+      root,
+      gitLogArgs({ since, until, whitespaceInsensitive: false }),
+    ),
     readIgnoreRevs(root),
     countMerges(root, since, until),
     isShallow(root),
@@ -310,7 +314,9 @@ export async function collectGitHistory(
       const allZero = w.files.every(
         (f) => (f.added ?? 1) === 0 && (f.deleted ?? 1) === 0,
       );
-      const hasNonRenameEntry = w.files.some((f) => f.renamedFrom === undefined);
+      const hasNonRenameEntry = w.files.some(
+        (f) => f.renamedFrom === undefined,
+      );
       if (allZero && hasNonRenameEntry) formatOnlyHashes.add(c.hash);
     }
   }

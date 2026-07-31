@@ -1,0 +1,31 @@
+version: 2
+
+updates:
+  # Actions は放っておくと一番早く陳腐化する。実際に checkout / setup-node が
+  # 3 メジャー遅れていたのを手作業で見つけた
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(actions)"
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # ツールチェーンは Vite+ がまとめて面倒を見るので 1 本の PR にする
+      toolchain:
+        patterns: ["vite-plus", "typescript", "vitepress", "@changesets/*"]
+      dependencies:
+        patterns: ["*"]
+        exclude-patterns:
+          ["vite-plus", "typescript", "vitepress", "@changesets/*"]
+    commit-message:
+      prefix: "chore(deps)"
+    # 注: Dependabot の bun.lock 対応はワークスペースで取りこぼすことがある。
+    # lockfile が更新されない PR が来たら `bun install` を回して追従する

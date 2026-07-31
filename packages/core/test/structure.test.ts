@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { compareStructure, fingerprintSource } from "../src/ast/structure.js";
 
 const base = `
@@ -59,7 +59,10 @@ describe("compareStructure", () => {
   });
 
   it("行の追加は changed", () => {
-    const added = base.replace("return total;", "console.log(total);\n  return total;");
+    const added = base.replace(
+      "return total;",
+      "console.log(total);\n  return total;",
+    );
     expect(compareStructure("t.ts", base, added)).toBe("changed");
   });
 
@@ -87,7 +90,13 @@ describe("fingerprintSource", () => {
 
   it("構造が変われば shape も変わる", () => {
     const a = fingerprintSource("t.ts", base);
-    const b = fingerprintSource("t.ts", base.replace("if (item.price > 0) {", "if (item.price > 0 && item.quantity > 0) {"));
+    const b = fingerprintSource(
+      "t.ts",
+      base.replace(
+        "if (item.price > 0) {",
+        "if (item.price > 0 && item.quantity > 0) {",
+      ),
+    );
     expect(a.shape).not.toBe(b.shape);
   });
 });

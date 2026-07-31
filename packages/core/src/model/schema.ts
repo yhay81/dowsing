@@ -17,10 +17,11 @@ export const workspacePackageSchema = z.object({
 });
 
 export const workspaceSchema = z.object({
-  manager: z.enum(["pnpm", "npm-or-yarn", "single-package"]),
+  manager: z.enum(["pnpm", "bun", "npm-or-yarn", "single-package"]),
   tools: z.object({
     turborepo: z.boolean(),
     nx: z.boolean(),
+    vitePlus: z.boolean(),
   }),
   packages: z.array(workspacePackageSchema),
 });

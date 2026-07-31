@@ -17,6 +17,7 @@ workspace (モノレポ全体)
     └── file (.ts/.tsx)
         └── function/method
 ```
+
 - 多くのメトリクスは file 粒度で計算し、**LoC 重み付き平均**で package / workspace へ集約（CodeScene の Code Health 集約に倣う）。
 - coupling と knowledge は file 粒度と **package 粒度の両方**で計算する。
 
@@ -24,13 +25,13 @@ workspace (モノレポ全体)
 
 ## A. 複雑度メトリクス（静的・スナップショット）
 
-| 指標 | 採用 | 実装方針 |
-|---|---|---|
-| **LoC**（実効行数） | ✅ デフォルトの複雑度プロキシ | コメント/空行除去。hotspot ランキングの既定 |
-| **Cyclomatic Complexity** | ✅ | 自前実装（決定点 +1）。ESLint complexity 相当。classic/modified 切替 |
-| **Cognitive Complexity** | ✅ 推奨指標 | `eslint-plugin-sonarjs` のロジックを再利用（自前ゼロ実装しない）。理解時間の代理 |
-| **字下げ複雑度** | ⭕ オプション | 言語非依存・高速。trend 計算で歴史バージョンに使うと安価 |
-| **Halstead / MI** | △ 補助のみ | FTA 等で取得。**品質ゲートにしない**。分布(p90,max)で見る |
+| 指標                      | 採用                          | 実装方針                                                                         |
+| ------------------------- | ----------------------------- | -------------------------------------------------------------------------------- |
+| **LoC**（実効行数）       | ✅ デフォルトの複雑度プロキシ | コメント/空行除去。hotspot ランキングの既定                                      |
+| **Cyclomatic Complexity** | ✅                            | 自前実装（決定点 +1）。ESLint complexity 相当。classic/modified 切替             |
+| **Cognitive Complexity**  | ✅ 推奨指標                   | `eslint-plugin-sonarjs` のロジックを再利用（自前ゼロ実装しない）。理解時間の代理 |
+| **字下げ複雑度**          | ⭕ オプション                 | 言語非依存・高速。trend 計算で歴史バージョンに使うと安価                         |
+| **Halstead / MI**         | △ 補助のみ                    | FTA 等で取得。**品質ゲートにしない**。分布(p90,max)で見る                        |
 
 **複雑度プロキシの選択（設定）**: `--complexity=loc|cyclomatic|cognitive`。デフォルトは `loc`（高速・言語非依存・ランキング用）。深掘り時に `cognitive`。
 
@@ -43,6 +44,7 @@ change_frequency(f) = 期間内に f を変更したコミット数（マージ/
 complexity(f)       = 選択した複雑度プロキシ（既定 LoC）
 hotspot_score(f)    = normalize(change_frequency) × normalize(complexity)
 ```
+
 - **normalize**: ランク正規化（パーセンタイル）または min-max。両方を内訳として保持し、可視化で「面積=複雑度・色=頻度」を再現できるようにする。
 - **期間**: `--since`（既定: 直近12か月）。sliding window 対応。
 - **package 集約**: `hotspot_score(pkg) = Σ_{f ∈ pkg} hotspot_score(f)`、または LoC 重み平均（両方出す）。
@@ -53,18 +55,22 @@ hotspot_score(f)    = normalize(change_frequency) × normalize(complexity)
 ## C. Temporal / Change Coupling
 
 **採用する分母**: **Tornhill/Code Maat 方式（対称・平均）をデフォルト**にし、confidence（非対称）もオプションで出す。
+
 ```
 degree(A,B) = 2·|A∩B| / (|A|+|B|) × 100   # デフォルト（対称）
 confidence(A⇒B) = |A∩B| / |A|             # オプション（方向性）
 SOC(A) = Σ_{B≠A} |A∩B|
 ```
+
 **デフォルトフィルタ**（設定可、CodeScene 初期値に倣う）:
+
 - 最小リビジョン: 5（< 5 のファイルは無視）
 - 最小共有コミット: 5
 - 最小結合度: 30%
 - **巨大 changeset 除外: 50 ファイル超のコミットは共変更計算から除外**
 
 **dowse 独自**: coupling を **file 粒度**と **package 粒度**の両方で計算。
+
 - **パッケージ間 coupling**: 異なるパッケージのファイルが共変更される度合い。
 - **型依存との突き合わせ（賭け1）**: 「依存グラフに辺がないのに高 coupling」＝**隠れた結合**として強調。「辺があるのに高 coupling」＝自明、として区別。
 
@@ -119,17 +125,18 @@ CodeScene のブラックボックスに対し、**全公開・分解可能**な
 **方針**: 複数の code smell を検出し、各 smell に重みを付けて 0–10 のスコアに集約。**各ファイルのスコアは「どの smell が何点引いたか」を完全に分解表示**できる。
 
 初期に実装する smell（[02-foundations.md](./02-foundations.md) §3 と CodeScene カタログから、TS で計算可能なもの）:
-| smell | 検出 | 根拠 |
-|---|---|---|
-| Complex Method | cyclomatic > 閾値 | McCabe |
-| High Cognitive Complexity | cognitive > 閾値(15) | Campbell/SonarSource |
-| Deep Nesting | nesting depth > 3 | — |
-| Large Method | 関数 LoC > 閾値 | — |
-| Large File | ファイル LoC > 閾値 | — |
-| Many Function Arguments | 引数数 > 閾値 | Primitive Obsession 系 |
-| Low Cohesion | LCOM 系（TS 適応） | — |
-| Bumpy Road | 1関数内の複数の深いネスト塊 | Tornhill |
-| Duplicated Code | AST ハッシュ重複 | — |
+
+| smell                     | 検出                        | 根拠                   |
+| ------------------------- | --------------------------- | ---------------------- |
+| Complex Method            | cyclomatic > 閾値           | McCabe                 |
+| High Cognitive Complexity | cognitive > 閾値(15)        | Campbell/SonarSource   |
+| Deep Nesting              | nesting depth > 3           | —                      |
+| Large Method              | 関数 LoC > 閾値             | —                      |
+| Large File                | ファイル LoC > 閾値         | —                      |
+| Many Function Arguments   | 引数数 > 閾値               | Primitive Obsession 系 |
+| Low Cohesion              | LCOM 系（TS 適応）          | —                      |
+| Bumpy Road                | 1関数内の複数の深いネスト塊 | Tornhill               |
+| Duplicated Code           | AST ハッシュ重複            | —                      |
 
 ```
 health(f) = 10 − Σ_smell (weight_smell × severity_smell(f))   # 下限 1.0 にクランプ
@@ -137,6 +144,7 @@ health(pkg) = LoC 重み付き平均(health(f))   # CodeScene と同じ集約
 
 severity(value, threshold) = min(1, (value − threshold) / (threshold × 2))   # 閾値以下なら 0
 ```
+
 - **severity を飽和させる理由**: 極端な外れ値が 1 つあるだけでスコアが振り切れるのを防ぐ。
   閾値ちょうどで 0、閾値の 3 倍で 1 に到達する線形写像。
 - **重みはデフォルト公開＋設定可**。「我々の重みは仮説」であることを明示し、リポジトリでの校正手段を提供。
@@ -144,12 +152,12 @@ severity(value, threshold) = min(1, (value − threshold) / (threshold × 2))   
 
 ### 実装済みの smell と既定の重み（Phase 5, 2026-07-31）
 
-| smell | 既定閾値 | 既定重み | 根拠 |
-|---|---|---|---|
-| High Cognitive Complexity | cognitive > 15 | **3.0** | 理解コストの直接の代理指標。最も裏付けがあるので最も重い |
-| Complex Method | cyclomatic > 10 | **2.5** | テストで網羅すべき経路数（McCabe） |
-| Large File | LoC > 400 | **1.5** | 間接的な指標なので軽め |
-| Many Arguments | args > 4 | **1.0** | 呼び出し側との結合 |
+| smell                     | 既定閾値        | 既定重み | 根拠                                                     |
+| ------------------------- | --------------- | -------- | -------------------------------------------------------- |
+| High Cognitive Complexity | cognitive > 15  | **3.0**  | 理解コストの直接の代理指標。最も裏付けがあるので最も重い |
+| Complex Method            | cyclomatic > 10 | **2.5**  | テストで網羅すべき経路数（McCabe）                       |
+| Large File                | LoC > 400       | **1.5**  | 間接的な指標なので軽め                                   |
+| Many Arguments            | args > 4        | **1.0**  | 呼び出し側との結合                                       |
 
 重みの合計は 8.0 なので、既定では**最悪でも health 2.0** が下限になる（1.0 への到達には smell の追加が必要）。
 smell を増やすほど下限は下がる設計。
@@ -181,30 +189,31 @@ LoC ベースラインでは 10.0（＝短いファイル）だが health は 4.
 
 ## メトリクス × 粒度 マトリクス（実装対象の一覧）
 
-| メトリクス | function | file | package | workspace | フェーズ |
-|---|---|---|---|---|---|
-| LoC / Cyclomatic / Cognitive | ✅ | ✅ | ✅(集約) | ✅ | MVP |
-| Hotspot | ✅(X-Ray) | ✅ | ✅ ★ | ✅ | MVP |
-| Change Coupling | ✅ | ✅ | ✅ ★ | — | v1 |
-| 隠れた結合（型×共変更） | — | ✅ ★★ | ✅ ★★ | — | v1+ |
-| Code Age / Trend | — | ✅ | ✅ | ✅ | v1 |
-| Code Health（透明版） | ✅ | ✅ | ✅ | ✅ | v1（smell 漸増） |
-| Ownership / Minor | — | ✅ | ✅ | ✅ | v1 |
-| Bus Factor | — | — | ✅ ★ | ✅ | v1 |
-| Off-boarding sim | — | — | ✅ ★ | ✅ | v2 |
-| Commit/PR Risk | — | — | ✅(diffusion) | — | v2 |
+| メトリクス                   | function  | file  | package       | workspace | フェーズ         |
+| ---------------------------- | --------- | ----- | ------------- | --------- | ---------------- |
+| LoC / Cyclomatic / Cognitive | ✅        | ✅    | ✅(集約)      | ✅        | MVP              |
+| Hotspot                      | ✅(X-Ray) | ✅    | ✅ ★          | ✅        | MVP              |
+| Change Coupling              | ✅        | ✅    | ✅ ★          | —         | v1               |
+| 隠れた結合（型×共変更）      | —         | ✅ ★★ | ✅ ★★         | —         | v1+              |
+| Code Age / Trend             | —         | ✅    | ✅            | ✅        | v1               |
+| Code Health（透明版）        | ✅        | ✅    | ✅            | ✅        | v1（smell 漸増） |
+| Ownership / Minor            | —         | ✅    | ✅            | ✅        | v1               |
+| Bus Factor                   | —         | —     | ✅ ★          | ✅        | v1               |
+| Off-boarding sim             | —         | —     | ✅ ★          | ✅        | v2               |
+| Commit/PR Risk               | —         | —     | ✅(diffusion) | —         | v2               |
 
 ★ = CodeScene にない、または弱い差別化ポイント。★★ = 型情報を使う最有力の差別化。
 
 ## デフォルト閾値の一覧（すべて設定可・校正対象）
-| 閾値 | 既定 | 出典 |
-|---|---|---|
-| cyclomatic 警告 | 10 | CodeScene/ESLint |
-| cognitive 警告 | 15 | SonarSource |
-| nesting depth 警告 | 3 | CodeScene |
-| coupling 最小リビジョン | 5 | Code Maat |
-| coupling 最小結合度 | 30% | Code Maat |
-| 巨大 changeset 除外 | 50 files | CodeScene |
-| minor contributor | < 5% | Bird et al. |
-| bus factor カバレッジ停止 | < 50% | Avelino |
-| hotspot 期間 | 12 か月 | — |
+
+| 閾値                      | 既定     | 出典             |
+| ------------------------- | -------- | ---------------- |
+| cyclomatic 警告           | 10       | CodeScene/ESLint |
+| cognitive 警告            | 15       | SonarSource      |
+| nesting depth 警告        | 3        | CodeScene        |
+| coupling 最小リビジョン   | 5        | Code Maat        |
+| coupling 最小結合度       | 30%      | Code Maat        |
+| 巨大 changeset 除外       | 50 files | CodeScene        |
+| minor contributor         | < 5%     | Bird et al.      |
+| bus factor カバレッジ停止 | < 50%    | Avelino          |
+| hotspot 期間              | 12 か月  | —                |

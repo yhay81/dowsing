@@ -82,7 +82,14 @@ export async function runKnowledge(
           .map((d) => `${shortEmail(d.email)}(${d.ownedFiles})`)
           .join(", "),
       },
-      { color: bus.busFactor <= 1 ? "red" : bus.busFactor === 2 ? "yellow" : undefined },
+      {
+        color:
+          bus.busFactor <= 1
+            ? "red"
+            : bus.busFactor === 2
+              ? "yellow"
+              : undefined,
+      },
     );
   }
   busTable.printTable();
@@ -116,9 +123,7 @@ export async function runKnowledge(
         p.busFactor.keyDevelopers[0]?.email === topAuthor.email,
     );
     if (atRisk.length > 0) {
-      console.log(
-        pc.bold(`\n■ もし ${topAuthor.name} が抜けたら`),
-      );
+      console.log(pc.bold(`\n■ もし ${topAuthor.name} が抜けたら`));
       console.log(
         `  ${atRisk.length} パッケージが著者不在になります: ${atRisk
           .slice(0, 5)
@@ -134,7 +139,9 @@ export async function runKnowledge(
     ),
   );
   console.log(
-    pc.dim("※ 個人の評価に使わないでください。チームのリスク把握のための指標です。"),
+    pc.dim(
+      "※ 個人の評価に使わないでください。チームのリスク把握のための指標です。",
+    ),
   );
 }
 
@@ -155,7 +162,9 @@ function printFileHealthDetail(file: DowseReport["files"][number]): void {
   console.log(`\n${pc.bold(pc.cyan(file.path))}`);
   console.log(
     `  health: ${pc.bold(file.health.score.toFixed(1))} / 10` +
-      pc.dim(`（LoC のみのベースライン: ${file.health.locBaselineScore.toFixed(1)}）`),
+      pc.dim(
+        `（LoC のみのベースライン: ${file.health.locBaselineScore.toFixed(1)}）`,
+      ),
   );
   if (file.health.smells.length === 0) {
     console.log(pc.dim("  smell なし"));
@@ -165,7 +174,9 @@ function printFileHealthDetail(file: DowseReport["files"][number]): void {
   for (const smell of file.health.smells) {
     console.log(
       `    ${pc.red(`-${smell.penalty.toFixed(2)}`)} ${SMELL_LABEL[smell.kind] ?? smell.kind}` +
-        pc.dim(` (${smell.value} > 閾値 ${smell.threshold}, severity ${smell.severity.toFixed(2)})`),
+        pc.dim(
+          ` (${smell.value} > 閾値 ${smell.threshold}, severity ${smell.severity.toFixed(2)})`,
+        ),
     );
     console.log(pc.dim(`         ${smell.explanation}`));
     for (const loc of smell.locations.slice(0, 3)) {
@@ -237,7 +248,11 @@ export async function runHealth(
       },
       {
         color:
-          (p.health ?? 10) < 4 ? "red" : (p.health ?? 10) < 7 ? "yellow" : undefined,
+          (p.health ?? 10) < 4
+            ? "red"
+            : (p.health ?? 10) < 7
+              ? "yellow"
+              : undefined,
       },
     );
   }

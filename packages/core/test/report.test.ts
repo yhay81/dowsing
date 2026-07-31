@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -28,7 +28,9 @@ describe("buildReport", () => {
       "packages/app/src/index.ts",
       "packages/lib/src/math.ts",
     ]);
-    const math = report.files.find((f) => f.path === "packages/lib/src/math.ts");
+    const math = report.files.find(
+      (f) => f.path === "packages/lib/src/math.ts",
+    );
     expect(math?.package).toBe("@sample/lib");
     expect(math?.loc).toBeGreaterThan(0);
     expect(math?.complexity.cyclomatic).toBeGreaterThanOrEqual(3); // add(1) + clamp(1+2)

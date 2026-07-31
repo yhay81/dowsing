@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { discoverWorkspace } from "../src/discover/workspace.js";
@@ -22,11 +24,32 @@ describe("discoverWorkspace", () => {
     expect(app?.private).toBe(true);
   });
 
-  it("dowse 自身（pnpm workspace）を発見できる", async () => {
+  it("dowse 自身（bun workspace + Vite+）を発見できる", async () => {
     const ws = await discoverWorkspace(join(here, "../../.."));
-    expect(ws.manager).toBe("pnpm");
+    // bun は npm/yarn と同じ package.json#workspaces を使うので、
+    // ロックファイルか packageManager でしか区別できない
+    expect(ws.manager).toBe("bun");
+    expect(ws.tools.vitePlus).toBe(true);
+    expect(ws.tools.turborepo).toBe(false);
     expect(ws.packages.length).toBeGreaterThanOrEqual(4);
     expect(ws.packages.map((p) => p.name)).toContain("@dowse/core");
+  });
+
+  it("packageManager が無くても bun.lock があれば bun と判定する", async () => {
+    // 多くのリポジトリは packageManager を書かないので、ロックファイル経由の
+    // 判定が実際には主経路になる
+    const repo = await mkdtemp(join(tmpdir(), "dowse-bun-"));
+    try {
+      await writeFile(
+        join(repo, "package.json"),
+        JSON.stringify({ name: "fixture", workspaces: ["packages/*"] }),
+      );
+      await writeFile(join(repo, "bun.lock"), "");
+      const ws = await discoverWorkspace(repo);
+      expect(ws.manager).toBe("bun");
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
   });
 
   it("ワークスペース定義がなければ単一パッケージとして扱う", async () => {

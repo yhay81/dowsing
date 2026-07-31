@@ -35,13 +35,16 @@ npx dowse mcp                  # MCP サーバ（Claude Code から使う）
 📖 **[ドキュメントサイト](https://yhay81.github.io/dowse/)** — 使い方・メトリクスの式・設計判断
 
 リポジトリ内のドキュメント:
+
 - [docs/00-vision.md](./docs/00-vision.md) — ビジョンと差別化
 - [docs/10-roadmap.md](./docs/10-roadmap.md) — 段階的な計画と各フェーズの実測結果
 - [docs/README.md](./docs/README.md) — ドキュメント索引
 
 ## ターゲット
 
-TS/TSX のモノレポ（pnpm / npm / yarn workspaces, Nx, Turborepo）。単一パッケージでも動く。CLI ファースト、可視化はブラウザ or 静的 HTML。
+TS/TSX のモノレポ（pnpm / bun / npm / yarn workspaces, Nx, Turborepo, Vite+）。単一パッケージでも動く。CLI ファースト、可視化はブラウザ or 静的 HTML。
+
+対象リポジトリの `node_modules` は要りません。git 履歴と TypeScript のソースだけを読みます。
 
 ## CI 連携
 
@@ -57,6 +60,22 @@ GitHub Actions のテンプレートを [templates/github-actions/](./templates/
 
 `check` は**既定では何も検査しません**。閾値を明示指定したものだけを見ます。
 導入時はまず現状を測り、達成可能な値から少しずつ締めてください。
+
+## 開発
+
+ツールチェーンは [Vite+](https://viteplus.dev/)（`vp`）に統合し、パッケージマネージャは bun です。
+
+```bash
+bun install
+bun run check    # 整形・リント・型チェック（oxfmt / oxlint / tsgolint）
+bun run build
+bun run test
+bun run docs     # ドキュメントサイトをローカルで見る
+```
+
+バージョンは changesets で管理しています。4 パッケージは fixed（連動）で、
+挙動を変える変更には `bun run changeset` で changeset を添えてください。
+方針の詳細は [docs/06-stack.md](./docs/06-stack.md#バージョニング方針) にあります。
 
 ## ライセンス
 

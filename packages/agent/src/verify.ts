@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -30,17 +30,64 @@ export interface VerificationResult {
 
 interface PackageManifest {
   scripts?: Record<string, string>;
+  packageManager?: string;
 }
 
-async function readScripts(rootDir: string): Promise<Record<string, string>> {
+async function readManifest(rootDir: string): Promise<PackageManifest> {
   try {
-    const manifest = JSON.parse(
+    return JSON.parse(
       await readFile(join(rootDir, "package.json"), "utf8"),
     ) as PackageManifest;
-    return manifest.scripts ?? {};
   } catch {
     return {};
   }
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** `<runner> run <script>` の形で使える実行系 */
+export type ScriptRunner = "pnpm" | "bun" | "yarn" | "npm";
+
+const LOCKFILE_RUNNERS: ReadonlyArray<readonly [string, ScriptRunner]> = [
+  ["pnpm-lock.yaml", "pnpm"],
+  ["bun.lock", "bun"],
+  ["bun.lockb", "bun"],
+  ["yarn.lock", "yarn"],
+  ["package-lock.json", "npm"],
+];
+
+/**
+ * 対象リポジトリのパッケージマネージャを判定する。
+ *
+ * 検証は「対象リポジトリの scripts をそのまま走らせる」ことが前提なので、
+ * 実行系を取り違えると検証自体が動かない。判定できないときは Node に同梱
+ * されていて必ず存在する npm に倒す。
+ */
+export async function detectScriptRunner(
+  rootDir: string,
+  manifest?: PackageManifest,
+): Promise<ScriptRunner> {
+  const pkg = manifest ?? (await readManifest(rootDir));
+  const declared = pkg.packageManager?.split("@")[0];
+  if (
+    declared === "pnpm" ||
+    declared === "bun" ||
+    declared === "yarn" ||
+    declared === "npm"
+  ) {
+    return declared;
+  }
+  for (const [lockfile, runner] of LOCKFILE_RUNNERS) {
+    if (await exists(join(rootDir, lockfile))) return runner;
+  }
+  return "npm";
 }
 
 async function runCommand(
@@ -113,18 +160,19 @@ export async function verifyWorkspace(
 ): Promise<VerificationResult> {
   const log = options.log ?? ((): void => {});
   const timeoutMs = options.timeoutMs ?? 900_000;
-  const scripts = await readScripts(options.rootDir);
-  const inferred = inferVerificationCommands(scripts);
+  const manifest = await readManifest(options.rootDir);
+  const inferred = inferVerificationCommands(manifest.scripts ?? {});
+  const runner = await detectScriptRunner(options.rootDir, manifest);
 
   const typecheckScript = options.typecheckCommand ?? inferred.typecheck;
   const testScript = options.testCommand ?? inferred.test;
 
   let typecheck: CommandResult | null = null;
   if (typecheckScript !== null) {
-    log(`型チェック実行: pnpm ${typecheckScript}`);
+    log(`型チェック実行: ${runner} run ${typecheckScript}`);
     typecheck = await runCommand(
       options.rootDir,
-      "pnpm",
+      runner,
       ["run", typecheckScript],
       timeoutMs,
     );
@@ -135,10 +183,10 @@ export async function verifyWorkspace(
 
   let tests: CommandResult | null = null;
   if (testScript !== null) {
-    log(`テスト実行: pnpm ${testScript}`);
+    log(`テスト実行: ${runner} run ${testScript}`);
     tests = await runCommand(
       options.rootDir,
-      "pnpm",
+      runner,
       ["run", testScript],
       timeoutMs,
     );

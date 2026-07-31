@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { computeHotspots, aggregateHotspotsByPackage } from "../src/metrics/hotspot.js";
+import { describe, expect, it } from "vite-plus/test";
+import {
+  computeHotspots,
+  aggregateHotspotsByPackage,
+} from "../src/metrics/hotspot.js";
 import type { ScannedFile } from "../src/ast/scan.js";
 import type { FileChurn } from "../src/metrics/churn.js";
 
@@ -77,7 +80,8 @@ describe("computeHotspots", () => {
     const hotspots = computeHotspots(files, churn, "loc");
     const packages = aggregateHotspotsByPackage(files, hotspots, churn);
     const a = packages.find((p) => p.package === "@x/a");
-    const bigHotScore = hotspots.find((h) => h.path === "big-hot.ts")?.score ?? 0;
+    const bigHotScore =
+      hotspots.find((h) => h.path === "big-hot.ts")?.score ?? 0;
     expect(a?.files).toBe(2);
     expect(a?.loc).toBe(700);
     expect(a?.churnCommits).toBe(9);

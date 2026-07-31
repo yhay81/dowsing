@@ -71,7 +71,8 @@ function collectImports(moduleRecord: unknown): ModuleImport[] {
   for (const imp of record?.staticImports ?? []) {
     const entries = imp.entries ?? [];
     // entries が空 = `import "x"` の副作用 import（値依存）
-    const typeOnly = entries.length > 0 && entries.every((e) => e.isType === true);
+    const typeOnly =
+      entries.length > 0 && entries.every((e) => e.isType === true);
     add(imp.moduleRequest?.value, typeOnly);
   }
   for (const exp of record?.staticExports ?? []) {
@@ -129,11 +130,17 @@ function lineOfOffset(lineStarts: number[], offset: number): number {
   return low + 1;
 }
 
-export function analyzeSource(filePath: string, source: string): FileAstMetrics {
+export function analyzeSource(
+  filePath: string,
+  source: string,
+): FileAstMetrics {
   const result = parseSync(filePath, source);
 
   // --- LoC: コメント範囲を空白化したソースで数える ---
-  const chars = [...source];
+  // oxc の span は UTF-16 コードユニット単位。`[...source]` はコードポイント
+  // 単位に分割してしまい、サロゲートペア（絵文字など）を1つ手前に含む行から
+  // 位置がずれる。split("") は UTF-16 単位なので span とそのまま噛み合う。
+  const chars = source.split("");
   for (const comment of result.comments) {
     for (let i = comment.start; i < comment.end && i < chars.length; i += 1) {
       if (chars[i] !== "\n") chars[i] = " ";
@@ -165,7 +172,8 @@ export function analyzeSource(filePath: string, source: string): FileAstMetrics 
   const moduleCounter: Counter = { cyclomatic: 0, cognitive: 0 };
   const functions: FunctionMetric[] = [];
   const counterStack: Counter[] = [];
-  const top = (): Counter => counterStack[counterStack.length - 1] ?? moduleCounter;
+  const top = (): Counter =>
+    counterStack[counterStack.length - 1] ?? moduleCounter;
 
   const functionName = (node: AstNode, hint: string | null): string => {
     const id = node["id"];

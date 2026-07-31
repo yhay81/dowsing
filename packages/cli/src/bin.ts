@@ -1,12 +1,7 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import {
-  runAnalyze,
-  runCoupling,
-  runHotspots,
-  runReport,
-  TOOL_VERSION,
-} from "./analyze.js";
+import { runAnalyze, runCoupling, runHotspots, runReport } from "./analyze.js";
+import { TOOL_VERSION } from "./version.js";
 import { runWhy } from "./why.js";
 import { runDiagnose, runFix } from "./loop.js";
 import { runHealth, runKnowledge } from "./knowledge.js";
@@ -21,7 +16,10 @@ program
   )
   .version(TOOL_VERSION);
 
-const sinceOption = ["--since <date>", 'git 履歴の開始（既定: "12 months ago"）'] as const;
+const sinceOption = [
+  "--since <date>",
+  'git 履歴の開始（既定: "12 months ago"）',
+] as const;
 const untilOption = ["--until <date>", "git 履歴の終了"] as const;
 const complexityOption = [
   "--complexity <type>",
@@ -177,7 +175,11 @@ program
   .option(...sinceOption)
   .option(...complexityOption)
   .option("--top <n>", "target 省略時に対象とする件数", "1")
-  .option("--apply", "検証を通過した変更を作業ブランチに残す（既定は破棄）", false)
+  .option(
+    "--apply",
+    "検証を通過した変更を作業ブランチに残す（既定は破棄）",
+    false,
+  )
   .option("--max-diff-lines <n>", "許容する変更行数の上限", "400")
   .option("--model <model>", "使用するモデル")
   .option("--skip-diagnosis", "診断を省略して直接修正させる", false)
@@ -251,19 +253,23 @@ program
 
 program
   .command("mcp")
-  .description("MCP サーバとして起動する（stdio）。コーディングエージェント向け")
+  .description(
+    "MCP サーバとして起動する（stdio）。コーディングエージェント向け",
+  )
   .argument("[dir]", "解析対象ディレクトリ", ".")
   .option(...sinceOption)
   .option(...complexityOption)
-  .action(async (dir: string, opts: { since?: string; complexity?: string }) => {
-    const { startDowseMcpStdio } = await import("@dowse/mcp");
-    await startDowseMcpStdio({
-      rootDir: dir,
-      ...(opts.since !== undefined ? { since: opts.since } : {}),
-      ...(opts.complexity === "cyclomatic" || opts.complexity === "cognitive"
-        ? { complexity: opts.complexity }
-        : {}),
-    });
-  });
+  .action(
+    async (dir: string, opts: { since?: string; complexity?: string }) => {
+      const { startDowseMcpStdio } = await import("@dowse/mcp");
+      await startDowseMcpStdio({
+        rootDir: dir,
+        ...(opts.since !== undefined ? { since: opts.since } : {}),
+        ...(opts.complexity === "cyclomatic" || opts.complexity === "cognitive"
+          ? { complexity: opts.complexity }
+          : {}),
+      });
+    },
+  );
 
 await program.parseAsync();

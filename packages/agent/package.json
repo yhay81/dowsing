@@ -2,30 +2,23 @@
   "name": "@dowse/agent",
   "version": "0.0.0",
   "description": "dowse layer 2/3 — LLM diagnosis and the measure→fix→verify closed loop (Phase 4)",
-  "type": "module",
   "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
     }
   },
-  "files": [
-    "dist"
-  ],
-  "scripts": {
-    "build": "tsdown",
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
-  },
   "dependencies": {
     "@dowse/core": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "tsdown": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }

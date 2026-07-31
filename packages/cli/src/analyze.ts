@@ -4,8 +4,7 @@ import type { ComplexityProxy, DowseReport } from "@dowse/core";
 import { buildReport } from "@dowse/core";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
-
-export const TOOL_VERSION = "0.0.0";
+import { TOOL_VERSION } from "./version.js";
 
 export interface CommonOptions {
   since?: string;
@@ -82,9 +81,7 @@ function hotspotTable(report: DowseReport, top: number): Table {
     { name: "freq", alignment: "right" as const },
     { name: "cx", alignment: "right" as const },
     { name: "commits", alignment: "right" as const },
-    ...(verified
-      ? [{ name: "real", alignment: "right" as const }]
-      : []),
+    ...(verified ? [{ name: "real", alignment: "right" as const }] : []),
     { name: "package", alignment: "left" as const },
   ];
   const table = new Table({ columns });
@@ -100,10 +97,7 @@ function hotspotTable(report: DowseReport, top: number): Table {
         commits: f.hotspot.components.changeFrequency,
         ...(verified
           ? {
-              real:
-                v === null
-                  ? "-"
-                  : `${v.effectiveCommits}/${v.rawCommits}`,
+              real: v === null ? "-" : `${v.effectiveCommits}/${v.rawCommits}`,
             }
           : {}),
         package: f.package ?? "-",
@@ -213,7 +207,11 @@ function printFindings(report: DowseReport, limit: number): void {
   console.log(pc.bold("\n📌 Top findings (where to look first):"));
   for (const f of report.findings.slice(0, limit)) {
     const icon =
-      f.kind === "hidden-coupling" ? "🔗" : f.kind === "hotspot-package" ? "📦" : "🔥";
+      f.kind === "hidden-coupling"
+        ? "🔗"
+        : f.kind === "hotspot-package"
+          ? "📦"
+          : "🔥";
     console.log(`  ${icon} ${pc.bold(f.target)} — ${f.summary}`);
   }
 }
@@ -243,6 +241,7 @@ export async function runAnalyze(
   const tools = [
     workspace.tools.turborepo ? "Turborepo" : null,
     workspace.tools.nx ? "Nx" : null,
+    workspace.tools.vitePlus ? "Vite+" : null,
   ].filter((t): t is string => t !== null);
   console.log(
     `\n${pc.bold("dowse")} — workspace: ${pc.cyan(workspace.manager)}` +
@@ -266,7 +265,8 @@ export async function runAnalyze(
   printChurnVerification(report);
   printFindings(report, 6);
 
-  const hidden = report.coupling?.packages.filter((p) => p.kind === "hidden") ?? [];
+  const hidden =
+    report.coupling?.packages.filter((p) => p.kind === "hidden") ?? [];
   if (hidden.length > 0) {
     console.log(
       pc.bold(
@@ -335,7 +335,9 @@ export async function runReport(
   await writeFile(outPath, renderHtmlReport(report));
   console.log(`\n${pc.bold("report:")} ${outPath}`);
   console.log(
-    pc.dim("単一 HTML・外部依存なし。そのまま共有できます（データも埋め込み済み）"),
+    pc.dim(
+      "単一 HTML・外部依存なし。そのまま共有できます（データも埋め込み済み）",
+    ),
   );
 }
 
@@ -360,9 +362,10 @@ export async function runCoupling(
     return;
   }
 
-  const packages = opts.hidden === true
-    ? report.coupling.packages.filter((p) => p.kind === "hidden")
-    : report.coupling.packages;
+  const packages =
+    opts.hidden === true
+      ? report.coupling.packages.filter((p) => p.kind === "hidden")
+      : report.coupling.packages;
 
   if (json) {
     process.stdout.write(

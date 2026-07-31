@@ -16,11 +16,13 @@
 **根拠**: Tornhill「hotspot = 頻繁に対処する複雑なコード」。先行研究 Graves et al. (2000, TSE)「過去の変更回数は LoC より優れた欠陥予測子」、Nagappan & Ball (2005, ICSE)「相対 churn が欠陥密度を高精度予測」。
 
 **計算式**（固定の積ではなく2次元の交差というのが原典の立場）：
+
 ```
 change_frequency(f) = 対象期間のコミット回数
 complexity(f)       = LoC（または字下げ複雑度 / Cyclomatic / Cognitive）
 hotspot(f) = 両者が共に高いファイル
 ```
+
 実用上は `score = change_frequency × complexity` を実装してランキングに使うことが多い（我々もこれを採用予定、[04-metrics.md](./04-metrics.md)）。
 
 **LoC は複雑度の妥当なプロキシか**: Jay et al. (2009) — 120万ファイルで `CC ≈ a·LoC + b`、R² ≈ 0.90。ファイル単位なら LoC ≈ 複雑度は実用上正当。ただし**関数単位に正規化すると相関は弱まる**。重要箇所は関数レベルへ降りるべき。
@@ -36,65 +38,75 @@ hotspot(f) = 両者が共に高いファイル
 記法: `|A|` = A が変更されたコミット数、`|A∩B|` = A と B が同一コミットで共に変更された回数。
 
 **(a) Support（共有変更回数、対称）**
+
 ```
 support(A,B) = |A ∩ B|
 support_norm(A,B) = |A ∩ B| / |D|     # |D| = 総コミット数
 ```
 
 **(b) Confidence（方向性あり、非対称）= 学術主流**
+
 ```
 confidence(A ⇒ B) = |A ∩ B| / |A|     # A が変わったとき B も変わる割合
 ```
 
 **(c) Tornhill / Code Maat / CodeScene の degree of coupling（対称）**
+
 ```
 degree(A,B) = |A ∩ B| / average(|A|, |B|) × 100
             = 2·|A ∩ B| / (|A| + |B|) × 100  (%)
 ```
 
 **分母の流派対照（実装前に固定すること）**:
-| 流派 | 分母 | 式 | 対称 |
-|---|---|---|---|
-| Tornhill / Code Maat / CodeScene | 平均 | `2\|A∩B\|/(\|A\|+\|B\|)` | ○ |
-| Zimmermann / 学術（confidence） | `\|A\|` | `\|A∩B\|/\|A\|` | × |
-| Jaccard | 和集合 | `\|A∩B\|/(\|A\|+\|B\|−\|A∩B\|)` | ○ |
-| min | `min(\|A\|,\|B\|)` | `\|A∩B\|/min(\|A\|,\|B\|)` | ○ |
+
+| 流派                             | 分母               | 式                              | 対称 |
+| -------------------------------- | ------------------ | ------------------------------- | ---- |
+| Tornhill / Code Maat / CodeScene | 平均               | `2\|A∩B\|/(\|A\|+\|B\|)`        | ○    |
+| Zimmermann / 学術（confidence）  | `\|A\|`            | `\|A∩B\|/\|A\|`                 | ×    |
+| Jaccard                          | 和集合             | `\|A∩B\|/(\|A\|+\|B\|−\|A∩B\|)` | ○    |
+| min                              | `min(\|A\|,\|B\|)` | `\|A∩B\|/min(\|A\|,\|B\|)`      | ○    |
 
 **Sum of Coupling**: `SOC(A) = Σ_{B≠A} |A∩B|`（割合でなく生の共変更回数の総和）。
 
 **推奨閾値**:
-| 出典 | 最小リビジョン | 最小共有 | 最小結合度 | 巨大コミット除外 |
-|---|---|---|---|---|
-| Code Maat 既定 | 5 | 5 | 30% | 30 ファイル超 |
-| CodeScene 初期 | 10 | 10 | 50% | 50 ファイル超 |
-| Zimmermann/ROSE | support>1 | — | confidence>0.5 | 30 entities 超 |
+
+| 出典            | 最小リビジョン | 最小共有 | 最小結合度     | 巨大コミット除外 |
+| --------------- | -------------- | -------- | -------------- | ---------------- |
+| Code Maat 既定  | 5              | 5        | 30%            | 30 ファイル超    |
+| CodeScene 初期  | 10             | 10       | 50%            | 50 ファイル超    |
+| Zimmermann/ROSE | support>1      | —        | confidence>0.5 | 30 entities 超   |
 
 ---
 
 ## 3. Code Health / 保守性メトリクス
 
 ### 3.1 Maintainability Index (MI) — 使うなら補助に留める
+
 回帰多項式で**導出が不透明**との強い批判（van Deursen 2014）。基盤指標が全て size と相関し、平均化が高リスク部分を隠す。
 
 Visual Studio 版（Microsoft Learn で逐語確認、0–100 正規化、コメント項なし）：
+
 ```
 MI = MAX(0, (171 − 5.2·ln(HalsteadVolume) − 0.23·CyclomaticComplexity − 16.2·ln(LoC)) × 100 / 171)
 バンド: 0–9 赤 / 10–19 黄 / 20–100 緑
 ```
+
 注意: 係数（コメント項 2.4 vs 2.46、ln vs log2）は資料間で割れる。採用変種を明示すること。**単独の品質ゲートにせず補助指標**に。
 
 ### 3.2 Cognitive Complexity（Campbell / SonarSource）★採用候補
+
 **根拠**: Cyclomatic はテスト容易性のための指標で理解容易性に不適。Cognitive は「プログラマの直感を数値化」する設計。
 
 **3ルール**: ①短縮構文（multiple statements を1つに読みやすくまとめる構造）は無視、②線形フローの中断ごとに +1、③中断構造のネストごとに加点。
 
 **4種のインクリメント**:
-| 種別 | nesting 加点 | nesting count 増 | 例 |
-|---|---|---|---|
-| Structural | Yes | Yes | `if`, `for`, `while`, `catch`, `switch`, 三項 |
-| Hybrid | No | Yes | `else if`, `else` |
-| Fundamental | No | No | 論理演算子連鎖, recursion, ラベル付き break |
-| Nesting | (深さ分加点) | — | 入れ子1レベルごと |
+
+| 種別        | nesting 加点 | nesting count 増 | 例                                            |
+| ----------- | ------------ | ---------------- | --------------------------------------------- |
+| Structural  | Yes          | Yes              | `if`, `for`, `while`, `catch`, `switch`, 三項 |
+| Hybrid      | No           | Yes              | `else if`, `else`                             |
+| Fundamental | No           | No               | 論理演算子連鎖, recursion, ラベル付き break   |
+| Nesting     | (深さ分加点) | —                | 入れ子1レベルごと                             |
 
 個別規定: switch と全 case で +1（case 数無関係）、catch は型数無関係で +1、`try`/`finally` 無視、論理演算子は同種連鎖単位で +1、`?.`/`??`/メソッド呼び出しは +0。
 
@@ -107,13 +119,16 @@ MI = MAX(0, (171 − 5.2·ln(HalsteadVolume) − 0.23·CyclomaticComplexity − 
 ## 4. Knowledge / Ownership / Bus Factor
 
 ### 4.1 オーナーシップと欠陥 — Bird et al. (FSE 2011)
+
 ```
 ownership(d,f) = commits_by_d(f) / total_commits(f)
 minor: ownership < 0.05 ;  major: ownership ≥ 0.05      # 閾値 5%（2–10% で頑健）
 ```
+
 **最重要の発見**: **minor contributor（< 5% の低専門性貢献者）の数が pre-/post-release 欠陥の両方と最も強く相関**（size/churn/complexity を統制しても）。ownership（top owner 割合）が高いほど欠陥は少ない。
 
 ### 4.2 Main developer の決定法（3流派、結果が大きく異なる）
+
 1. **commit 回数ベース**（Bird et al.）
 2. **追加行数ベース**（CodeScene、deep history を使う。blame は shallow で否定）
 3. **現在生存行 = git blame ベース**（素朴。整形/リネームに脆弱）
@@ -121,7 +136,9 @@ minor: ownership < 0.05 ;  major: ownership ≥ 0.05      # 閾値 5%（2–10% 
 → どれを採るか必ず明示。blame ベースはリネーム追跡を併用。
 
 ### 4.3 Bus Factor / Truck Factor — Avelino et al. (ICPC 2016)
+
 Degree-of-Authorship (DOA) ベースの貪欲法。係数は Fritz et al. (ICSE 2010) 由来（二重検証済み）：
+
 ```
 DOA(d,f) = 3.293 + 1.098·FA + 0.164·DL − 0.321·ln(1 + AC)
   FA = first authorship（d が f を作成=1, else 0）
@@ -137,6 +154,7 @@ while A 非空:
     if coverage < 0.5: break
     top = ファイル数最大の著者; A から除去; TF += 1
 ```
+
 注意: `AC` 項は対数減衰 `−0.321·ln(1+AC)`。アイデンティティ統合（§6）を**先に**行う（さもないと TF を過大評価）。
 
 ---
@@ -144,15 +162,19 @@ while A 非空:
 ## 5. Defect Prediction（変更履歴ベース）
 
 ### 5.1 相対 churn — Nagappan & Ball (ICSE 2005)
+
 「絶対 churn は弱い予測子、**相対** churn は高精度」。fault-prone 判別 89%。M1–M8 の相対指標（例 `M1 = Churned LOC / Total LOC`）。**比（相対化）が本質**。強相関するので PCA + 多重回帰で多重共線性を回避。
 
 ### 5.2 過去変更回数 — Graves et al. (TSE 2000)
+
 「モジュールの期待欠陥数は変更回数に比例」。weighted time damp model（α=0.75 で約50%/年の減衰）。**開発者数は予測に寄与しない**。
 
 ### 5.3 プロセス指標 > プロダクト指標 — Rahman & Devanbu (ICSE 2013)
+
 process metrics（commit数, churn, ownership, エントロピー等）が code metrics より予測精度・安定性で上回る。code metrics は stasis ≈ 0.96（リリース間でほぼ不変）で「同じ大ファイルを繰り返し欠陥予測」する罠。
 
 ### 5.4 SZZ（欠陥ラベル導出） — Śliwerski et al. (MSR 2005)
+
 バグ修正コミットを正規表現＋issue 照合で特定 → 修正 diff の行を blame で遡り欠陥導入コミットを特定。**最重要ヒューリスティック: バグ報告日より後の変更は除外**。
 
 > 注: 初期の dowse は欠陥ラベル（SZZ）に依存しない指標を優先する。SZZ は issue tracker 連携が前提で精度が出にくく、後期フェーズ向け。
@@ -170,9 +192,10 @@ process metrics（commit数, churn, ownership, エントロピー等）が code 
 - **Bot コミット**: dependabot/renovate（`[bot]` サフィックス）。churn/ownership 計算前に除外。
 
 ## Sources（主要）
+
 - Hindle et al. (ICPC 2008) https://softwareprocess.es/pubs/hindle2008ICPC-reading-beside-the-lines.pdf
 - Zimmermann et al. (TSE 2005) https://thomas-zimmermann.com/publications/files/zimmermann-tse-2005.pdf
-- Campbell, *Cognitive Complexity* white paper https://www.sonarsource.com/docs/CognitiveComplexity.pdf
+- Campbell, _Cognitive Complexity_ white paper https://www.sonarsource.com/docs/CognitiveComplexity.pdf
 - Muñoz Barón et al. (ESEM 2020) https://arxiv.org/abs/2007.12520
 - Bird et al. (FSE 2011) https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/bird2011dtm.pdf
 - Avelino et al. (ICPC 2016) https://arxiv.org/pdf/1604.06766

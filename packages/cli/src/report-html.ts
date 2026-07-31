@@ -66,7 +66,8 @@ padding:12px 14px;margin-bottom:10px}
 
 export function renderHtmlReport(report: DowseReport): string {
   const git = report.meta.git;
-  const hidden = report.coupling?.packages.filter((p) => p.kind === "hidden") ?? [];
+  const hidden =
+    report.coupling?.packages.filter((p) => p.kind === "hidden") ?? [];
   const topFiles = report.files.filter((f) => f.hotspot.score > 0).slice(0, 25);
   const maxScore = topFiles[0]?.hotspot.score ?? 1;
 
@@ -160,7 +161,9 @@ ${f.health.smells
     .join("");
 
   const busRisk = report.packages
-    .filter((p) => p.busFactor !== null && p.busFactor.busFactor <= 1 && p.files >= 3)
+    .filter(
+      (p) => p.busFactor !== null && p.busFactor.busFactor <= 1 && p.files >= 3,
+    )
     .slice(0, 10);
   const busHtml = busRisk
     .map((p) => {
@@ -173,7 +176,10 @@ ${f.health.smells
 <td>${escapeHtml(
         bus.keyDevelopers
           .slice(0, 3)
-          .map((d) => `${d.email.split("@")[0] ?? d.email} (${String(d.ownedFiles)})`)
+          .map(
+            (d) =>
+              `${d.email.split("@")[0] ?? d.email} (${String(d.ownedFiles)})`,
+          )
           .join(", "),
       )}</td></tr>`;
     })

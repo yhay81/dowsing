@@ -73,7 +73,9 @@ export function evaluateGate(
         threshold: limit,
         message:
           `Code Health が ${file.health.score.toFixed(1)} で下限 ${limit} を下回っています` +
-          (worst === undefined ? "" : `（最大の要因: ${worst.kind} −${worst.penalty.toFixed(2)}）`),
+          (worst === undefined
+            ? ""
+            : `（最大の要因: ${worst.kind} −${worst.penalty.toFixed(2)}）`),
       });
     }
   }
@@ -99,7 +101,8 @@ export function evaluateGate(
     const minFiles = thresholds.busFactorMinFiles ?? 3;
     for (const pkg of report.packages) {
       const bus = pkg.busFactor;
-      if (bus === null || bus.files < minFiles || bus.busFactor >= limit) continue;
+      if (bus === null || bus.files < minFiles || bus.busFactor >= limit)
+        continue;
       violations.push({
         rule: "min-bus-factor",
         target: pkg.package,
@@ -113,7 +116,8 @@ export function evaluateGate(
   if (thresholds.maxHiddenCoupling !== undefined) {
     checkedRules += 1;
     const limit = thresholds.maxHiddenCoupling;
-    const hidden = report.coupling?.packages.filter((c) => c.kind === "hidden") ?? [];
+    const hidden =
+      report.coupling?.packages.filter((c) => c.kind === "hidden") ?? [];
     if (hidden.length > limit) {
       violations.push({
         rule: "max-hidden-coupling",

@@ -4,11 +4,17 @@ import { glob } from "tinyglobby";
 import { parse as parseYaml } from "yaml";
 
 /** どの仕組みでワークスペースが定義されているか */
-export type WorkspaceManager = "pnpm" | "npm-or-yarn" | "single-package";
+export type WorkspaceManager =
+  | "pnpm"
+  | "bun"
+  | "npm-or-yarn"
+  | "single-package";
 
 export interface WorkspaceTools {
   turborepo: boolean;
   nx: boolean;
+  /** Vite+（vp run のタスクランナー） */
+  vitePlus: boolean;
 }
 
 export interface WorkspacePackage {
@@ -34,7 +40,11 @@ interface PackageJsonShape {
   name?: string;
   version?: string;
   private?: boolean;
+  packageManager?: string;
+  /** bun は catalog も同居させるのでオブジェクト形式を取りうる */
   workspaces?: string[] | { packages?: string[] };
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
 }
 
 async function exists(path: string): Promise<boolean> {
@@ -54,6 +64,22 @@ async function readJson<T>(path: string): Promise<T | null> {
   }
 }
 
+/**
+ * bun を使っているかを判定する。
+ * bun も npm/yarn と同じ package.json#workspaces を使うので、区別できるのは
+ * ロックファイル・bunfig.toml・packageManager フィールドだけ。
+ */
+async function usesBun(
+  root: string,
+  pkg: PackageJsonShape | null,
+): Promise<boolean> {
+  if (pkg?.packageManager?.startsWith("bun@") === true) return true;
+  for (const marker of ["bun.lock", "bun.lockb", "bunfig.toml"]) {
+    if (await exists(join(root, marker))) return true;
+  }
+  return false;
+}
+
 /** pnpm-workspace.yaml / package.json#workspaces から glob パターンを取り出す */
 async function workspaceGlobs(
   root: string,
@@ -71,7 +97,8 @@ async function workspaceGlobs(
     const globs = Array.isArray(pkg.workspaces)
       ? pkg.workspaces
       : (pkg.workspaces.packages ?? []);
-    return { manager: "npm-or-yarn", globs };
+    const manager = (await usesBun(root, pkg)) ? "bun" : "npm-or-yarn";
+    return { manager, globs };
   }
 
   return { manager: "single-package", globs: [] };
@@ -98,13 +125,21 @@ async function loadPackage(
  * ワークスペースを発見する。
  * pnpm-workspace.yaml → package.json#workspaces → 単一パッケージ の順で判定。
  */
-export async function discoverWorkspace(rootDir: string): Promise<WorkspaceInfo> {
+export async function discoverWorkspace(
+  rootDir: string,
+): Promise<WorkspaceInfo> {
   const root = resolve(rootDir);
   const { manager, globs } = await workspaceGlobs(root);
 
+  // Vite+ は設定ファイル名が vite.config.ts で Vite 単体と区別がつかないので、
+  // 依存に vite-plus があるかで判定する
+  const rootPkg = await readJson<PackageJsonShape>(join(root, "package.json"));
   const tools: WorkspaceTools = {
     turborepo: await exists(join(root, "turbo.json")),
     nx: await exists(join(root, "nx.json")),
+    vitePlus:
+      rootPkg?.devDependencies?.["vite-plus"] !== undefined ||
+      rootPkg?.dependencies?.["vite-plus"] !== undefined,
   };
 
   const packages: WorkspacePackage[] = [];
@@ -116,7 +151,9 @@ export async function discoverWorkspace(rootDir: string): Promise<WorkspaceInfo>
   }
 
   const positive = globs.filter((g) => !g.startsWith("!"));
-  const negative = globs.filter((g) => g.startsWith("!")).map((g) => g.slice(1));
+  const negative = globs
+    .filter((g) => g.startsWith("!"))
+    .map((g) => g.slice(1));
   const manifestPaths = await glob(
     positive.map((g) => `${g.replace(/\/$/, "")}/package.json`),
     {

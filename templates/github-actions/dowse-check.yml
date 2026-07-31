@@ -7,6 +7,10 @@
 #   2. 現状をわずかに下回る値から始める（今あるコードが落ちない水準）
 #   3. 改善に合わせて少しずつ締める
 # 導入直後に大量の違反で赤くなると、チームはゲートごと無効化してしまいます。
+#
+# dowse は git 履歴と TypeScript のソースだけを読みます。対象リポジトリの
+# node_modules は要らないので、依存のインストールは不要です。
+# パッケージマネージャが pnpm でも bun でも yarn でもこのまま動きます。
 
 name: dowse check
 
@@ -23,17 +27,13 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+          node-version: 24
 
       - name: Quality gate
         run: |
@@ -43,7 +43,7 @@ jobs:
 
       - name: Upload to Code Scanning
         if: always() # ゲート失敗時も結果は見たい
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: dowse.sarif
           category: dowse

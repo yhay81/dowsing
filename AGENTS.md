@@ -1,0 +1,50 @@
+# dowse — エージェント向けの前提
+
+## ツールチェーン
+
+このリポジトリは **Vite+**（`vp`）に統合されています。Vite / Vitest / Rolldown /
+tsdown / Oxlint / Oxfmt / タスクランナーが 1 つのスタックとして配布されるので、
+個別のツールを直接呼ばないでください。ドキュメントは `node_modules/vite-plus/docs`
+にローカルであります。
+
+パッケージマネージャは **bun** です。
+
+```bash
+bun install      # 依存を入れる（リモートの変更を取り込んだら毎回）
+bun run check    # 整形・リント・型チェック。--fix 相当は `vp check --fix`
+bun run build    # vp run -r build
+bun run test     # vp run -r test
+bun run docs     # ドキュメントサイトをローカルで見る
+```
+
+### 知っておくべきこと
+
+- **タスクは `vite.config.ts` に定義**しています（`package.json` の scripts ではありません）。
+  vite.config.ts のタスクは既定でキャッシュされ、入出力が自動追跡されます。
+  同じ名前を両方に置くことはできません。
+- **テストの import は `vite-plus/test`** から。`vitest` から直接 import しないでください
+  （Vite+ が版を固定しているので、直接依存すると二重に入ります）。
+- **型チェックは tsgolint**（`vp check`）。各パッケージに `tsc` を叩く script はありません。
+- **整形は oxfmt、`printWidth: 80`**。既存コードに合わせています。
+- 挙動を変える変更には **changeset** を添えてください（`bun run changeset`）。
+  4 パッケージは fixed（連動）採番です。
+
+## このプロジェクト特有の落とし穴
+
+- **ソースに生の NUL バイトを書かない**。`\0` エスケープを使ってください。
+  生で書くと git がファイルをバイナリ扱いし、`--numstat` が `-` を返して
+  **そのファイルの churn がまるごと欠落**します（このツール自身の入力データが壊れます）。
+- **AST の span は UTF-16 コードユニット単位**。`[...source]` で分割すると
+  絵文字ごとに位置がずれます。`source.split("")` を使ってください。
+- **`docs/` が設計の唯一の情報源**。`site/design/` はビルド時に生成されるので直接編集しないでください。
+- 落とし穴の一覧は [docs/09-pitfalls.md](./docs/09-pitfalls.md) にあります。
+  git 履歴を扱う変更をする前に読んでください。
+
+## 検証
+
+`bun run check` / `bun run build` / `bun run test` に加えて、**自分自身に対して実行**してください。
+過去に実在のバグを 5 件、これで見つけています。
+
+```bash
+node packages/cli/dist/bin.mjs analyze --verify-churn
+```

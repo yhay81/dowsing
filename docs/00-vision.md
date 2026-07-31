@@ -39,24 +39,32 @@ CodeScene が設計された時代と現在とで、前提が3つ変わってい
 我々が CodeScene および既存 OSS（repowise, fallow, @softarc/detective 等）に対して取る立ち位置：
 
 ### 賭け 1: TS 型システムを使う唯一のツールになる
+
 既存ツールはすべて構文（tree-sitter / oxc / regex）ベースで**型情報を使わない**。ts-morph / TypeScript Compiler API を使い、
+
 - シンボル/型レベルの**真の依存**と、git の**共変更**を突き合わせ、「型グラフに現れないのに常に一緒に変わる隠れた結合」を高精度に検出。
 - 型リネーム・自動リファクタ由来の**偽 churn を AST diff で除外**（CodeScene の弱点を直接攻める）。
 
 ### 賭け 2: パッケージグラフ × git 履歴 =「リスク版 affected」
+
 Nx/Turborepo の `affected` は「**ビルド対象**」を出すだけで、churn/hotspot/coupling を一切見ない。同じ依存グラフに振る舞い分析を載せれば「**リスク対象 affected**」になる：
+
 > 「この PR は hotspot パッケージに触れ、bus factor 1 の所有者しかおらず、3つのパッケージと隠れ結合している」
 
 ### 賭け 3: 透明・再現可能・OSS な Code Health
+
 式・閾値・重みを**全公開**し、リポジトリごとにキャリブレーション可能にする。CodeScene が構造的にできないこと。学術的に裏付けのある指標（Cognitive Complexity 等）を土台にする（[02-foundations.md](./02-foundations.md), [04-metrics.md](./04-metrics.md)）。
 
 ### 賭け 4: エージェントを第一の消費者にする
+
 `npx` 一発・ゼロコンフィグ・JSON 出力・GitHub Actions テンプレート同梱に加え、**MCP サーバと Claude Code プラグイン（skill）を Phase 1 から標準装備**する。Claude Code / Codex 等が「次にどこを直すべきか」を直接クエリできることが、人間向けダッシュボードより優先される。可視化は静的 HTML レポートから始め、SPA は需要が実証されてから。
 
 ### 賭け 5: モノレポ/ワークスペースを第一級市民に
-pnpm/npm/yarn workspaces, Nx, Turborepo の設定を**直接読み**、パッケージ境界・内部依存・公開 API を理解した上で振る舞い分析する。CodeScene が「フォルダ」としてしか見ないものを、我々は「パッケージグラフ」として見る。
+
+pnpm/bun/npm/yarn workspaces, Nx, Turborepo, Vite+ の設定を**直接読み**、パッケージ境界・内部依存・公開 API を理解した上で振る舞い分析する。CodeScene が「フォルダ」としてしか見ないものを、我々は「パッケージグラフ」として見る。
 
 ### 賭け 6: 効果を実測する閉ループ（計測 → 診断 → 修正 → 検証）
+
 `dowse fix` で上位 hotspot の修正をエージェント（Claude Code / Agent SDK）に委任し、テスト・型チェックで検証した上で、**修正前後の health / complexity の差分を計測して返す**。「どこを直せば効くか」への答えを、予測（ランキング）で終わらせず実測（改善幅）で閉じる。修正の実行エンジン自体は自前で作らず、既存のエージェントハーネスに乗る——参入障壁が崩れた今、閉ループのオーケストレーションと効果計測こそが差別化になる。
 
 ## 設計原則
@@ -70,7 +78,7 @@ pnpm/npm/yarn workspaces, Nx, Turborepo の設定を**直接読み**、パッケ
 
 ## ターゲットと前提
 
-- **対象**: TS/TSX のモノレポ（pnpm/npm/yarn workspaces, Nx, Turborepo）。単一パッケージも当然動く。
+- **対象**: TS/TSX のモノレポ（pnpm/bun/npm/yarn workspaces, Nx, Turborepo, Vite+）。単一パッケージも当然動く。
 - **動作形態**: CLI ファースト（`npx dowse ...`）。可視化はローカルサーバ＋ブラウザ、または静的 HTML レポート。
 - **実行環境**: Node.js（ESM, Node 22+ 前提）。
 
@@ -85,7 +93,7 @@ pnpm/npm/yarn workspaces, Nx, Turborepo の設定を**直接読み**、パッケ
 
 ## 名前について
 
-`dowse` は仮称。候補の解釈：*Yet Another Crime Scene* / *Yet Another Code Scanner*。確定は別途。本ドキュメント群では一貫して `dowse` と表記する。
+`dowse` は仮称。候補の解釈：_Yet Another Crime Scene_ / _Yet Another Code Scanner_。確定は別途。本ドキュメント群では一貫して `dowse` と表記する。
 
 ## 成功の定義（初期）
 
