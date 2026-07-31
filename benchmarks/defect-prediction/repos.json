@@ -1,0 +1,23 @@
+{
+  "splitDate": "2025-08-01",
+  "windowMonths": 12,
+  "repos": [
+    { "name": "vuejs/core", "url": "https://github.com/vuejs/core.git" },
+    { "name": "jestjs/jest", "url": "https://github.com/jestjs/jest.git" },
+    { "name": "vitejs/vite", "url": "https://github.com/vitejs/vite.git" },
+    {
+      "name": "microsoft/playwright",
+      "url": "https://github.com/microsoft/playwright.git"
+    },
+    { "name": "nrwl/nx", "url": "https://github.com/nrwl/nx.git" },
+    {
+      "name": "angular/angular",
+      "url": "https://github.com/angular/angular.git"
+    },
+    { "name": "nestjs/nest", "url": "https://github.com/nestjs/nest.git" },
+    {
+      "name": "storybookjs/storybook",
+      "url": "https://github.com/storybookjs/storybook.git"
+    }
+  ]
+}
