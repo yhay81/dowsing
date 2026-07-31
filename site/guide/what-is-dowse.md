@@ -46,7 +46,7 @@ A real detection:
 @acme/admin-web ↔ @acme/customer-web   33% coupling, 91 co-changes, no dependency
 ```
 
-Running `dowse why` on that pair showed `server-api.ts` and the auth pages existing in near-identical form in both, changed together by commits like "add re-login prompt on session expiry to all three surfaces". Not a shared abstraction — copied code.
+Running `dowse why` on that pair showed `server-api.ts` and the auth pages existing in near-identical form in both, changed together by commits like "add re-login prompt on session expiry to both web apps". Not a shared abstraction — copied code.
 
 ### 3. It checks whether change frequency is real
 

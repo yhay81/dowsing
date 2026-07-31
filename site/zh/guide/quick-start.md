@@ -66,7 +66,7 @@ npx dowse why @acme/admin-web @acme/customer-web
   src/app/(authed)/page.tsx    ↔  src/app/(authed)/page.tsx      15
 
 ■ 代表性提交（从新到旧）
-  c23db79c 2026-07-09 给三个界面都加上会话过期后的重新登录引导 [A:3 B:6 files]
+  c23db79c 2026-07-09 给两个 Web 应用都加上会话过期后的重新登录引导 [A:3 B:6 files]
 ```
 
 两边有同名文件，同样的修改被手工复制。这是抽取到共享包的候选。

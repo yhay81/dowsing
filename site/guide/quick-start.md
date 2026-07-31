@@ -66,7 +66,7 @@ npx dowse why @acme/admin-web @acme/customer-web
   src/app/(authed)/page.tsx    ↔  src/app/(authed)/page.tsx      15
 
 ■ Representative commits (newest first)
-  c23db79c 2026-07-09 add re-login prompt on session expiry to all three surfaces [A:3 B:6 files]
+  c23db79c 2026-07-09 add re-login prompt on session expiry to both web apps [A:3 B:6 files]
 ```
 
 Identically named files on both sides, changed by hand in lockstep. A candidate for extraction into a shared package.

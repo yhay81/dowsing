@@ -78,8 +78,8 @@ Reports, in Markdown, **what kind of risky ground this PR touched**.
 
 ### 🔗 Packages that usually change alongside these, but were not touched
 
-| changed         | not touched          | degree | co-changes |
-| --------------- | -------------------- | -----: | ---------: |
+| changed         | not touched            | degree | co-changes |
+| --------------- | ---------------------- | -----: | ---------: |
 | @acme/admin-web | **@acme/customer-web** |    33% |         91 |
 ```
 

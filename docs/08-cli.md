@@ -42,7 +42,7 @@ $ dowse why @acme/admin-web @acme/customer-web
   src/app/(authed)/page.tsx ↔ src/app/(authed)/page.tsx 15
   ...
 ■ 代表コミット（新しい順）
-  c23db79c 2026-07-09 セッション失効時の再ログイン誘導を3面へ追加 [A:3 B:6 files]
+  c23db79c 2026-07-09 セッション失効時の再ログイン誘導を両方の Web アプリへ追加 [A:3 B:6 files]
 ```
 
 対象はパッケージ名・ファイルパス・ディレクトリのいずれでも指定できる
