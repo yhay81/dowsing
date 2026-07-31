@@ -15,6 +15,9 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # SARIF を Code Scanning に上げるため
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,7 +58,30 @@ jobs:
           node packages/cli/dist/bin.mjs check \
             --min-file-health 4 \
             --min-package-health 8.5 \
-            --max-hidden-coupling 0
+            --max-hidden-coupling 0 \
+            --sarif dowse.sarif
+
+      # SARIF の生成経路は「テンプレートに書いてあるが自分では動かしていない」
+      # 状態だった。上のゲートが落ちても SARIF は出したいので always()。
+      # fork からの PR には security-events: write が下りないので push のみ。
+      - name: Code Scanning へアップロード
+        if: always() && github.event_name == 'push'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: dowse.sarif
+          category: dowse
+
+      # 公開前に手で publint / attw を通したが、CI に無ければ次の変更で壊れる。
+      # attw は ESM-only プロファイル。既定だと node10 と CJS require が赤くなるが、
+      # それは type: module の意図した帰結であって不具合ではない
+      - name: パッケージの公開形式を検証
+        run: |
+          for p in core agent mcp cli; do
+            (cd "packages/$p" && pnpm dlx publint@0.3.22 --strict)
+          done
+          for p in core agent mcp; do
+            (cd "packages/$p" && pnpm dlx @arethetypeswrong/cli@0.18.5 --pack --profile esm-only)
+          done
 
       # PR が触った場所のリスクをジョブサマリに出す。templates/github-actions/dowse-pr.yml
       # と違って PR コメントは付けない（第三者 Action と pull-requests: write を
