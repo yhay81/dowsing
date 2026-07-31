@@ -8,7 +8,7 @@ allowBuilds:
   workerd: true
 
 catalog:
-  "@types/node": ^24.10.0
+  "@types/node": ^26.1.2
   commander: ^15.0.0
   console-table-printer: ^2.16.1
   picocolors: ^1.1.1
