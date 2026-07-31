@@ -29,7 +29,7 @@ describe("discoverWorkspace", () => {
     expect(ws.manager).toBe("pnpm");
     expect(ws.tools.vitePlus).toBe(true);
     expect(ws.tools.turborepo).toBe(false);
-    expect(ws.packages.length).toBeGreaterThanOrEqual(4);
+    expect(ws.packages.length).toBeGreaterThanOrEqual(2);
     expect(ws.packages.map((p) => p.name)).toContain("@dowse/core");
   });
 

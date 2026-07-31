@@ -6,6 +6,6 @@
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "privatePackages": false,
-  "fixed": [["dowse", "@dowse/core", "@dowse/agent", "@dowse/mcp"]],
+  "fixed": [["dowse", "@dowse/core"]],
   "ignore": []
 }

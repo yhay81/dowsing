@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { evaluateGate } from "../src/ci/gate.js";
 import { toSarif } from "../src/ci/sarif.js";
-import { renderDiffMarkdown } from "../src/ci/diff.js";
+import { measureComplexityDelta, renderDiffMarkdown } from "../src/ci/diff.js";
 import type { DowseReport } from "../src/model/schema.js";
 
 function report(overrides: Partial<DowseReport> = {}): DowseReport {
@@ -271,6 +275,23 @@ describe("toSarif", () => {
   });
 });
 
+const EMPTY_SNAPSHOT = {
+  loc: 0,
+  cyclomatic: 0,
+  cyclomaticMax: 0,
+  cognitive: 0,
+  cognitiveMax: 0,
+  functions: 0,
+};
+
+const noComplexity = {
+  files: [],
+  before: EMPTY_SNAPSHOT,
+  after: EMPTY_SNAPSHOT,
+  diff: EMPTY_SNAPSHOT,
+  improved: false,
+};
+
 describe("renderDiffMarkdown", () => {
   it("hotspot に触れた場合は警告を出す", () => {
     const md = renderDiffMarkdown({
@@ -290,6 +311,7 @@ describe("renderDiffMarkdown", () => {
       touchedPackages: ["@x/a"],
       missingCoupled: [],
       hotspotTouches: 1,
+      complexity: noComplexity,
     });
     expect(md).toContain("hotspot に 1 件触れています");
     expect(md).toContain("src/a.ts");
@@ -306,6 +328,7 @@ describe("renderDiffMarkdown", () => {
       touchedPackages: [],
       missingCoupled: [],
       hotspotTouches: 0,
+      complexity: noComplexity,
     });
     expect(md).toContain("解析対象の TypeScript ファイルは含まれていません");
   });
@@ -336,9 +359,88 @@ describe("renderDiffMarkdown", () => {
         },
       ],
       hotspotTouches: 0,
+      complexity: noComplexity,
     });
     expect(md).toContain("@x/b");
     // 断定しない表現になっている
     expect(md).toContain("変更が必要とは限りません");
+  });
+});
+
+describe("measureComplexityDelta", () => {
+  let repo: string;
+
+  function git(args: string[]): void {
+    execFileSync("git", args, { cwd: repo, encoding: "utf8" });
+  }
+
+  beforeAll(async () => {
+    repo = await mkdtemp(join(tmpdir(), "dowse-cxdelta-"));
+    git(["init", "-b", "main"]);
+    git(["config", "user.name", "Alice"]);
+    git(["config", "user.email", "alice@example.com"]);
+    // 深いネストと分岐を持つ「前」の姿
+    await writeFile(
+      join(repo, "a.ts"),
+      `export function f(xs: number[]): number {
+  let total = 0;
+  for (const x of xs) {
+    if (x > 0) {
+      if (x % 2 === 0) {
+        total += x;
+      } else {
+        total -= x;
+      }
+    }
+  }
+  return total;
+}
+`,
+    );
+    await writeFile(join(repo, "notes.md"), "# not analyzable\n");
+    git(["add", "-A"]);
+    git(["commit", "-m", "before"]);
+
+    // 単純化した「後」の姿
+    await writeFile(
+      join(repo, "a.ts"),
+      `export function f(xs: number[]): number {
+  return xs.reduce((total, x) => total + x, 0);
+}
+`,
+    );
+    git(["add", "-A"]);
+    git(["commit", "-m", "after"]);
+  });
+
+  afterAll(async () => {
+    await rm(repo, { recursive: true, force: true });
+  });
+
+  it("base と head の両方を測り直して差分を出す", async () => {
+    const delta = await measureComplexityDelta(repo, "HEAD~1", "HEAD", [
+      "a.ts",
+      "notes.md",
+    ]);
+    // 解析対象外は落とす
+    expect(delta.files.map((f) => f.path)).toEqual(["a.ts"]);
+    expect(delta.before.cognitive).toBeGreaterThan(delta.after.cognitive);
+    expect(delta.diff.cognitive).toBeLessThan(0);
+    expect(delta.improved).toBe(true);
+  });
+
+  it("複雑度が増えた場合は improved=false（悪化も隠さない）", async () => {
+    const delta = await measureComplexityDelta(repo, "HEAD", "HEAD~1", [
+      "a.ts",
+    ]);
+    expect(delta.diff.cognitive).toBeGreaterThan(0);
+    expect(delta.improved).toBe(false);
+  });
+
+  it("そのリビジョンに存在しないファイルは片側 null で扱う", async () => {
+    const delta = await measureComplexityDelta(repo, "HEAD~1", "HEAD", [
+      "missing.ts",
+    ]);
+    expect(delta.files).toHaveLength(0);
   });
 });

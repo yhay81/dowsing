@@ -1,5 +1,9 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { analyzeSource } from "../ast/metrics.js";
+import { showFileAtRevision } from "../git/show.js";
+import { isExcludedPath } from "../git/log.js";
+import { DOCS_URL, METRICS_URL } from "../links.js";
 import type { DowseReport } from "../model/schema.js";
 
 const execFileAsync = promisify(execFile);
@@ -44,6 +48,150 @@ export interface DiffAssessment {
   missingCoupled: CoupledButUntouched[];
   /** 変更に含まれる hotspot 上位ファイル数 */
   hotspotTouches: number;
+  /** base → head で複雑度が実際にどう動いたか */
+  complexity: ComplexityDelta;
+}
+
+/**
+ * 複雑度の実測（docs/00-vision.md 賭け 6）。
+ *
+ * hotspot ランキングは「ここを直せば効く」という**予測**にすぎない。
+ * 直した結果として複雑度が本当に下がったかは、前後を測らないと分からない。
+ * base と head の両方を git から読んで AST を測り直し、差分で示す。
+ *
+ * 変更が誰の手によるものか（人間・エージェント・自動整形）は問わない。
+ * dowse が起こした変更でなくても測れることが、この形の利点。
+ */
+export interface ComplexitySnapshot {
+  loc: number;
+  cyclomatic: number;
+  cyclomaticMax: number;
+  cognitive: number;
+  cognitiveMax: number;
+  functions: number;
+}
+
+export interface FileComplexityDelta {
+  path: string;
+  /** base 時点。そのリビジョンに存在しなければ null（新規追加） */
+  before: ComplexitySnapshot | null;
+  /** head 時点。存在しなければ null（削除） */
+  after: ComplexitySnapshot | null;
+  /** after − before（負の値 = 改善）。欠けている側は 0 として扱う */
+  diff: ComplexitySnapshot;
+}
+
+export interface ComplexityDelta {
+  files: FileComplexityDelta[];
+  before: ComplexitySnapshot;
+  after: ComplexitySnapshot;
+  /** after − before の合計 */
+  diff: ComplexitySnapshot;
+  /** 主要指標（cognitive 合計）が下がったか。同点なら false */
+  improved: boolean;
+}
+
+const ZERO: ComplexitySnapshot = {
+  loc: 0,
+  cyclomatic: 0,
+  cyclomaticMax: 0,
+  cognitive: 0,
+  cognitiveMax: 0,
+  functions: 0,
+};
+
+function snapshotOf(path: string, source: string): ComplexitySnapshot {
+  const m = analyzeSource(path, source);
+  return {
+    loc: m.loc,
+    cyclomatic: m.cyclomatic.total,
+    cyclomaticMax: m.cyclomatic.max,
+    cognitive: m.cognitive.total,
+    cognitiveMax: m.cognitive.max,
+    functions: m.functions.length,
+  };
+}
+
+function subtract(
+  after: ComplexitySnapshot,
+  before: ComplexitySnapshot,
+): ComplexitySnapshot {
+  return {
+    loc: after.loc - before.loc,
+    cyclomatic: after.cyclomatic - before.cyclomatic,
+    cyclomaticMax: after.cyclomaticMax - before.cyclomaticMax,
+    cognitive: after.cognitive - before.cognitive,
+    cognitiveMax: after.cognitiveMax - before.cognitiveMax,
+    functions: after.functions - before.functions,
+  };
+}
+
+function add(
+  total: ComplexitySnapshot,
+  one: ComplexitySnapshot,
+): ComplexitySnapshot {
+  return {
+    loc: total.loc + one.loc,
+    cyclomatic: total.cyclomatic + one.cyclomatic,
+    // 合計に対する max は「最悪の関数」の意味なので足さずに最大を取る
+    cyclomaticMax: Math.max(total.cyclomaticMax, one.cyclomaticMax),
+    cognitive: total.cognitive + one.cognitive,
+    cognitiveMax: Math.max(total.cognitiveMax, one.cognitiveMax),
+    functions: total.functions + one.functions,
+  };
+}
+
+const ANALYZABLE = /\.(ts|tsx|mts|cts)$/;
+
+function isAnalyzable(path: string): boolean {
+  return (
+    ANALYZABLE.test(path) && !path.endsWith(".d.ts") && !isExcludedPath(path)
+  );
+}
+
+/** base と head の両方でファイルを測り直し、差分を出す */
+export async function measureComplexityDelta(
+  rootDir: string,
+  base: string,
+  head: string,
+  paths: readonly string[],
+): Promise<ComplexityDelta> {
+  const targets = paths.filter(isAnalyzable);
+  const files = await Promise.all(
+    targets.map(async (path): Promise<FileComplexityDelta | null> => {
+      const [beforeSource, afterSource] = await Promise.all([
+        showFileAtRevision(rootDir, base, path),
+        showFileAtRevision(rootDir, head, path),
+      ]);
+      if (beforeSource === null && afterSource === null) return null;
+      const before =
+        beforeSource === null ? null : snapshotOf(path, beforeSource);
+      const after = afterSource === null ? null : snapshotOf(path, afterSource);
+      return {
+        path,
+        before,
+        after,
+        diff: subtract(after ?? ZERO, before ?? ZERO),
+      };
+    }),
+  );
+
+  const present = files.filter((f): f is FileComplexityDelta => f !== null);
+  let beforeTotal = ZERO;
+  let afterTotal = ZERO;
+  for (const f of present) {
+    beforeTotal = add(beforeTotal, f.before ?? ZERO);
+    afterTotal = add(afterTotal, f.after ?? ZERO);
+  }
+  present.sort((a, b) => a.diff.cognitive - b.diff.cognitive);
+
+  return {
+    files: present,
+    before: beforeTotal,
+    after: afterTotal,
+    diff: subtract(afterTotal, beforeTotal),
+    improved: afterTotal.cognitive < beforeTotal.cognitive,
+  };
 }
 
 async function git(cwd: string, args: string[]): Promise<string> {
@@ -127,6 +275,13 @@ export async function assessDiff(
   }
   missingCoupled.sort((a, b) => b.degree - a.degree);
 
+  const complexity = await measureComplexityDelta(
+    options.rootDir,
+    options.base,
+    head,
+    [...changed.keys()],
+  );
+
   return {
     base: options.base,
     head,
@@ -136,7 +291,13 @@ export async function assessDiff(
     missingCoupled,
     hotspotTouches: risky.filter((r) => r.hotspotScore >= hotspotThreshold)
       .length,
+    complexity,
   };
+}
+
+/** 増減は符号を明示する（-41 と 41 は正反対の意味なので） */
+function signed(n: number): string {
+  return n > 0 ? `+${String(n)}` : String(n);
 }
 
 /** PR コメント用の Markdown を生成する */
@@ -177,6 +338,26 @@ export function renderDiffMarkdown(assessment: DiffAssessment): string {
     lines.push(`| _他 ${assessment.risky.length - 15} ファイル_ | | | | |`);
   }
 
+  const cx = assessment.complexity;
+  if (cx.files.length > 0) {
+    lines.push(
+      "",
+      "### 📉 複雑度の実測（base → head）",
+      "",
+      "| 指標 | base | head | 差分 |",
+      "|---|---:|---:|---:|",
+      `| cognitive | ${cx.before.cognitive} | ${cx.after.cognitive} | ${signed(cx.diff.cognitive)} |`,
+      `| cyclomatic | ${cx.before.cyclomatic} | ${cx.after.cyclomatic} | ${signed(cx.diff.cyclomatic)} |`,
+      `| LoC | ${cx.before.loc} | ${cx.after.loc} | ${signed(cx.diff.loc)} |`,
+      "",
+      cx.diff.cognitive === 0
+        ? "変更されたファイルの複雑度は変わっていません。"
+        : cx.improved
+          ? `この変更で cognitive complexity が **${String(-cx.diff.cognitive)} 下がりました**。`
+          : `この変更で cognitive complexity が **${String(cx.diff.cognitive)} 増えています**。`,
+    );
+  }
+
   const hidden = assessment.missingCoupled.filter((c) => c.kind === "hidden");
   if (hidden.length > 0) {
     lines.push(
@@ -197,7 +378,8 @@ export function renderDiffMarkdown(assessment: DiffAssessment): string {
 
   lines.push(
     "",
-    "<sub>スコアの式・閾値は docs/04-metrics.md に公開されています。これは注意喚起であり、変更の可否を判定するものではありません。</sub>",
+    `<sub>スコアの式と閾値は[すべて公開](${METRICS_URL})されています。これは注意喚起であり、変更の可否を判定するものではありません。` +
+      ` — [dowse](${DOCS_URL}) が生成しました（\`npx -y dowse diff\`）。</sub>`,
   );
   return lines.join("\n");
 }

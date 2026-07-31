@@ -1,0 +1,40 @@
+# dowse
+
+> dowse is a behavioral code analysis CLI for TypeScript monorepos. It crosses git history with code structure to answer "where should I refactor first", and measures whether the change actually helped.
+
+Canonical documentation: https://dowse.yhay81.com
+Source: https://github.com/yhay81/dowse
+Package: https://www.npmjs.com/package/dowse
+License: MIT
+
+## Install
+
+To install the CLI and the optional Agent Skill, review and follow:
+https://dowse.yhay81.com/install-agent.md
+
+Nothing is required beyond Node.js. It reads git history and TypeScript sources only:
+no node_modules, no network, no model calls, and it never writes to your source tree.
+
+## Agent rule
+
+Run `npx -y dowse hotspots --json` in a repository with full git history
+(`fetch-depth: 0` in CI; a shallow clone breaks every metric).
+Do not propose refactoring a file whose hotspot score is 0 — nobody touches it,
+so there is no return. dowse does not edit code; after you change something,
+`dowse diff <base>` reports how complexity actually moved.
+
+## Interface
+
+Run `dowse --help`. It carries the command list, the options, and the parts a
+command table cannot express: requirements, output shapes, exit codes, caching.
+
+## Normative references
+
+- What it is: https://dowse.yhay81.com/guide/what-is-dowse
+- Reading the results: https://dowse.yhay81.com/guide/reading-results
+- Every formula and threshold: https://dowse.yhay81.com/metrics/
+- Data quality (what is excluded, and why): https://dowse.yhay81.com/metrics/data-quality
+- CLI reference: https://dowse.yhay81.com/reference/cli
+- dowse.json schema: https://dowse.yhay81.com/reference/schema
+- Coding agents: https://dowse.yhay81.com/guide/agents
+- Agent Skill source: https://github.com/yhay81/dowse/tree/main/skills/dowse

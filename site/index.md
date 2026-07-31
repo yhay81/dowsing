@@ -26,9 +26,9 @@ features:
   - title: Verifies that change frequency is real
     details: A git line diff cannot tell whether meaning changed. dowse compares the AST of each revision to separate real edits from renames, reformatting, and comment-only churn.
   - title: Built for coding agents
-    details: An MCP server and a Claude Code plugin ship with it. Your agent can ask "where should I refactor next?" and get an answer grounded in your history.
+    details: One --help page is the whole interface, every command speaks JSON, and an optional Agent Skill teaches your agent how to read the numbers. No MCP server to register.
   - title: Measures whether it actually helped
-    details: It does not stop at advice. It applies the fix, verifies it with your type checker and tests, and reports how much complexity actually went down. Measured, not predicted.
+    details: dowse diff re-measures both revisions and reports how much complexity actually moved — for a human commit, an agent's refactor, or a PR in CI. Measured, not predicted.
 ---
 
 ## Thirty seconds

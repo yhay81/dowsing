@@ -114,29 +114,34 @@ npx dowse knowledge
 
 ## エージェントから使う
 
-Claude Code を使っているなら、MCP サーバとして繋ぐのが最も実用的です。
+登録するものはありません。エージェントは CLI を叩けるので、インターフェースは 1 コマンドで伝わります。
 
 ```bash
-claude mcp add dowse -- npx -y dowse mcp
+npx dowse --help
+```
+
+任意の Agent Skill を入れておくと、いつ使うべきか・数値をどう読むかをエージェントが知ることができます。
+
+```bash
+gh skill install yhay81/dowse dowse --agent claude-code --scope user
 ```
 
 以降、セッション内で「このリポジトリで次に直すべきところは？」と聞けば、dowse の解析結果に基づいて答えます。詳しくは [エージェント統合](./agents) を参照してください。
 
-## 実際に直させる
+## リファクタが効いたか確かめる
 
 ```bash
-npx dowse fix
+npx dowse diff origin/main
 ```
 
-最上位の hotspot をエージェントに修正させ、型チェックとテストで検証し、複雑度の改善幅を返します。**既定は dry-run** で、変更は必ず破棄されます。
+変更されたファイルを両方のリビジョンで測り直し、複雑度が実際にどう動いたかを返します。
 
 ```
-packages/cli/src/analyze.ts
+📉 複雑度の実測（base → head）:
   cognitive -41 / cyclomatic -22 / LoC -111
-  検証: 型チェック ✓ / テスト ✓
 ```
 
-適用するには `--apply` を付けます。詳しくは [閉ループで直す](./closing-the-loop) を参照してください。
+誰が変更したかは問いません（自分でも、エージェントでも、CI 上の PR でも）。詳しくは [効果を実測する](./closing-the-loop) を参照してください。
 
 ## 次に読む
 

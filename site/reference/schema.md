@@ -4,7 +4,7 @@ description: "The structure of the analysis result"
 
 # dowse.json schema
 
-`dowse analyze` writes its result to `.dowse/dowse.json`. The CLI display, the HTML report, MCP, and the CI integration **all consume that single file** — so you can get several outputs without re-analysing.
+`dowse analyze` writes its result to `.dowse/dowse.json`. The CLI display, the HTML report, and the CI integration **all consume that single file** — so you can get several outputs without re-analysing.
 
 The schema is defined with [zod](https://zod.dev/) and **self-validated on every write**: the output is the schema.
 

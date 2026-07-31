@@ -4,7 +4,7 @@ description: "解析結果の構造"
 
 # dowse.json スキーマ
 
-`dowse analyze` は解析結果を `.dowse/dowse.json` に出力します。CLI 表示・HTML レポート・MCP・CI 連携は**すべてこの単一のファイルを消費**します。再解析なしで複数の出力を得るためです。
+`dowse analyze` は解析結果を `.dowse/dowse.json` に出力します。CLI 表示・HTML レポート・CI 連携は**すべてこの単一のファイルを消費**します。再解析なしで複数の出力を得るためです。
 
 スキーマは [zod](https://zod.dev/) で定義され、**出力時に必ず自己検証**されます（出力 = スキーマ）。
 

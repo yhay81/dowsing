@@ -9,8 +9,8 @@
    - **レイヤ2 = 診断**（LLM・上位候補のみ）: hotspot 上位 N 件について「なぜ危険か / どう直すか / 見積もり」を Claude API で生成。所見として分離。
    - **レイヤ3 = 実行と検証**（エージェント閉ループ）: 修正を Claude Code / Agent SDK に委任し、tsc・テストで検証、health 差分を実測。
      レイヤ1 は単体で完結し（LLM 不要で全機能動作）、レイヤ2/3 はオプトイン。
-1. **コアは純粋関数的なパイプライン**: `入力（git履歴 + AST + パッケージグラフ）→ メトリクス計算 → モデル（JSON）→ 出力（CLI/MCP/レポート）`。
-2. **JSON モデルを中間生成物にする**: 解析結果（`dowse.json`）を一度生成し、CLI 表示・MCP・診断・CI・レポートが**すべてそれを消費**する。再解析なしで複数の出力を出せる。
+1. **コアは純粋関数的なパイプライン**: `入力（git履歴 + AST + パッケージグラフ）→ メトリクス計算 → モデル（JSON）→ 出力（CLI/レポート/CI）`。
+2. **JSON モデルを中間生成物にする**: 解析結果（`dowse.json`）を一度生成し、CLI 表示・CI・レポートが**すべてそれを消費**する。`.dowse/cache` に残すので、同じ HEAD・同じ設定なら再解析なしで複数の出力を出せる。
 3. **3つのデータソースを疎結合に**: git mining / AST 解析 / パッケージグラフ解決 を独立モジュールにし、それぞれ単体でも使えるようにする。
 4. **増分・キャッシュ可能**: git 履歴のパースは重い。コミット単位でキャッシュし、再実行を高速化（閉ループでは修正前後の差分再計測に必須）。
 
@@ -25,10 +25,9 @@ dowse/  (pnpm workspace + Vite+)
 │   │   ├── graph/       # パッケージグラフ解決（workspace 設定読み取り + dep-cruiser）
 │   │   ├── metrics/     # hotspot, coupling, health, knowledge, busfactor
 │   │   └── model/       # dowse.json スキーマ（zod）と集約ロジック
-│   ├── agent/           # レイヤ2/3: LLM診断（Claude API）+ 閉ループ（dowse fix の実行・検証・効果実測）
-│   ├── cli/             # `dowse` コマンド（commander）。analyze/hotspots/coupling/fix/report/mcp
-│   ├── mcp/             # MCP サーバ（コア結果 + 診断を tool として公開）。Claude Code プラグイン/skill 同梱
+│   ├── cli/             # `dowse` コマンド（commander）。analyze/hotspots/coupling/why/health/knowledge/report/check/diff
 │   └── web/             # （バックログ）可視化 SPA。初期は report の静的 HTML で代替
+├── skills/dowse/        # Agent Skill（数値の解釈。インターフェースの正本は `dowse --help`）
 ├── docs/                # 本ディレクトリ
 └── examples/            # 動作確認用のサンプルモノレポ
 ```
@@ -65,23 +64,21 @@ dowse/  (pnpm workspace + Vite+)
 
 - `dowse.json`（正規モデル）を書き出す。
 - CLI: テーブル/サマリ表示。
-- MCP: `dowse.json` を tool 経由で公開（エージェントが第一の消費者）。
+- エージェント: 全コマンドの `--json`（エージェントが第一の消費者）。インターフェースの正本は `dowse --help`。
 - Report: データ埋め込み単一 HTML を生成。（SPA はバックログ）
 - CI: 閾値違反で exit code、PR コメント（後期）。
 
-### 5. Diagnose（レイヤ2、オプトイン）
+### 5. Measure（効果の実測）
 
-- hotspot 上位 N 件のみ、コード本体 + メトリクス内訳を Claude API に渡し、構造化出力で診断を得る:
-  `{ whyRisky, refactorPlan: Step[], estimatedEffort, risks }`。
-- 結果は `dowse.json` の `diagnoses` に追記。決定的メトリクスとは別フィールドで、CLI/MCP では「LLM 所見」と明示して表示。
-- コストは N とモデル選択で固定化。API キーはユーザー持ち込み（BYOK）。
+- `dowse diff <base>`: 変更されたファイルを base と head の**両方の git リビジョンから読み直して**
+  AST を測り、複雑度の差分を出す。
+- 変更の出どころは問わない（人間・エージェント・自動整形のいずれでも同じように測れる）。
+  そのため CI で毎 PR 実行でき、実測の回数を稼げる。
+- 悪化した場合も同じ形式で報告する（`improved: false`）。改善だけを見せない。
 
-### 6. Fix & Verify（レイヤ3、オプトイン）
-
-- `dowse fix <target>`: 診断の refactorPlan を添えて Claude Code / Agent SDK に修正を委任。
-- 検証: ブランチ上で `tsc` + テストを実行。失敗したらその旨を正直に報告（自動リトライは上限付き）。
-- 効果実測: 対象範囲の complexity / health を再計測し、修正前後の差分を `fixReport` として出力。PR 本文に添付。
-- 安全弁: dry-run デフォルト、diff サイズ上限、承認モード。
+**LLM 診断と修正の実行は持たない**（2026-07-31 に削除）。dowse を呼ぶのはたいていエージェントであり、
+そのエージェントがコードを読んで直すほうが、dowse がサブプロセスで別のエージェントを起動するより
+文脈が豊かで安全。dowse は決定的な計測に徹する（[00-vision.md](./00-vision.md) 賭け 6）。
 
 ## データモデル（dowse.json スキーマ概略）
 
@@ -104,13 +101,6 @@ type DowseReport = {
   }>
   authors: Record<Author, { canonicalName, email[], commits, ownedFiles }>
   findings: Finding[]   // 「hotspot かつ bus factor 1」等の合成インサイト
-  diagnoses?: Record<FileId | PackageId, {   // レイヤ2（LLM所見。決定的メトリクスと分離）
-    whyRisky, refactorPlan: Step[], estimatedEffort, risks, model, generatedAt
-  }>
-  fixReports?: {        // レイヤ3（閉ループの実測結果）
-    target, branch, pr?, verified: { typecheck, tests },
-    before: { complexity, health }, after: { complexity, health }, delta
-  }[]
 }
 ```
 

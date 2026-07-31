@@ -114,29 +114,34 @@ Bus factor per package, plus what would be left unowned if the main developer le
 
 ## Use it from an agent
 
-If you use Claude Code, wiring it up as an MCP server is the most practical setup.
+There is nothing to register. An agent runs the CLI, and one command tells it everything about the interface.
 
 ```bash
-claude mcp add dowse -- npx -y dowse mcp
+npx dowse --help
+```
+
+Install the optional Agent Skill so your agent knows when to reach for it and how to read the numbers:
+
+```bash
+gh skill install yhay81/dowse dowse --agent claude-code --scope user
 ```
 
 From then on you can ask "where should I refactor next in this repo?" inside a session and get an answer grounded in the analysis. See [Coding agents](./agents).
 
-## Let it do the fix
+## Check whether the refactor helped
 
 ```bash
-npx dowse fix
+npx dowse diff origin/main
 ```
 
-It hands the top hotspot to an agent, verifies the result with your type checker and tests, and reports how much complexity moved. **It is a dry run by default** — the change is always discarded.
+It re-measures every changed file at both revisions and reports how the complexity actually moved.
 
 ```
-packages/cli/src/analyze.ts
+📉 Measured complexity (base → head):
   cognitive -41 / cyclomatic -22 / LoC -111
-  verified: typecheck ✓ / tests ✓
 ```
 
-Add `--apply` to keep it. See [Closing the loop](./closing-the-loop).
+It does not matter who made the change — you, an agent, or a PR in CI. See [Measuring the effect](./closing-the-loop).
 
 ## Next
 

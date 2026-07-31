@@ -19,7 +19,6 @@ interface Labels {
   foundations: string;
   dataQuality: string;
   cli: string;
-  mcp: string;
   schema: string;
   outline: string;
   prev: string;
@@ -71,7 +70,6 @@ function sidebar(p: string, l: Labels): DefaultTheme.SidebarItem[] {
       text: l.reference,
       items: [
         { text: l.cli, link: `${p}/reference/cli` },
-        { text: l.mcp, link: `${p}/reference/mcp` },
         { text: l.schema, link: `${p}/reference/schema` },
       ],
     },
@@ -103,14 +101,13 @@ const en: Labels = {
   whatIsDowse: "What is dowse?",
   quickStart: "Quick start",
   readingResults: "Reading the results",
-  agents: "Coding agents (MCP)",
+  agents: "Coding agents",
   ci: "CI integration",
-  closingTheLoop: "Closing the loop",
+  closingTheLoop: "Measuring the effect",
   formulas: "Every formula",
   foundations: "Why these metrics",
   dataQuality: "Trusting the data",
   cli: "CLI commands",
-  mcp: "MCP tools",
   schema: "dowse.json schema",
   outline: "On this page",
   prev: "Previous",
@@ -131,14 +128,13 @@ const ja: Labels = {
   whatIsDowse: "dowse とは",
   quickStart: "クイックスタート",
   readingResults: "結果の読み方",
-  agents: "エージェント統合 (MCP)",
+  agents: "エージェント統合",
   ci: "CI 連携",
-  closingTheLoop: "閉ループで直す",
+  closingTheLoop: "効果を実測する",
   formulas: "式の一覧",
   foundations: "なぜこの指標か",
   dataQuality: "数字を信じてよいか",
   cli: "CLI コマンド",
-  mcp: "MCP tools",
   schema: "dowse.json スキーマ",
   outline: "このページの内容",
   prev: "前へ",
@@ -159,14 +155,13 @@ const zh: Labels = {
   whatIsDowse: "dowse 是什么",
   quickStart: "快速开始",
   readingResults: "如何解读结果",
-  agents: "编码代理集成 (MCP)",
+  agents: "编码代理集成",
   ci: "CI 集成",
-  closingTheLoop: "闭环修复",
+  closingTheLoop: "实测改善效果",
   formulas: "全部公式",
   foundations: "为什么是这些指标",
   dataQuality: "这些数字可信吗",
   cli: "CLI 命令",
-  mcp: "MCP 工具",
   schema: "dowse.json 结构",
   outline: "本页目录",
   prev: "上一页",
@@ -183,6 +178,9 @@ export default defineConfig({
   title: "dowse",
   // Cloudflare Workers で dowse.yhay81.com のルートに配信する（base は既定の "/"）
   cleanUrls: true,
+  // public/ は素材をそのまま配る場所。install-agent.md はエージェントに
+  // 「読んで従う」ための手順書なので、HTML に変換せず .md のまま配信する
+  srcExclude: ["public/**"],
   lastUpdated: true,
 
   sitemap: { hostname: "https://dowse.yhay81.com/" },

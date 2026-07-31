@@ -5,11 +5,16 @@ import {
   evaluateGate,
   renderDiffMarkdown,
   toSarif,
+  type DowseConfig,
   type GateThresholds,
 } from "@dowse/core";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
-import { analyzeToReport, type CommonOptions } from "./analyze.js";
+import {
+  analyzeToReport,
+  resolveConfig,
+  type CommonOptions,
+} from "./analyze.js";
 
 /** CI 連携（品質ゲート / PR 差分評価 / SARIF）。docs/08-cli.md */
 
@@ -22,10 +27,18 @@ export interface CheckCommandOptions extends CommonOptions {
   sarif?: string;
 }
 
-function parseThresholds(opts: CheckCommandOptions): GateThresholds {
+/**
+ * 品質ゲートの閾値。CLI フラグ > 設定ファイルの `check` の順で、
+ * 明示指定が勝つ。どちらにも無いルールは**検査しない**（既定で落とさない原則）。
+ */
+function parseThresholds(
+  opts: CheckCommandOptions,
+  config: DowseConfig,
+): GateThresholds {
   const num = (v: string | undefined): number | undefined =>
     v === undefined ? undefined : Number(v);
   return {
+    ...config.check,
     ...(num(opts.minPackageHealth) !== undefined
       ? { minPackageHealth: num(opts.minPackageHealth) }
       : {}),
@@ -49,8 +62,9 @@ export async function runCheck(
   opts: CheckCommandOptions,
 ): Promise<void> {
   const json = opts.json ?? false;
-  const report = await analyzeToReport(dir, opts, json);
-  const thresholds = parseThresholds(opts);
+  const config = await resolveConfig(dir, opts, json);
+  const report = await analyzeToReport(dir, opts, json, config);
+  const thresholds = parseThresholds(opts, config);
   const result = evaluateGate(report, thresholds);
 
   if (opts.sarif !== undefined) {
@@ -196,6 +210,24 @@ export async function runDiff(
     );
   }
   table.printTable();
+
+  // 予測（hotspot ランキング）ではなく実測。改善しなかった場合もそのまま出す。
+  const cx = assessment.complexity;
+  if (cx.files.length > 0) {
+    const signed = (n: number): string => (n > 0 ? `+${String(n)}` : String(n));
+    const line =
+      `  cognitive ${signed(cx.diff.cognitive)}` +
+      ` / cyclomatic ${signed(cx.diff.cyclomatic)}` +
+      ` / LoC ${signed(cx.diff.loc)}`;
+    console.log(pc.bold("\n📉 複雑度の実測（base → head）:"));
+    console.log(
+      cx.diff.cognitive === 0
+        ? pc.dim(`${line}（変化なし）`)
+        : cx.improved
+          ? pc.green(line)
+          : pc.yellow(line),
+    );
+  }
 
   const hidden = assessment.missingCoupled.filter((c) => c.kind === "hidden");
   if (hidden.length > 0) {

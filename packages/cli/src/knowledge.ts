@@ -1,3 +1,4 @@
+import { METRICS_URL } from "@dowse/core";
 import type { DowseReport } from "@dowse/core";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
@@ -275,7 +276,7 @@ export async function runHealth(
   }
   console.log(
     pc.dim(
-      "式: health = 10 − Σ(weight × severity)、下限 1.0。すべて公開・設定可（docs/04-metrics.md §E）",
+      `式: health = 10 − Σ(weight × severity)、下限 1.0。すべて公開・設定可: ${METRICS_URL}`,
     ),
   );
   console.log(

@@ -1,4 +1,9 @@
-import type { DowseReport } from "@dowse/core";
+import {
+  DATA_QUALITY_URL,
+  DOCS_URL,
+  METRICS_URL,
+  type DowseReport,
+} from "@dowse/core";
 
 /**
  * 自己完結の単一 HTML レポート（docs/10-roadmap.md Phase 2）。
@@ -272,7 +277,7 @@ ${
 
 <h2>ℹ️ 計算条件</h2>
 <div class="note">
-すべての式・閾値は公開されています（docs/04-metrics.md）。除外の根拠は docs/09-pitfalls.md。
+すべての式・閾値は<a href="${METRICS_URL}">公開されています</a>。何を除外しているかは<a href="${DATA_QUALITY_URL}">データ品質</a>を参照。
 ${
   report.coupling === null
     ? ""
@@ -280,7 +285,8 @@ ${
 minShared=${report.coupling.filters.minShared}, minDegree=${report.coupling.filters.minDegree},
 巨大 changeset(&gt;${report.coupling.filters.maxChangesetSize} files) を ${report.coupling.excludedLargeChangesets} 件除外`
 }
-<br>閾値は仮説です。リポジトリごとに校正してください。
+<br>閾値は仮説です。リポジトリごとに校正してください（<code>dowse.config.ts</code>）。
+<br>このレポートは <a href="${DOCS_URL}">dowse</a> が生成しました（<code>npx -y dowse report</code>）。
 </div>
 </div>
 <script type="application/json" id="dowse-data">${embedJson(report)}</script>

@@ -5,7 +5,7 @@
 ## 設計原則
 
 - **ゼロコンフィグで動く**: `npx dowse` だけでカレントのモノレポを解析し、要約を出す。
-- **設定で深まる**: `dowse.config.ts` で閾値・除外・重みを上書き。
+- **設定で深まる**: `dowse.config.ts` で期間・閾値・重み・品質ゲートを上書き。
 - **合成可能**: `--json` で機械可読出力。Unix 哲学（パイプ可能）。
 - **正直な出力**: 除外したコミット数・サンプリングした旨・閾値が仮説である旨を表示。
 
@@ -18,12 +18,12 @@ dowse <command> [options]
   hotspots    hotspot ランキングだけを素早く表示                          ✅実装済
   coupling    change coupling / 隠れた結合を表示                          ✅実装済
   why <a> <b> 2 つの対象が「なぜ」一緒に変わるのかを説明                   ✅実装済
+  knowledge   ownership / bus factor / knowledge map を表示               ✅実装済
+  health      Code Health（透明版）と smell 内訳を表示                    ✅実装済
   report      解析 → 静的レポート（単一 HTML）を生成                      ✅実装済
-  mcp         MCP サーバとして起動（stdio）                               ✅実装済
-  knowledge   ownership / bus factor / knowledge map を表示               ※Phase 5
-  health      Code Health（透明版）と smell 内訳を表示                    ※Phase 5
+  check       品質ゲート（閾値違反で非ゼロ終了）+ SARIF                   ✅実装済
+  diff <base> 触れた場所のリスク + 複雑度の前後差分（実測）                ✅実装済
   serve       解析 → ローカルサーバ起動 → ブラウザで可視化                ※バックログ
-  diff        2リビジョン間の変化（health 低下・新規 hotspot）を表示       ※CI向け・後期
 ```
 
 ## `dowse why` — 結合のドリルダウン
@@ -58,9 +58,11 @@ $ dowse why @acme/admin-web @acme/customer-web
 --complexity <type>   loc|cyclomatic|cognitive（既定: loc）
 --json                JSON を stdout に出力
 --out <path>          dowse.json の出力先（既定: .dowse/dowse.json）
---config <path>       設定ファイル
+--config <path>       設定ファイル（省略時は dowse.config.ts などを探す）
 --no-color            色を無効化
 --top <n>             ランキングの表示件数
+--refresh             キャッシュを無視して測り直す
+--no-cache            キャッシュを使わない
 ```
 
 ## 体験フロー（想定）
@@ -91,46 +93,68 @@ dowse v0.1.0 — behavioral code analysis for TS monorepos
 
 ## 設定ファイル（`dowse.config.ts`）
 
+**CLI フラグ > 設定ファイル > 既定値**の順で効く。明示指定が常に勝つので、
+設定ファイルがあることで CLI の意味が変わらない。
+
+エージェントが叩く前提だと、この優先順位より**ファイルに固定できること自体**が重要になる。
+毎回フラグで閾値を渡す運用は必ずブレて、渡し忘れた閾値は黙って既定値に戻り、
+「先週と違う答え」が理由なく出てくる。
+
 ```ts
 import { defineConfig } from "dowse";
 
 export default defineConfig({
   since: "12 months ago",
-  exclude: ["**/*.generated.ts", "**/dist/**"],
-  ignoreCommits: { authors: [/\[bot\]$/], messages: [/^chore: format/] },
   complexity: "cognitive",
-  thresholds: {
+  coupling: {
     // すべて公開・上書き可（docs/04-metrics.md）
-    cyclomaticWarning: 10,
-    cognitiveWarning: 15,
-    couplingMinShared: 5,
-    couplingMinDegree: 0.3,
-    maxChangesetSize: 50,
+    minDegree: 0.3,
+    minShared: 5,
   },
+  verifyChurn: 20,
   health: {
-    // Code Health の重み（透明版）
-    weights: { complexMethod: 1.0, deepNesting: 0.8, largeFile: 0.5 },
+    thresholds: { cyclomatic: 10, cognitive: 15, fileLoc: 400, arguments: 4 },
+    weights: { "high-cognitive-complexity": 3.0, "complex-method": 2.5 },
+  },
+  check: {
+    // dowse check の品質ゲート。指定したものだけが検査される
+    minFileHealth: 4,
+    minPackageHealth: 8.5,
+    maxHiddenCoupling: 0,
   },
 });
 ```
 
+- 探索順は `dowse.config.ts` → `.mts` → `.mjs` → `.js`。`--config <path>` で明示もできる。
+- **TS はそのまま読める**（Node 22.18+ / 24+ の型ストリップ）。トランスパイル手順は要らない。
+- **知らないキーは弾く**。打ち間違えた閾値が黙って無視され、設定したつもりで効いていない
+  状態が一番危ないため、読めない・形が違う設定は既定値に落とさずエラーにする。
+
+## キャッシュ
+
+解析結果は `.dowse/cache` に残す。キーは **HEAD + 作業ツリーの状態 + 解析オプション**で、
+同じキーなら再解析しない（`buildReport` は決定的なので結果は必ず一致する）。
+
+- エージェントは 1 セッションで `hotspots` → `coupling` → `why` と続けて叩く。
+  2 回目以降が即答になるかどうかが体験を決める。
+- **キャッシュを使ったことは stderr に必ず表示する**。黙って古い数字を出さない（正直さの原則）。
+- `--refresh` で測り直し、`--no-cache` で完全に無効化。
+- git が使えない場所ではキャッシュしない（キーを作れないため）。
+
 ## 終了コードと CI 連携
 
-- `dowse analyze --check` で閾値違反時に非ゼロ終了（quality gate）。
-- `--format sarif` で GitHub Code Scanning へ（後期）。
-- `dowse diff <base>..<head> --check` で「新規 hotspot / health 低下」を PR でブロック（後期）。
+- `dowse check` は指定した閾値に違反があれば非ゼロ終了（quality gate）。既定では何も検査しない。
+- `--sarif <path>` で GitHub Code Scanning へ。
+- `dowse diff <base>` で PR が触れた場所のリスクと、**複雑度の前後差分**を出す。
+  変更の可否は判定しない。
 
-## MCP（`dowse mcp`）
+## エージェント連携（`--help`）
 
-- stdio で MCP サーバ起動。公開する tool:
-  - `dowse_findings(top?)` — 合成インサイト（エージェントの起点）✅
-  - `dowse_hotspots(top?, package?)` — hotspot 上位 ✅
-  - `dowse_hidden_coupling(top?, includeObvious?)` — 依存グラフにない共変更 ✅
-  - `dowse_explain_coupling(a, b, ...)` — なぜ結合しているかのドリルダウン ✅
-  - `dowse_file_metrics(file)` — メトリクス内訳 ✅
-  - `dowse_refresh()` — 再解析 ✅
-  - `dowse_package_risk(package)` — health/bus factor（Phase 5）
-- Claude Code / Codex 等がコードベースのリスクを対話的にクエリできる。**competitive parity（fallow/repowise が保有）**。
+- `dowse --help` がインターフェースの正本。commander が出すコマンド・オプションの後段に、
+  前提（git 履歴・shallow）・出力形式・終了コード・キャッシュ・数値の読み方を足している。
+  `--agent-help` のような専用フラグは作らない（慣習ではなく、エージェントの反射は `--help`）。
+- 数値の解釈は [Agent Skill](../skills/dowse/SKILL.md) 側に置く。
+- **MCP サーバは持たない**（2026-07-31 に削除。理由は [06-stack.md](./06-stack.md#エージェント統合--cli--agent-skillmcp-は不採用2026-07-31-決定)）。
 
 ## ヘルプ・発見性
 

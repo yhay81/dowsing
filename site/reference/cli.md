@@ -12,12 +12,19 @@ npx dowse <command> [options]
 
 Available on most commands.
 
-| Option                | Default         | Description                                            |
-| --------------------- | --------------- | ------------------------------------------------------ |
-| `--since <date>`      | `12 months ago` | Start of the git window. Anything git can parse.       |
-| `--until <date>`      | —               | End of the git window                                  |
-| `--complexity <type>` | `loc`           | Complexity proxy: `loc` \| `cyclomatic` \| `cognitive` |
-| `--json`              | false           | Write JSON to stdout                                   |
+| Option                | Default         | Description                                               |
+| --------------------- | --------------- | --------------------------------------------------------- |
+| `--since <date>`      | `12 months ago` | Start of the git window. Anything git can parse.          |
+| `--until <date>`      | —               | End of the git window                                     |
+| `--complexity <type>` | `loc`           | Complexity proxy: `loc` \| `cyclomatic` \| `cognitive`    |
+| `--json`              | false           | Write JSON to stdout                                      |
+| `--config <path>`     | auto-detected   | Config file (`dowse.config.ts` / `.mts` / `.mjs` / `.js`) |
+| `--refresh`           | false           | Ignore the cache and re-analyse                           |
+| `--no-cache`          | —               | Neither read nor write the cache                          |
+
+Analysis results are cached in `.dowse/cache`, keyed by HEAD, working-tree state, and the options above. A cache hit is announced on stderr.
+
+For a summary of this whole page — plus requirements, output shapes, exit codes, and caching — run `dowse --help`.
 
 ---
 
@@ -134,46 +141,22 @@ dowse report [dir] --out report.html
 
 ---
 
-## diagnose
+## init
 
-Diagnoses top hotspots with an LLM (**requires Claude Code**).
-
-```bash
-dowse diagnose [dir] --top 3
-```
-
-| Option            | Default | Description                                      |
-| ----------------- | ------- | ------------------------------------------------ |
-| `--top <n>`       | 3       | How many to diagnose (**cost scales with this**) |
-| `--model <model>` | —       | Model to use                                     |
-
-::: warning An opinion, not a measurement
-Keep it separate from the deterministic metrics.
-:::
-
----
-
-## fix
-
-Has an agent fix a hotspot, verifies the result, and measures the complexity delta (**requires Claude Code**).
+Appends a dowse section to `AGENTS.md`, so that every agent working in this repository knows the tool exists — whatever host it runs on.
 
 ```bash
-dowse fix [target]
-dowse fix src/foo.ts --apply
+dowse init
+dowse init --dry-run
 ```
 
-| Option                         | Default  | Description                                     |
-| ------------------------------ | -------- | ----------------------------------------------- |
-| `--apply`                      | false    | Keep verified changes on a working branch       |
-| `--cwd <path>`                 | `.`      | Directory to analyse                            |
-| `--top <n>`                    | 1        | How many targets when none is named             |
-| `--max-diff-lines <n>`         | 400      | Maximum accepted diff size                      |
-| `--skip-diagnosis`             | false    | Skip diagnosis and go straight to fixing        |
-| `--skip-verification`          | false    | Skip type check and tests (**not recommended**) |
-| `--typecheck-command <script>` | inferred | package.json script name for the type check     |
-| `--test-command <script>`      | inferred | package.json script name for tests              |
+| Option          | Default     | Description                             |
+| --------------- | ----------- | --------------------------------------- |
+| `--cwd <path>`  | `.`         | Target directory                        |
+| `--file <path>` | `AGENTS.md` | File to append to                       |
+| `--dry-run`     | false       | Print the section instead of writing it |
 
-**It is a dry run by default.** See [Closing the loop](../guide/closing-the-loop) for the safety valves.
+Running it again updates that section rather than adding a second one.
 
 ---
 
@@ -202,7 +185,7 @@ Only thresholds you name explicitly are enforced. Measure where you are first, t
 
 ## diff
 
-Assesses whether changes since a base touched risky ground.
+Assesses whether changes since a base touched risky ground, and measures how complexity actually moved between the two revisions.
 
 ```bash
 dowse diff <base>
@@ -216,14 +199,26 @@ dowse diff origin/main --markdown
 | `--markdown`   | false   | Write PR-comment Markdown to stdout |
 | `--out <path>` | —       | Write the Markdown to a file        |
 
+Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the delta is independent of who made the change. See [Measuring the effect](../guide/closing-the-loop).
+
 ---
 
-## mcp
+## Configuration file
 
-Starts the MCP server over stdio.
+Everything above can be fixed in `dowse.config.ts` so that it does not have to be passed each time. **CLI flags win over the file**, which wins over the defaults.
 
-```bash
-dowse mcp [dir] --since "6 months ago"
+```ts
+import { defineConfig } from "dowse";
+
+export default defineConfig({
+  since: "12 months ago",
+  complexity: "cognitive",
+  coupling: { minDegree: 0.3, minShared: 5 },
+  health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },
+  check: { minFileHealth: 4, maxHiddenCoupling: 0 },
+});
 ```
 
-See [Coding agents](../guide/agents) and the [MCP reference](./mcp).
+Lookup order is `dowse.config.ts` → `.mts` → `.mjs` → `.js`; `--config <path>` names one explicitly. TypeScript is read as-is (Node 22.18+ strips the types), so there is no build step.
+
+An unknown key is an error, not a silently ignored line — a threshold you believe you set but which never took effect is worse than a startup failure.

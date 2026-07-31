@@ -114,29 +114,34 @@ npx dowse knowledge
 
 ## 从代理中使用
 
-如果你用 Claude Code，把它接成 MCP 服务器是最实用的方式。
+没有需要注册的东西。代理本来就能执行 CLI，而接口只有一条命令。
 
 ```bash
-claude mcp add dowse -- npx -y dowse mcp
+npx dowse --help
+```
+
+再装上可选的 Agent Skill，代理就知道什么时候该用它，以及怎么读这些数字：
+
+```bash
+gh skill install yhay81/dowse dowse --agent claude-code --scope user
 ```
 
 之后就可以在会话中直接问「这个仓库接下来该重构哪里？」，得到基于分析结果的回答。参见[编码代理集成](./agents)。
 
-## 让它动手修
+## 确认重构是否奏效
 
 ```bash
-npx dowse fix
+npx dowse diff origin/main
 ```
 
-它把排名第一的 hotspot 交给代理，用你的类型检查与测试验证结果，并报告复杂度移动了多少。**默认是空跑**——修改一定会被丢弃。
+它会在两个版本上重新测量每个变更文件，报告复杂度实际的变化。
 
 ```
-packages/cli/src/analyze.ts
+📉 复杂度实测（base → head）:
   cognitive -41 / cyclomatic -22 / LoC -111
-  已验证: typecheck ✓ / tests ✓
 ```
 
-加上 `--apply` 才会保留。参见[闭环修复](./closing-the-loop)。
+谁改的都无所谓——你自己、代理，或者 CI 里的 PR。参见[实测改善效果](./closing-the-loop)。
 
 ## 接下来
 

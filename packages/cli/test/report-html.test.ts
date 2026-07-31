@@ -158,11 +158,21 @@ const baseReport: DowseReport = {
 describe("renderHtmlReport", () => {
   const html = renderHtmlReport(baseReport);
 
-  it("外部リソースを参照しない自己完結 HTML を生成する", () => {
+  it("外部から何も読み込まない自己完結 HTML を生成する", () => {
     expect(html.startsWith("<!doctype html>")).toBe(true);
-    expect(html).not.toMatch(/https?:\/\//);
+    // 読み込み（src / stylesheet / @import / 画像）に外部 URL が現れないこと。
+    // ネットワークが無くても、10 年後でも同じものが表示できる必要がある
+    expect(html).not.toMatch(/(?:src|@import)\s*=?\s*["'(]?https?:\/\//);
+    expect(html).not.toMatch(/<link[^>]+href="https?:\/\//);
     // データ埋め込み用の script が 1 つだけ
     expect(html.match(/<script/g)).toHaveLength(1);
+  });
+
+  it("dowse への導線を持つ（このレポートを見た人が辿れる）", () => {
+    // 表示に外部リソースは要らないが、リンクは張る。レポートは共有されて
+    // dowse を知らない人の目に触れる場所なので、そこが入口になる
+    expect(html).toContain('<a href="https://dowse.yhay81.com"');
+    expect(html).toContain("dowse.yhay81.com/metrics/");
   });
 
   it("埋め込みデータがそのままパースできる（</script> を壊さない）", () => {

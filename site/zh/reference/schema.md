@@ -4,7 +4,7 @@ description: "分析结果的结构"
 
 # dowse.json 结构
 
-`dowse analyze` 把结果写入 `.dowse/dowse.json`。CLI 显示、HTML 报告、MCP 与 CI 集成**全都消费这一个文件**——因此无需重新分析就能得到多种输出。
+`dowse analyze` 把结果写入 `.dowse/dowse.json`。CLI 显示、HTML 报告与 CI 集成**全都消费这一个文件**——因此无需重新分析就能得到多种输出。
 
 结构用 [zod](https://zod.dev/) 定义，并在**每次写出时自我校验**：输出即结构。
 

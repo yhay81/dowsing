@@ -1,14 +1,15 @@
 # 10. ロードマップ
 
 > 「動くものを早く、差別化は段階的に」。各フェーズは**単体で価値が出る**ことを条件にする。
-> 2026-07 改訂: エージェントファースト（MCP/skill を Phase 1 に前倒し）と閉ループ（旧非目標の昇格、Phase 4）を反映。[00-vision.md](./00-vision.md) の「2026年の前提」参照。
+> 2026-07 改訂: エージェントファースト（skill を Phase 1 に前倒し）と効果の実測を反映。[00-vision.md](./00-vision.md) の「2026年の前提」参照。
+> 2026-07-31 改訂: MCP サーバと `dowse fix` を削除し、エージェント連携を CLI + skill に一本化した（後述「方針転換」）。
 
 ## 戦略の要約
 
 1. **再現容易な土台（hotspot 等）を最速で出す**が、それは差別化でないと自覚する。
-2. **MCP / Claude Code プラグインを Phase 1 から出す** — 第一の消費者はエージェント。可視化 SPA は後回し。
+2. **エージェント連携を Phase 1 から出す** — 第一の消費者はエージェント。可視化 SPA は後回し。
 3. 早期に**パッケージグラフ**と**型情報**という差別化軸を1つずつ載せる。
-4. 土台が固まったら**閉ループ（`dowse fix`）**で「効いたことの実測」へ — 誰もやっていない領域。
+4. 土台が固まったら**効果の実測**（`dowse diff` の複雑度差分）へ — 予測で終わらせない。
 5. 各フェーズの最後に「CodeScene/repowise/fallow との差」を検証する。
 
 ## Phase 0: 足場（基盤整備）
@@ -17,7 +18,7 @@
 
 - pnpm workspace + Turborepo + tsdown + Vitest + changesets の構成（[06-stack.md](./06-stack.md)）。
   ※ この構成は Phase 6 で **Vite+** に統合した（後述「ツールチェーン統合」）。
-- `packages/core` / `cli` / `mcp` / `agent` のスケルトン（`web` は後送り、[05-architecture.md](./05-architecture.md)）。
+- `packages/core` / `cli` のスケルトン（`mcp` / `agent` は作ったのち 2026-07-31 に削除、`web` は後送り。[05-architecture.md](./05-architecture.md)）。
 - `dowse.json` の zod スキーマ。
 - `examples/` にテスト用サンプルモノレポ。
 - **競合 PoC**: repowise / fallow / @softarc/detective / code-complexity を実際の TS モノレポで動かし、出力・型情報の扱い・モノレポ精度を記録（[03-landscape.md](./03-landscape.md) の宿題）。
@@ -28,13 +29,13 @@
 
 ## Phase 1: MVP — Hotspot + エージェント統合（土台 × 第一の出力面）
 
-**ゴール**: `npx dowse` で hotspot ランキングが出て、**Claude Code から MCP 経由で聞ける**。
+**ゴール**: `npx dowse` で hotspot ランキングが出て、**Claude Code から聞ける**。
 
 - **git collector**: `git log --numstat -z` streaming パース。[09-pitfalls.md](./09-pitfalls.md) のチェックリスト（mailmap, bot除外, merge除外, リネーム検出, format除外, shallow警告）を**最初から**実装。
 - **AST collector（高速パス）**: oxc で LoC/cyclomatic/cognitive/関数境界。
 - **hotspot メトリクス**: churn × complexity、file→package 集約。
 - **CLI**: `analyze` / `hotspots`、テーブル出力、`--json`。
-- **MCP サーバ（`dowse mcp`）**: 「hotspot 上位を返す」「このファイルのメトリクス内訳」を tool 化。旧 Phase 6 から前倒し。
+- **MCP サーバ（`dowse mcp`）**: 「hotspot 上位を返す」「このファイルのメトリクス内訳」を tool 化。旧 Phase 6 から前倒し。※ 2026-07-31 に削除（後述「方針転換」）。
 - **Claude Code プラグイン / skill**: `/dowse` で「次に直すべき場所」を聞けるようにする。
 - **ゴールデンテスト**: 固定 git ログ＋固定 AST → 既知の hotspot 出力（[02-foundations.md](./02-foundations.md) の式に対する検証）。
 
@@ -89,7 +90,12 @@
 `@typescript/api` の公開、または**ファイル粒度**の隠れた結合が必要になった時点で再検討する。
 なお oxc は `isType` フラグを返すため、**型のみの依存と値の依存の区別はすでにできている**。
 
-## Phase 4: 閉ループ — 診断と修正の実行（`dowse fix`）✅ 完了（2026-07-31）
+## Phase 4: 閉ループ — 診断と修正の実行（`dowse fix`）✅ 完了 → ❌ 撤回（2026-07-31）
+
+> **この機能は同日中に削除した。** 実装は完走し、下記のとおり効果も実測できたが、
+> 「dowse を呼ぶのがエージェント」である以上、その内側で dowse がさらに別のエージェントを
+> 起動する構図が逆立ちしている。得られた価値のうち残す価値があったのは**効果の実測**だけで、
+> それは `dowse diff` に移した（後述「方針転換」）。以下は記録として残す。
 
 **ゴール**: 計測 → LLM 診断 → エージェント修正 → 検証 → 改善幅の実測（[00-vision.md](./00-vision.md) 賭け 6）。
 
@@ -113,6 +119,10 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 
 **「効いた」を予測ではなく実測で示せた**。別のファイル（既に単純な `churn.ts`）では
 エージェントが「改善の余地なし」と判断して変更しなかった（$0.56）— 無理に変更しないのも正しい挙動。
+
+**この実験から残したもの**: 前後の複雑度を測って差分で示す部分。`dowse diff <base>` として
+再実装し、base と head の両方を git から読み直して測る形にした。dowse が起こした変更でなくても
+測れるようになったため、CI で毎 PR 実行できる（実測の回数はむしろ増えた）。
 
 ## Phase 5: 社会的分析と透明な Code Health ✅ 完了（2026-07-31）
 
@@ -188,12 +198,25 @@ Turborepo + tsdown + Vitest + oxlint の個別構成を **Vite+（`vp`）** に�
 
 ### 残作業
 
-- npm 公開。パッケージ側の準備は完了（publint 4 パッケージとも指摘なし、
+- npm 公開。パッケージ側の準備は完了（publint は 2 パッケージとも指摘なし、
   attw は ESM-only プロファイルで green。node10 と CJS require の失敗は
   ESM-only の意図した帰結）。リリース基盤（changesets の fixed 運用 +
   Trusted Publishing）も整備済みで、あとは npmjs.com 側で
   trusted publisher を設定するだけ。
 - **可視化 SPA（needs 実証時のみ）**: バックログから昇格判断。
+
+### 設定ファイル ✅ 完了（2026-08-01）
+
+`dowse.config.ts`（`.mts` / `.mjs` / `.js`）を実装した。docs に書いてあるのに未実装という
+状態が Phase 6 まで残っていたもの。TS は Node の型ストリップでそのまま読むので、
+トランスパイル手順は要らない（engines の下限を 22.18 にしてある理由の 1 つ）。
+
+**知らないキーはエラーにする**。打ち間違えた閾値が黙って無視され「設定したつもりで
+効いていない」状態になるほうが、起動時に落ちるより有害だと判断した。
+
+なお `exclude` / `ignoreCommits`（除外パターンの上書き）は**入れていない**。
+除外は現状ハードコードで（[09-pitfalls.md](./09-pitfalls.md) #2）、設定可能にするなら
+`buildReport` 側の変更が要る。needs が出るまで持たない。
 
 ## 1.0 の条件 — `schemaVersion` を 1 に固定できること
 
@@ -242,7 +265,7 @@ hotspot がそれを変更頻度で外すため。**評価は AUC ではなく p
 - Phase 1 で「エージェントから聞ける hotspot ツール」、Phase 2 で「**モノレポ native のリスク可視化**」。ここまでで既存 OSS を一歩抜く。
 - Phase 3 で**入力データの質**を検証可能にした（偽 churn の除外）。当初は型情報を主軸に据えていたが、
   PoC の結果、より安く同じ目的（CodeScene の弱点を埋める）を達成できることが分かった。
-- Phase 4（閉ループ）が**価値面の最大差別化**。Phase 1–3 の計測資産があって初めて「効果実測」が意味を持つため、この位置。
+- Phase 4（効果の実測）が**価値面の最大差別化**。Phase 1–3 の計測資産があって初めて「効果実測」が意味を持つため、この位置。
 - Phase 5 は CodeScene の主要機能の透明版。parity を取りに行く。
 
 ## 実装から得た教訓（各フェーズのドッグフーディングより）
@@ -258,7 +281,7 @@ hotspot がそれを変更頻度で外すため。**評価は AUC ではなく p
 
 - [ ] 実在の TS モノレポ（中規模）で破綻なく完走するか
 - [ ] 出力が直感に合うか（既知の「やばいファイル」が上位に来るか）
-- [ ] エージェント（Claude Code）から実用的に使えるか（レスポンス速度・tool の粒度）
+- [ ] エージェント（Claude Code）から実用的に使えるか（レスポンス速度・出力の粒度）
 - [ ] CodeScene / repowise / fallow と比べて何が優れ、何が劣るか
 - [ ] 計算式が docs で完全に追えるか（透明性原則）
 
@@ -269,7 +292,26 @@ hotspot がそれを変更頻度で外すため。**評価は AUC ではなく p
   「表に見えないものを探り当てる」という、隠れた結合・偽 churn・知識の偏りを含む
   ツール全体の性格を表す。
 - **ライセンス: MIT**。採用障壁を最小にする。競合 repowise の AGPL に対する差別化でもある。
-- **診断レイヤのコスト設計**: BYOK ではなく **Claude Code CLI 委任**（ユーザーの既存認証を使う）。
-  `--top N` で件数を制御し、実行ごとのコストを出力に表示する（Phase 4 で確定・実装済み）。
-- **`dowse fix` の実行基盤**: Claude Code CLI へのサブプロセス委任（Phase 4 で PoC の上確定）。
 - **ドッグフーディング先**: 3.9k コミット / 40 パッケージの実モノレポ。Phase 1 以降すべてのフェーズで使用。
+
+## 方針転換: エージェント連携を CLI + skill に一本化（2026-07-31）
+
+Phase 1 の MCP サーバと Phase 4 の `dowse fix` / `dowse diagnose` を削除した。
+どちらも完走していたが、**dowse の役割は「決定的な計測」だけであるべき**という結論に至った。
+
+- **`dowse fix` を削除**: 通常の利用線は「Claude Code → dowse」であり、その内側で dowse が
+  サブプロセスとして別のエージェントを起動するのは呼び出し関係の逆立ち。外側のエージェントは
+  会話の文脈もレビューのループも持っている。加えて `claude --output-format stream-json` の
+  出力形状への依存は、差別化ゼロで保守コストだけが高い部分だった。
+  残す価値があったのは**前後の複雑度の実測**だけで、これは `dowse diff` に移した。
+  移したことで「dowse が起こした変更」に限らず測れるようになった。
+- **`dowse diagnose` を削除**: 「なぜ危険か」はエージェント自身がファイルを読めば分かる。
+  所見と計測値を混ぜないための但し書きを毎回付けて回るコストのほうが高かった。
+- **MCP サーバを削除**: tool が CLI サブコマンドと 1:1 だった。詳細は
+  [06-stack.md](./06-stack.md#エージェント統合--cli--agent-skillmcp-は不採用2026-07-31-決定)。
+- **代わりに入れたもの**: `dowse --help` へのエージェント向け補足（前提・出力形式・
+  終了コード・キャッシュ・数値の読み方）と、
+  `.dowse/cache` による解析結果のキャッシュ（MCP の in-process キャッシュに相当する利点を
+  CLI に取り込む）。skill は数値の解釈に特化させた。
+- **結果**: パッケージが 4 → 2、CLI から LLM 依存が消え、`ANTHROPIC_API_KEY` も
+  Claude Code の存在も要らなくなった。dowse は git 履歴と TS ソースだけを読む決定的なツールになった。

@@ -39,8 +39,8 @@ and hidden coupling. There is nothing to configure.
 - **Verifies that change frequency is real.** A git line diff cannot tell whether meaning
   changed; dowse compares the AST of each revision to separate real edits from renames,
   reformatting, and comment-only churn.
-- **Measures whether a fix actually helped** — applies it, verifies with your type checker and
-  tests, and reports how much complexity went down.
+- **Measures whether a fix actually helped.** `dowse diff` re-measures both revisions and
+  reports how complexity actually moved — no matter who made the change.
 
 ## Commands
 
@@ -53,28 +53,36 @@ and hidden coupling. There is nothing to configure.
 | `dowse health`      | Code Health, with the deductions that produced it                 |
 | `dowse knowledge`   | Ownership and bus factor, per package                             |
 | `dowse report`      | A single self-contained HTML report                               |
-| `dowse diagnose`    | LLM diagnosis of the top hotspots                                 |
-| `dowse fix`         | Fix, verify, and measure the delta                                |
 | `dowse check`       | CI quality gate — non-zero exit on threshold violations           |
-| `dowse diff <base>` | Risk of what a PR touches (`--markdown` for PR comments)          |
-| `dowse mcp`         | Run the MCP server over stdio                                     |
+| `dowse diff <base>` | Risk of what a PR touches, plus the complexity delta it caused    |
 
 Every option is listed in the [CLI reference](https://dowse.yhay81.com/reference/cli).
 
 ## For coding agents
 
+dowse does not edit your code. It tells an agent where to look, and measures whether the
+change helped. There is no MCP server: an agent can already run a CLI, and the interface is
+one command away.
+
 ```bash
-claude mcp add dowse -- npx -y dowse mcp
+dowse --help
 ```
 
-That is the whole setup. From then on you can ask, inside a session: _"Where should I refactor
-next?"_ or _"I'm about to change `packages/ui` — what does that touch?"_ See
-[Coding agents](https://dowse.yhay81.com/guide/agents).
+That output is the source of truth for commands, options, output shapes, and exit codes. The
+optional [Agent Skill](https://github.com/yhay81/dowse/tree/main/skills/dowse)
+adds what `--help` cannot: how to read the numbers, and what not to claim from them.
+
+```bash
+gh skill install yhay81/dowse dowse --agent claude-code --scope user
+```
+
+See [Coding agents](https://dowse.yhay81.com/guide/agents).
 
 ## Requirements
 
 Node.js `^22.18.0 || >=24.11.0`, a git repository with real history (`fetch-depth: 0` in CI),
-and TypeScript / TSX sources.
+and TypeScript / TSX sources. Results are cached in `.dowse/cache`, keyed by HEAD, working-tree
+state, and options.
 
 ## License
 

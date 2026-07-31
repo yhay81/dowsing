@@ -3,9 +3,9 @@ import { packageTasks } from "../../tooling/vite-tasks.js";
 
 export default defineConfig({
   pack: {
-    // 実行ファイルのみ。ライブラリとしては公開しないので dts は不要
-    entry: ["src/bin.ts"],
-    dts: false,
+    // 実行ファイルと、設定ファイル用の defineConfig だけ
+    entry: ["src/bin.ts", "src/index.ts"],
+    dts: true,
     format: ["esm"],
   },
   run: { tasks: packageTasks },

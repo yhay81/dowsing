@@ -72,9 +72,9 @@ Reports, in Markdown, **what kind of risky ground this PR touched**.
 
 > **It touches 7 hotspots.** These change often and are complex — review them closely.
 
-| file                           | hotspot | health | commits | lines |
-| ------------------------------ | ------: | -----: | ------: | ----: |
-| `packages/mcp/src/index.ts` 🔥 |    0.96 |   10.0 |       6 |    76 |
+| file                             | hotspot | health | commits | lines |
+| -------------------------------- | ------: | -----: | ------: | ----: |
+| `packages/core/src/report.ts` 🔥 |    0.96 |   10.0 |       6 |    76 |
 
 ### 🔗 Packages that usually change alongside these, but were not touched
 

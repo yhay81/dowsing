@@ -1,6 +1,0 @@
-{
-  "name": "dowse",
-  "description": "Behavioral code analysis for TypeScript monorepos — ask where to refactor first (hotspot / churn × complexity)",
-  "version": "0.0.0",
-  "author": { "name": "dowse" }
-}

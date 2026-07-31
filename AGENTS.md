@@ -27,7 +27,7 @@ pnpm run docs     # ドキュメントサイトをローカルで見る
 - **型チェックは tsgolint**（`vp check`）。各パッケージに `tsc` を叩く script はありません。
 - **整形は oxfmt、`printWidth: 80`**。既存コードに合わせています。
 - 挙動を変える変更には **changeset** を添えてください（`pnpm run changeset`）。
-  4 パッケージは fixed（連動）採番です。
+  2 パッケージ（`dowse` / `@dowse/core`）は fixed（連動）採番です。
 
 ## このプロジェクト特有の落とし穴
 
@@ -51,3 +51,24 @@ pnpm run docs     # ドキュメントサイトをローカルで見る
 ```bash
 node packages/cli/dist/bin.mjs analyze --verify-churn
 ```
+
+<!-- dowse -->
+
+## リファクタの優先順位
+
+このリポジトリでは **dowse** で「どこから直すと効くか」を決めます。
+静的解析の警告を上から潰すのではなく、**頻繁に変更され、かつ複雑な**コードを優先します。
+
+```bash
+npx -y dowse hotspots --json     # 変更頻度 × 複雑度の上位
+npx -y dowse coupling --hidden   # 依存関係がないのに一緒に変わるパッケージ
+npx -y dowse why <a> <b>         # なぜ一緒に変わるのか（ファイル単位で）
+npx -y dowse diff origin/main    # 変更前後で複雑度が実際にどう動いたか
+```
+
+- コマンドとオプションの正本は `npx -y dowse --help`。記憶で書かずに読んでください。
+- **score 0 のファイルは提案しない**（誰も触っていないので直しても返りがない）。
+- dowse はコードを直しません。直すのはあなたで、直したあと `dowse diff` で効果を測ります。
+- 数値の読み方: https://dowse.yhay81.com/guide/reading-results
+
+<!-- dowse -->

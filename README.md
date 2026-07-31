@@ -13,13 +13,13 @@ git の変更履歴とコード構造を掛け合わせ、「**頻繁に触る �
 - 🧬 **TS の型システムを使う**唯一のツールを目指す（隠れた結合の検出、偽 churn の除外）
 - 📦 **モノレポ / パッケージグラフを第一級**に扱う（Nx/Turborepo の affected を「リスク版」に）
 - 🔍 **計算式を全公開**（CodeScene のブラックボックスに対する透明な Code Health）
-- 🤖 **エージェントが第一の消費者**（MCP サーバ・Claude Code プラグインを最初から同梱）
-- 🔁 **計測 → 診断 → 修正 → 効果実測の閉ループ**（`dowse fix` — 「効いた」を予測でなく実測で示す）
+- 🤖 **エージェントが第一の消費者**（CLI + Agent Skill。MCP サーバは持たない）
+- 📉 **効いたかどうかを実測する**（`dowse diff` — リファクタ前後の複雑度を測り直して差分で示す）
 - ⚡ **`npx` 一発・ゼロコンフィグ**で DX を最優先
 
 ## ステータス
 
-**Phase 0–4 実装済み**（3.9k コミット / 40 パッケージのモノレポでドッグフーディング済み）。
+**Phase 0–6 実装済み**（3.9k コミット / 40 パッケージのモノレポでドッグフーディング済み）。
 
 ```bash
 npx dowse analyze              # hotspot・パッケージリスク・隠れた結合
@@ -28,9 +28,11 @@ npx dowse why <a> <b>          # なぜ一緒に変わるのか（ファイル�
 npx dowse health               # Code Health と減点の完全な内訳
 npx dowse knowledge            # bus factor（パッケージ単位）と off-boarding 影響
 npx dowse analyze --verify-churn  # 変更頻度のうち何回が実質的な変更か
-npx dowse fix                  # 直させて検証し、改善幅を実測（既定 dry-run）
-npx dowse mcp                  # MCP サーバ（Claude Code から使う）
+npx dowse diff origin/main     # 触れた場所のリスク + 複雑度の前後差分（実測）
 ```
+
+解析結果は `.dowse/cache` に残り、HEAD・作業ツリー・オプションが同じなら
+2 回目以降は再解析しません（`--refresh` で強制的に測り直し）。
 
 📖 **[dowse.yhay81.com](https://dowse.yhay81.com/)** — 使い方・メトリクスの式・各数値の出典
 （[日本語](https://dowse.yhay81.com/ja/) / [简体中文](https://dowse.yhay81.com/zh/)）
@@ -48,11 +50,40 @@ TS/TSX のモノレポ（pnpm / bun / npm / yarn workspaces, Nx, Turborepo, Vite
 
 対象リポジトリの `node_modules` は要りません。git 履歴と TypeScript のソースだけを読みます。
 
+## エージェントから使う
+
+dowse はコードを直しません。**どこを直すべきかを示し、直した後に効いたかを測る**のが役割で、
+実際に直すのはエージェント側の仕事です。そのため MCP サーバは持たず、CLI と Agent Skill だけで
+連携します（エージェントはシェルを実行できるので、その上に別プロトコルを重ねる必要がない）。
+
+```bash
+dowse --help    # インターフェースの正本。コマンド・オプション・出力形式・終了コード・キャッシュ
+```
+
+[Agent Skill](./skills/dowse/SKILL.md) は数値の解釈（何を言ってよくて、何を言っては
+いけないか）を扱います。GitHub CLI 2.90 以降なら:
+
+```bash
+gh skill install yhay81/dowse dowse --agent claude-code --scope user
+```
+
+`claude-code` は `codex` / `cursor` / `github-copilot` / `opencode` などに置き換えられます。
+エージェント自身にインストールさせるなら
+[install-agent.md](https://dowse.yhay81.com/install-agent.md) を読ませてください。
+
+skill は入れた人のホストにしか届きません。**リポジトリ側**に置くなら:
+
+```bash
+npx dowse init          # AGENTS.md に dowse の使い方を追記する（--dry-run で下見）
+```
+
+これはリポジトリに乗って伝播するので、そこで作業する**あらゆるホストのエージェント**が読みます。
+
 ## CI 連携
 
 ```bash
 dowse check --min-file-health 3 --sarif dowse.sarif  # 品質ゲート + Code Scanning
-dowse diff origin/main --markdown                    # PR コメント用のリスク評価
+dowse diff origin/main --markdown                    # リスク評価 + 複雑度の前後差分
 ```
 
 GitHub Actions のテンプレートを [templates/github-actions/](./templates/github-actions/) に同梱しています。
@@ -75,8 +106,8 @@ pnpm run test
 pnpm run docs     # ドキュメントサイトをローカルで見る
 ```
 
-バージョンは changesets で管理しています。4 パッケージは fixed（連動）で、
-挙動を変える変更には `pnpm run changeset` で changeset を添えてください。
+バージョンは changesets で管理しています。2 パッケージ（`dowse` / `@dowse/core`）は
+fixed（連動）で、挙動を変える変更には `pnpm run changeset` で changeset を添えてください。
 方針の詳細は [docs/06-stack.md](./docs/06-stack.md#バージョニング方針) にあります。
 
 ## ライセンス

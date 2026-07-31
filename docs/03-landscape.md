@@ -88,7 +88,10 @@ Nx/Turborepo の affected は「ビルド対象」だけ。同じグラフに ch
 
 ### gap-4: DX・CI・エージェント統合のファーストクラス化
 
-`npx` 一発・ゼロコンフィグ・JSON 出力・GitHub Actions テンプレート・**MCP サーバ標準装備**。fallow/repowise は MCP を持つが TS native でない。
+`npx` 一発・ゼロコンフィグ・JSON 出力・GitHub Actions テンプレート・**Agent Skill 同梱**。
+fallow/repowise は MCP を持つが TS native でない。dowse は MCP を持たない —— tool が CLI と 1:1 になり、
+ホストごとの登録が要るのに対し、CLI + skill はシェルを持つあらゆるホストで動く
+（2026-07-31 決定、[06-stack.md](./06-stack.md#エージェント統合--cli--agent-skillmcp-は不採用2026-07-31-決定)）。
 
 ### gap-5: モノレポ/workspace を第一級市民に
 

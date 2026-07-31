@@ -70,9 +70,9 @@ dowse diff origin/main --markdown
 
 > **hotspot に 7 件触れています。** 変更頻度が高く複雑な箇所なので、レビューを厚めに。
 
-| file                           | hotspot | health | commits | 変更行 |
-| ------------------------------ | ------: | -----: | ------: | -----: |
-| `packages/mcp/src/index.ts` 🔥 |    0.96 |   10.0 |       6 |     76 |
+| file                             | hotspot | health | commits | 変更行 |
+| -------------------------------- | ------: | -----: | ------: | -----: |
+| `packages/core/src/report.ts` 🔥 |    0.96 |   10.0 |       6 |     76 |
 
 ### 🔗 一緒に変わることが多いのに、今回触れられていないパッケージ
 

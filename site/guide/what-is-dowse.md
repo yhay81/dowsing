@@ -68,17 +68,16 @@ And it shows **which smell cost how many points**, down to the function name and
 
 It also prints the score you would get **from lines of code alone**. If the two are close, that health score is just file length wearing a costume — and you should be able to see that for yourself.
 
-### 5. It fixes, then measures
+### 5. It measures whether the fix helped
 
-Advice alone never tells you whether it helped. dowse applies the change, verifies it with your type checker and tests, and reports **how much the complexity actually moved**.
+A ranking is a prediction. After the change lands, `dowse diff <base>` reads every changed file at **both** revisions and reports **how much the complexity actually moved**.
 
 ```
-packages/cli/src/analyze.ts
+📉 Measured complexity (base → head):
   cognitive -41 / cyclomatic -22 / LoC -111
-  typecheck ✓  tests ✓   $1.86
 ```
 
-The claim "this was the highest-ROI fix" is then a measurement, not a prediction.
+The claim "this was the highest-ROI fix" is then a measurement, not a prediction. dowse does not do the fixing — that is your agent's job, and the measurement works regardless of who made the change.
 
 ## What dowse is not for
 

@@ -12,12 +12,19 @@ npx dowse <command> [options]
 
 大多数命令都可用。
 
-| 选项                  | 默认值          | 说明                                             |
-| --------------------- | --------------- | ------------------------------------------------ |
-| `--since <date>`      | `12 months ago` | git 时间窗口的起点。任何 git 能解析的表达式。    |
-| `--until <date>`      | —               | git 时间窗口的终点                               |
-| `--complexity <type>` | `loc`           | 复杂度代理：`loc` \| `cyclomatic` \| `cognitive` |
-| `--json`              | false           | 将 JSON 写到标准输出                             |
+| 选项                  | 默认值          | 说明                                                    |
+| --------------------- | --------------- | ------------------------------------------------------- |
+| `--since <date>`      | `12 months ago` | git 时间窗口的起点。任何 git 能解析的表达式。           |
+| `--until <date>`      | —               | git 时间窗口的终点                                      |
+| `--complexity <type>` | `loc`           | 复杂度代理：`loc` \| `cyclomatic` \| `cognitive`        |
+| `--json`              | false           | 将 JSON 写到标准输出                                    |
+| `--config <path>`     | 自动探测        | 配置文件（`dowse.config.ts` / `.mts` / `.mjs` / `.js`） |
+| `--refresh`           | false           | 忽略缓存，重新分析                                      |
+| `--no-cache`          | —               | 既不读也不写缓存                                        |
+
+分析结果缓存在 `.dowse/cache`，以 HEAD、工作区状态和以上选项为键。命中缓存时会在 stderr 说明。
+
+这一页的摘要可以用 `dowse --help` 得到（也包含前提、输出格式、退出码与缓存）。
 
 ---
 
@@ -134,46 +141,22 @@ dowse report [dir] --out report.html
 
 ---
 
-## diagnose
+## init
 
-用 LLM 诊断排名靠前的 hotspot（**需要 Claude Code**）。
-
-```bash
-dowse diagnose [dir] --top 3
-```
-
-| 选项              | 默认值 | 说明                           |
-| ----------------- | ------ | ------------------------------ |
-| `--top <n>`       | 3      | 诊断数量（**成本与之成正比**） |
-| `--model <model>` | —      | 使用的模型                     |
-
-::: warning 这是判断，不是测量值
-请与确定性指标分开处理。
-:::
-
----
-
-## fix
-
-让代理实际修复 hotspot，验证结果，并实测复杂度差值（**需要 Claude Code**）。
+向 `AGENTS.md` 追加一节 dowse 说明，让在这个仓库里工作的代理——无论运行在哪个宿主上——都知道这个工具的存在。
 
 ```bash
-dowse fix [target]
-dowse fix src/foo.ts --apply
+dowse init
+dowse init --dry-run
 ```
 
-| 选项                           | 默认值   | 说明                               |
-| ------------------------------ | -------- | ---------------------------------- |
-| `--apply`                      | false    | 把通过验证的修改保留在工作分支上   |
-| `--cwd <path>`                 | `.`      | 要分析的目录                       |
-| `--top <n>`                    | 1        | 未指定目标时处理的数量             |
-| `--max-diff-lines <n>`         | 400      | 可接受的最大 diff 行数             |
-| `--skip-diagnosis`             | false    | 跳过诊断直接修复                   |
-| `--skip-verification`          | false    | 跳过类型检查与测试（**不推荐**）   |
-| `--typecheck-command <script>` | 自动推断 | 类型检查对应的 package.json 脚本名 |
-| `--test-command <script>`      | 自动推断 | 测试对应的 package.json 脚本名     |
+| 选项            | 默认值      | 说明                   |
+| --------------- | ----------- | ---------------------- |
+| `--cwd <path>`  | `.`         | 目标目录               |
+| `--file <path>` | `AGENTS.md` | 追加到哪个文件         |
+| `--dry-run`     | false       | 只打印内容，不写入文件 |
 
-**默认是空跑。** 安全阀详见[闭环修复](../guide/closing-the-loop)。
+重复执行只会更新那一节，不会重复添加。
 
 ---
 
@@ -202,7 +185,7 @@ dowse check [dir] --min-file-health 3
 
 ## diff
 
-评估自某个基线以来的改动是否踩到了高风险区域。
+评估自某个基线以来的改动是否踩到了高风险区域，并实测两个版本之间复杂度实际的变化。
 
 ```bash
 dowse diff <base>
@@ -216,14 +199,26 @@ dowse diff origin/main --markdown
 | `--markdown`   | false  | 把 PR 评论用的 Markdown 输出到标准输出 |
 | `--out <path>` | —      | 把 Markdown 写入文件                   |
 
+每个变更的 `.ts` / `.tsx` 都会在两个版本上分别读取并重新解析，因此这个差值与谁改的无关。参见[实测改善效果](../guide/closing-the-loop)。
+
 ---
 
-## mcp
+## 配置文件
 
-以 stdio 启动 MCP 服务器。
+以上这些都可以固定在 `dowse.config.ts` 里，不必每次传。优先级是 **CLI 参数 > 配置文件 > 默认值**。
 
-```bash
-dowse mcp [dir] --since "6 months ago"
+```ts
+import { defineConfig } from "dowse";
+
+export default defineConfig({
+  since: "12 months ago",
+  complexity: "cognitive",
+  coupling: { minDegree: 0.3, minShared: 5 },
+  health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },
+  check: { minFileHealth: 4, maxHiddenCoupling: 0 },
+});
 ```
 
-参见[编码代理集成](../guide/agents)与 [MCP 参考](./mcp)。
+查找顺序为 `dowse.config.ts` → `.mts` → `.mjs` → `.js`，也可以用 `--config <path>` 明确指定。TypeScript 可以直接读取（Node 22.18+ 会剥离类型），无需构建步骤。
+
+未知的键会直接报错，而不是被悄悄忽略——「以为设置了、其实没生效」的阈值比启动失败更有害。

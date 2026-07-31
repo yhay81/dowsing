@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { Command } from "commander";
+import pc from "picocolors";
 import { runAnalyze, runCoupling, runHotspots, runReport } from "./analyze.js";
 import { TOOL_VERSION } from "./version.js";
 import { runWhy } from "./why.js";
-import { runDiagnose, runFix } from "./loop.js";
 import { runHealth, runKnowledge } from "./knowledge.js";
 import { runCheck, runDiff } from "./ci.js";
+import { AGENT_NOTES } from "./agent-help.js";
+import { runInit } from "./init.js";
 
 const program = new Command();
 
@@ -14,7 +16,10 @@ program
   .description(
     "Behavioral code analysis for TypeScript monorepos — hotspot / coupling / risk",
   )
-  .version(TOOL_VERSION);
+  .version(TOOL_VERSION)
+  // エージェントの反射は `--help` なので、専用フラグを別に用意せず
+  // `--help` の時点で必要な情報が揃っているようにする（agent-help.ts）。
+  .addHelpText("after", AGENT_NOTES);
 
 const sinceOption = [
   "--since <date>",
@@ -41,6 +46,18 @@ const calibrateOption = [
   "--calibrate [percentile]",
   "health の閾値をこのリポジトリ自身の分布から決める（既定: 95）。絶対評価が相対評価に変わる点に注意",
 ] as const;
+const configOption = [
+  "--config <path>",
+  "設定ファイル（省略時は dowse.config.ts / .mts / .mjs / .js を探す）",
+] as const;
+const noCacheOption = [
+  "--no-cache",
+  "解析結果のキャッシュを使わない（.dowse/cache）",
+] as const;
+const refreshOption = [
+  "--refresh",
+  "キャッシュを無視して測り直し、結果で上書きする",
+] as const;
 
 program
   .command("analyze")
@@ -56,6 +73,9 @@ program
   .option("--top <n>", "表示する hotspot 件数", "10")
   .option("--out <path>", "dowse.json の出力先（既定: .dowse/dowse.json)")
   .option("--json", "dowse.json を標準出力へ（ファイルは書かない）", false)
+  .option(...configOption)
+  .option(...noCacheOption)
+  .option(...refreshOption)
   .action(runAnalyze);
 
 program
@@ -68,6 +88,9 @@ program
   .option(...verifyChurnOption)
   .option("--top <n>", "表示件数", "15")
   .option("--json", "JSON を標準出力へ", false)
+  .option(...configOption)
+  .option(...noCacheOption)
+  .option(...refreshOption)
   .action(runHotspots);
 
 program
@@ -85,6 +108,9 @@ program
   .option("--hidden", "隠れた結合のみ表示", false)
   .option("--files", "ファイル粒度の coupling も表示", false)
   .option("--json", "JSON を標準出力へ", false)
+  .option(...configOption)
+  .option(...noCacheOption)
+  .option(...refreshOption)
   .addHelpText(
     "after",
     `
@@ -104,6 +130,9 @@ program
   .option(...untilOption)
   .option("--top <n>", "表示件数", "15")
   .option("--json", "JSON を標準出力へ", false)
+  .option(...configOption)
+  .option(...noCacheOption)
+  .option(...refreshOption)
   .action(runKnowledge);
 
 program
@@ -117,6 +146,9 @@ program
   .option("--top <n>", "表示件数", "10")
   .option("--file <path>", "特定ファイルの内訳だけを表示")
   .option("--json", "JSON を標準出力へ", false)
+  .option(...configOption)
+  .option(...noCacheOption)
+  .option(...refreshOption)
   .addHelpText(
     "after",
     `
@@ -156,58 +188,33 @@ program
   .option(...untilOption)
   .option(...complexityOption)
   .option("--out <path>", "出力先（既定: .dowse/report.html）")
+  .option(...configOption)
+  .option(...noCacheOption)
+  .option(...refreshOption)
   .action(runReport);
 
 program
-  .command("diagnose")
+  .command("init")
   .description(
-    "hotspot 上位を LLM で診断する（なぜ危険か・どう直すか・見積もり）。所見であり計測値ではない",
+    "このリポジトリで作業するエージェント向けに AGENTS.md へ dowse の使い方を追記する",
   )
-  .argument("[dir]", "解析対象ディレクトリ", ".")
-  .option(...sinceOption)
-  .option(...complexityOption)
-  .option("--top <n>", "診断する件数（コストが比例）", "3")
-  .option("--model <model>", "使用するモデル")
-  .option("--json", "JSON を標準出力へ", false)
-  .action(runDiagnose);
-
-program
-  .command("fix")
-  .description(
-    "hotspot を実際に修正させ、検証し、複雑度の改善幅を実測する（既定は dry-run）",
-  )
-  .argument("[target]", "対象ファイル（省略時は hotspot 上位から選ぶ）")
-  .option("--cwd <path>", "解析対象ディレクトリ", ".")
-  .option(...sinceOption)
-  .option(...complexityOption)
-  .option("--top <n>", "target 省略時に対象とする件数", "1")
-  .option(
-    "--apply",
-    "検証を通過した変更を作業ブランチに残す（既定は破棄）",
-    false,
-  )
-  .option("--max-diff-lines <n>", "許容する変更行数の上限", "400")
-  .option("--model <model>", "使用するモデル")
-  .option("--skip-diagnosis", "診断を省略して直接修正させる", false)
-  .option("--skip-verification", "型チェック・テストを省略（非推奨）", false)
-  .option("--typecheck-command <script>", "型チェックの package.json script 名")
-  .option("--test-command <script>", "テストの package.json script 名")
-  .option("--json", "JSON を標準出力へ", false)
+  .option("--cwd <path>", "対象ディレクトリ", ".")
+  .option("--file <path>", "追記先（既定: AGENTS.md）")
+  .option("--dry-run", "書き込まずに内容を表示する", false)
   .addHelpText(
     "after",
     `
-安全弁:
-  - 未コミットの変更があると実行しません
-  - 作業は専用ブランチに隔離されます
-  - 型チェックとテストは dowse 側で実行して検証します（エージェントの自己申告に依存しません）
-  - 検証に失敗した変更、上限を超える変更は破棄されます
-  - 既定は dry-run です。適用するには --apply を付けてください
+skill は「dowse を知っている人」のホストにしか入りませんが、AGENTS.md は
+リポジトリに乗って伝播し、そこで動くあらゆるホストのエージェントが読みます。
+
+何度実行しても増えません（dowse のセクションだけを更新します）。
 
 例:
-  $ dowse fix                          # 最上位の hotspot を dry-run で試す
-  $ dowse fix src/foo.ts --apply       # 特定ファイルを直して残す`,
+  $ dowse init
+  $ dowse init --dry-run          # 何が書かれるか先に見る
+  $ dowse init --file CLAUDE.md`,
   )
-  .action(runFix);
+  .action(runInit);
 
 program
   .command("check")
@@ -224,6 +231,9 @@ program
   .option("--max-hidden-coupling <n>", "隠れた結合の件数上限")
   .option("--sarif <path>", "SARIF を出力（GitHub Code Scanning 用）")
   .option("--json", "JSON を標準出力へ", false)
+  .option(...configOption)
+  .option(...noCacheOption)
+  .option(...refreshOption)
   .addHelpText(
     "after",
     `
@@ -239,7 +249,7 @@ program
 program
   .command("diff")
   .description(
-    "base からの変更がリスクの高い場所に触れているかを評価する（PR 向け）",
+    "base からの変更を評価する（PR 向け）。触れた場所のリスクと、複雑度が実際にどう動いたかを実測する",
   )
   .argument("<base>", "比較元（ブランチ名 / コミット / origin/main など）")
   .option("--cwd <path>", "解析対象ディレクトリ", ".")
@@ -248,34 +258,27 @@ program
   .option("--markdown", "PR コメント用の Markdown を標準出力へ", false)
   .option("--out <path>", "Markdown をファイルへ出力")
   .option("--json", "JSON を標準出力へ", false)
+  .option(...configOption)
+  .option(...noCacheOption)
+  .option(...refreshOption)
   .addHelpText(
     "after",
     `
+複雑度は base と head の両方を測り直して比較します。誰が変更したかは問いません
+（リファクタが「効いた」かどうかを、予測ではなく実測で示すための数字です）。
+
 例:
   $ dowse diff origin/main
   $ dowse diff origin/main --markdown        # PR コメント用`,
   )
   .action(runDiff);
 
-program
-  .command("mcp")
-  .description(
-    "MCP サーバとして起動する（stdio）。コーディングエージェント向け",
-  )
-  .argument("[dir]", "解析対象ディレクトリ", ".")
-  .option(...sinceOption)
-  .option(...complexityOption)
-  .action(
-    async (dir: string, opts: { since?: string; complexity?: string }) => {
-      const { startDowseMcpStdio } = await import("@dowse/mcp");
-      await startDowseMcpStdio({
-        rootDir: dir,
-        ...(opts.since !== undefined ? { since: opts.since } : {}),
-        ...(opts.complexity === "cyclomatic" || opts.complexity === "cognitive"
-          ? { complexity: opts.complexity }
-          : {}),
-      });
-    },
-  );
-
-await program.parseAsync();
+// 設定ファイルの不備などは「何を直せばいいか」が message に入っている。
+// スタックトレースを浴びせても人もエージェントも読む場所が増えるだけなので、
+// 想定内の失敗は 1 行で出して終了コードで伝える。
+try {
+  await program.parseAsync();
+} catch (error) {
+  console.error(pc.red(error instanceof Error ? error.message : String(error)));
+  process.exitCode = 1;
+}

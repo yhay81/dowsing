@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import type { ComplexityProxy, DowseReport } from "@dowse/core";
-import { buildReport } from "@dowse/core";
+import type { ComplexityProxy, DowseConfig, DowseReport } from "@dowse/core";
+import { buildReportCached, loadConfig, METRICS_URL } from "@dowse/core";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
 import { TOOL_VERSION } from "./version.js";
@@ -18,6 +18,24 @@ export interface CommonOptions {
   verifyChurn?: string | boolean;
   /** health 閾値の校正に使う百分位（0-100）。値なし指定なら true（= 95） */
   calibrate?: string | boolean;
+  /** `--no-cache` 指定で false が入る（commander の慣習） */
+  cache?: boolean;
+  /** キャッシュを無視して測り直す */
+  refresh?: boolean;
+  /** 設定ファイルのパス（省略時は dowse.config.ts などを探す） */
+  config?: string;
+}
+
+/** キャッシュを使ったことは必ず言う（黙って古い数字を出さない） */
+function describeCacheAge(generatedAt: string): string {
+  const ms = Date.now() - new Date(generatedAt).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return generatedAt;
+  const min = Math.round(ms / 60_000);
+  if (min < 1) return "たった今";
+  if (min < 60) return `${String(min)} 分前`;
+  const hours = Math.round(min / 60);
+  if (hours < 24) return `${String(hours)} 時間前`;
+  return `${String(Math.round(hours / 24))} 日前`;
 }
 
 /**
@@ -37,11 +55,16 @@ function calibratePercentile(
   return n > 1 ? n / 100 : n;
 }
 
-function couplingFilters(opts: CommonOptions): {
+function couplingFilters(
+  opts: CommonOptions,
+  config: DowseConfig,
+): {
   minDegree?: number;
   minShared?: number;
 } {
-  const filters: { minDegree?: number; minShared?: number } = {};
+  const filters: { minDegree?: number; minShared?: number } = {
+    ...config.coupling,
+  };
   if (opts.minDegree !== undefined) {
     const value = Number(opts.minDegree);
     // 30 のような百分率表記も受け付ける
@@ -61,33 +84,91 @@ function asProxy(value: string | undefined): ComplexityProxy {
   return "loc";
 }
 
+/**
+ * 偽 churn 検証の対象件数を決める。
+ * CLI からは文字列か（値なし指定の）true、設定ファイルからは数値か真偽値で来る。
+ * 値なし指定の既定は上位 20 件（コストが件数に比例するので絞る）。
+ */
+function verifyChurnTop(
+  value: string | number | boolean | undefined,
+): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === "boolean") return value ? 20 : 0;
+  return Number(value);
+}
+
+/**
+ * 設定ファイルを読む。CLI から使うすべてのコマンドの入口で 1 回だけ呼ぶ。
+ * 壊れた設定は throw されるので、握りつぶさずそのまま落とす。
+ */
+export async function resolveConfig(
+  dir: string,
+  opts: CommonOptions,
+  quiet: boolean,
+): Promise<DowseConfig> {
+  const { config, path } = await loadConfig(
+    dir,
+    opts.config === undefined ? undefined : opts.config,
+  );
+  // 設定が効いていることは見えるようにする（効いていないほうが有害）
+  if (path !== null && !quiet) {
+    console.error(pc.dim(`  設定: ${path}`));
+  }
+  return config;
+}
+
+/**
+ * 解析オプションを組み立てる。優先順位は **CLI フラグ > 設定ファイル > 既定値**。
+ * 明示指定が常に勝つので、設定ファイルの有無で CLI の意味が変わらない。
+ */
 export async function analyzeToReport(
   dir: string,
   opts: CommonOptions,
   quiet: boolean,
+  config?: DowseConfig,
 ): Promise<DowseReport> {
-  return buildReport(dir, {
-    toolVersion: TOOL_VERSION,
-    ...(opts.since !== undefined ? { since: opts.since } : {}),
-    ...(opts.until !== undefined ? { until: opts.until } : {}),
-    complexity: asProxy(opts.complexity),
-    coupling: couplingFilters(opts),
-    ...(opts.verifyChurn !== undefined
-      ? {
-          // `--verify-churn` を値なしで指定すると true が入る（既定 20 件）
-          verifyChurnTop:
-            typeof opts.verifyChurn === "boolean"
-              ? 20
-              : Number(opts.verifyChurn),
-        }
+  const resolved = config ?? (await resolveConfig(dir, opts, quiet));
+  const cacheOptions = {
+    noCache: opts.cache === false,
+    refresh: opts.refresh === true,
+    onHit: ({ generatedAt }: { generatedAt: string }): void => {
+      console.error(
+        pc.dim(
+          `  キャッシュを使用（解析: ${describeCacheAge(generatedAt)}、同じ HEAD・同じ設定）。測り直すには --refresh`,
+        ),
+      );
+    },
+  };
+  const since = opts.since ?? resolved.since;
+  const until = opts.until ?? resolved.until;
+  const verify = verifyChurnTop(opts.verifyChurn ?? resolved.verifyChurn);
+  const calibrate =
+    calibratePercentile(opts.calibrate) ?? resolved.health?.calibrate;
+  const health = {
+    ...(resolved.health?.thresholds !== undefined
+      ? { thresholds: resolved.health.thresholds }
       : {}),
-    ...(calibratePercentile(opts.calibrate) !== undefined
-      ? { health: { calibrate: calibratePercentile(opts.calibrate) } }
+    ...(resolved.health?.weights !== undefined
+      ? { weights: resolved.health.weights }
       : {}),
-    ...(quiet
-      ? {}
-      : { log: (line: string) => console.error(pc.dim(`  ${line}`)) }),
-  });
+    ...(calibrate !== undefined ? { calibrate } : {}),
+  };
+  return buildReportCached(
+    dir,
+    {
+      toolVersion: TOOL_VERSION,
+      ...(since !== undefined ? { since } : {}),
+      ...(until !== undefined ? { until } : {}),
+      complexity: asProxy(opts.complexity ?? resolved.complexity),
+      coupling: couplingFilters(opts, resolved),
+      ...(verify !== undefined ? { verifyChurnTop: verify } : {}),
+      ...(Object.keys(health).length > 0 ? { health } : {}),
+      ...(quiet
+        ? {}
+        : { log: (line: string) => console.error(pc.dim(`  ${line}`)) }),
+    },
+    cacheOptions,
+  );
 }
 
 function pct(v: number): string {
@@ -300,9 +381,7 @@ export async function runAnalyze(
 
   console.log(pc.dim(`report: ${outPath}`));
   console.log(
-    pc.dim(
-      "スコアの式・除外基準は docs/04-metrics.md / docs/09-pitfalls.md（すべて公開・設定可能）",
-    ),
+    pc.dim(`スコアの式・除外基準はすべて公開・設定可能です: ${METRICS_URL}`),
   );
 }
 

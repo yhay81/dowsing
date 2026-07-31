@@ -7,7 +7,7 @@
 - **Rust ツールチェーンの主導**: パーサ/バンドラ/リンタが oxc/Rolldown/SWC/oxlint/Biome に移行。ただし「単一ファイル同期パースは TypeScript 純正が最速級」で、優位は**大量ファイルの並列処理**で出る。
 - **ESM-only の一斉進行**: commander v15, yargs v18, ora, open, get-port, vite 等が ESM-only。**dowse は ESM + Node 22+ 前提で設計**。
 - **TypeScript ネイティブ移植（tsgo / TS7）**: 2026-07 時点で TypeScript 7.0.2 が公開済み。ただし後述の PoC のとおり **`typescript` パッケージはネイティブバイナリのみで JS API を持たない**（`createProgram` も `createSourceFile` も存在しない）。プログラマティックな型解析用の公式 API `@typescript/api` は **npm 未公開**。**型解析が必要なら現状 ts-morph 一択**。
-- **エージェントハーネスの成熟**: Claude Agent SDK / MCP がコーディングエージェントの標準基盤になり、「修正の実行」は自前実装不要のコモディティになった（→ [00-vision.md](./00-vision.md) 賭け 6）。
+- **エージェントハーネスの成熟**: コーディングエージェントが「修正の実行」を担うようになり、解析ツールが自前で修正エンジンを持つ理由が消えた（→ [00-vision.md](./00-vision.md) 賭け 6）。
 
 ## 実装言語の決定 — TypeScript（Rust/Go は不採用、2026-07 決定）
 
@@ -113,27 +113,30 @@ Phase 2 の PoC（実プロジェクト A: 40 パッケージ / 2,238 ファイ�
   - 単一ファイル HTML = **vite-plugin-singlefile**。
 - **ローカルサーバ**: **sirv + node:http + open@11**（`listen(0)` で空きポート）。データ API/ライブが要れば **Hono + @hono/node-server**。
 
-## MCP サーバ・エージェント統合
+## エージェント統合 — CLI + Agent Skill（MCP は不採用、2026-07-31 決定）
 
-- **MCP サーバ**: `@modelcontextprotocol/sdk`（TS）で `dowse.json` を tool として公開。「hotspot 上位を返す」「このパッケージの bus factor」「隠れた結合一覧」「診断所見」等を tool 化。**Phase 1 から実装**（エージェントが第一の消費者、[10-roadmap.md](./10-roadmap.md)）。
-- **Claude Code プラグイン / skill**: `/dowse` 相当の skill と MCP 設定を同梱し、インストール一発でセッション内から使えるようにする。
-
-## LLM 診断・閉ループ（レイヤ2/3）— **Claude Code CLI 委任を採用**（2026-07 PoC 実施済み）
-
-| 方式                                                         | 判定              | 理由                                                                                                                                                                                                                                                      |
-| ------------------------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Claude Code CLI 委任**（`claude -p --output-format json`） | ✅ **採用**       | ユーザーが既に認証済みで **API キーの追加設定が不要**（zero-friction 原則）。**実行コストが JSON で返る**（`total_cost_usd`）— ROI を主張するツールにとって必須。`--permission-mode` で副作用を制御でき、ユーザーの既存の権限設定・MCP にそのまま乗れる。 |
-| Claude Agent SDK（`@anthropic-ai/claude-agent-sdk`）         | ⭕ 将来の選択肢   | ライブラリとして細かく制御できるが、CLI ツールという形態では CLI 委任の利点（既存認証・コスト取得）が上回る。dowse を他アプリに組み込む場合に再検討。                                                                                                     |
-| Anthropic SDK 直接（`@anthropic-ai/sdk`）                    | ⭕ フォールバック | Claude Code がない環境（CI）向け。`ANTHROPIC_API_KEY` があれば診断は可能。ただし**修正実行にはファイル編集・コマンド実行のハーネスが必要**なので、レイヤ3 は CLI 前提。                                                                                   |
-
-実装上の要点:
-
-- **診断のプロンプトにファイル本文を埋め込まない**。パスだけ渡してエージェントに読ませる。
-  埋め込むとプロンプトが肥大してターン上限に達し（`error_max_turns`）、切り詰めも必要になる。
-- **検証はエージェント任せにしない**。dowse 側で `tsc` / テストを直接実行し、終了コードで判定する。
-  「直った」という自己申告を根拠にしない（正直さの原則）。
-- 出力の `subtype` に失敗理由（`error_max_turns` 等）が入るので必ず拾う。
-- ⚠️ この領域は変化が速い。実装時に CLI のオプションと出力形状を再確認すること。
+- **インターフェースの正本は `dowse --help`**。コマンド一覧とオプションは commander が出し、
+  その後段に commander が構造上表現できないもの（前提・出力形式・終了コード・キャッシュ・
+  数値の読み方）を足している。skill 側にフラグを書き写すと CLI の変更で即座に嘘になるため、
+  正本を 1 箇所に集約する。
+  `--agent-help` のような専用フラグは**作らない**。sqrail はそれを持つが、CLI のフラグとして
+  慣習化しているわけではなく（定着しているのは `AGENTS.md` と `llms.txt`）、エージェントの
+  反射は `--help` である。skill に書かなければ気づかれず、気づいても往復が 1 回増えるだけで、
+  さらにコマンド一覧が commander の出力と二重管理になってズレる。
+- **Agent Skill**（[skills/dowse/](../skills/dowse/)）は**数値の解釈**を扱う。
+  score 0 のファイルを提案しない、bus factor を個人評価に使わない、churn を額面で受け取らない —
+  `--help` に入らない種類の知識がここに来る。配布は `gh skill install`（複数ホストに一様）。
+- **MCP サーバは持たない**。Phase 1 で `@modelcontextprotocol/sdk` を使って実装したが、
+  2026-07-31 に削除した。理由:
+  - tool が CLI サブコマンドと 1:1 で、**同じ機能に 2 つの表面**を保守することになる。
+  - MCP はツール定義が常時コンテキストを占めるが、skill は必要なときだけ読まれる。
+  - 導入はホストごとの設定登録が要る。skill は `gh skill install` で一様に配れる。
+  - 唯一の実利だった in-process キャッシュは、解析結果を `.dowse/cache` に
+    （HEAD + 作業ツリー + オプションをキーに）残すことで CLI 側に取り込んだ。
+- **LLM 診断・修正の実行（`dowse fix`）も持たない**（同日削除）。dowse を呼ぶのはたいてい
+  エージェントであり、そこで dowse がサブプロセスとして別のエージェントを起動するのは
+  呼び出し関係の逆立ちになる。効果の実測だけを `dowse diff` に残した
+  （[00-vision.md](./00-vision.md) 賭け 6）。
 
 ## dowse 自身のビルド構成
 
@@ -169,8 +172,8 @@ Vite+ は Vite / Vitest / Rolldown / tsdown / Oxlint / Oxfmt / タスクラン�
 
 ### バージョニング方針
 
-- **4 パッケージは fixed（連動）**。`dowse` / `@dowse/core` / `@dowse/agent` /
-  `@dowse/mcp` は 1 つの製品として出す。`@dowse/core` 単体に用は無く、
+- **2 パッケージは fixed（連動）**。`dowse` / `@dowse/core` は 1 つの製品として出す
+  （`@dowse/agent` と `@dowse/mcp` は 2026-07-31 に削除）。`@dowse/core` 単体に用は無く、
   独立採番すると「dowse 1.2.0 が使う core は 0.8.1」という対応表が必要になる。
 - **`meta.toolVersion` はビルド時定数にしない**。自身の package.json から
   実行時に読む（`packages/cli/src/version.ts`）。定数だと更新漏れでレポートが
@@ -189,5 +192,5 @@ Vite+ は Vite / Vitest / Rolldown / tsdown / Oxlint / Oxfmt / タスクラン�
 - tsgo / oxc 型解析の成熟度（型解析の主軸を将来差し替えるか）。`@typescript/api` の安定化状況は Phase 0 で PoC。
 - ts-morph のバス係数（メンテナ 1 名）。Compiler API 直書きへのフォールバック余地を残す。
 - dependency-cruiser がモノレポのパッケージグラフを期待通り出せるか（PoC 必須）。
-- Claude Agent SDK / MCP SDK の API 変化速度（レイヤ3 の実装形態は Phase 4 着手時に PoC で確定）。
-- LLM 診断のコスト・再現性（既定 OFF / 上位 N 件限定 / BYOK で緩和。決定的レイヤだけで完結する原則を崩さない）。
+- キャッシュの無効化条件（HEAD + `git status` + 汚れたファイルの mtime/size）。判断に迷う場合は
+  常にミス側に倒しているが、取りこぼしがないかは実データで見続ける。

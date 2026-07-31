@@ -1,10 +1,10 @@
 ---
-description: "Claude Code から dowse を使う"
+description: "コーディングエージェントから dowse を使う"
 ---
 
-# エージェント統合 (MCP)
+# エージェント統合
 
-dowse は**コーディングエージェントを第一の消費者**として設計されています。人間向けの表やレポートより先に、MCP サーバとプラグインが用意されています。
+dowse は**コーディングエージェントを第一の消費者**として設計されています。人間向けの表やレポートより先に、エージェント向けのインターフェースが用意されています。
 
 ## なぜエージェント優先なのか
 
@@ -12,95 +12,81 @@ CodeScene が設計された時代の前提は「テックリードがダッシ�
 
 エージェントは「このファイルは複雑です」という警告を必要としません。必要なのは**根拠のある優先順位**です。dowse はそれを構造化データで返します。
 
-## Claude Code に繋ぐ
+## MCP サーバは持ちません
+
+Phase 1 で実装しましたが、2026-07-31 に削除しました。公開していた tool は CLI のサブコマンドと 1:1 で、エージェントはそもそもシェルを実行できます。同じ機能に 2 つの表面を持つのは保守コストだけが増える一方、MCP は tool 定義が常時コンテキストを占めます。実際に呼ぶのは 1 セッションに 1〜2 回です。
+
+残したものはもっと小さく、届く範囲は広くなりました。
 
 ```bash
-claude mcp add dowse -- npx -y dowse mcp
+dowse --help
 ```
 
-これだけです。以降、セッション内で自然に聞けます。
+この出力が**正本**です。コマンドとオプションの一覧に続けて、表では表現できないもの（前提とする git 履歴・出力形式・終了コード・キャッシュの挙動）が出ます。`--agent-help` のような専用フラグは用意していません —— エージェントはどのみち `--help` を叩きますし、フラグを分けるとコマンド一覧が二重管理になってズレるだけです。
 
-> このリポジトリで次に直すべきところは？
+すべてのコマンドに `--json` があるので、エージェントは整形済みの表ではなくデータを読みます。
 
-> `packages/ui` を変更するけど、影響範囲は？
+## Agent Skill を入れる
 
-> この 500 行のファイル、リファクタする価値ある？
+CLI 単体で動きますが、任意の [Agent Skill](https://github.com/yhay81/dowse/tree/main/skills/dowse) を入れると、いつ dowse を使うべきか、そして**返ってきた数字をどう読むか**をエージェントが知ることができます。
 
-## 公開している tool
+```bash
+gh skill install yhay81/dowse dowse --agent claude-code --scope user
+```
 
-| tool                     | 用途                                                   |
-| ------------------------ | ------------------------------------------------------ |
-| `dowse_findings`         | 複数指標が重なった「まず見るべき場所」。**起点はここ** |
-| `dowse_hotspots`         | hotspot 上位。件数とパッケージで絞り込み可能           |
-| `dowse_hidden_coupling`  | 依存関係がないのに同時変更されるパッケージ対           |
-| `dowse_explain_coupling` | **なぜ**一緒に変わるのか（ファイルの組・代表コミット） |
-| `dowse_verify_churn`     | その変更頻度が本物か（AST 比較）                       |
-| `dowse_package_risk`     | パッケージの hotspot / health / bus factor             |
-| `dowse_health_breakdown` | Code Health の減点内訳（関数名・行番号付き）           |
-| `dowse_file_metrics`     | ファイル単位のメトリクス内訳                           |
-| `dowse_refresh`          | 解析キャッシュを破棄して再解析                         |
+`claude-code` は `codex` / `cursor` / `github-copilot` / `opencode` / `cline` / `kiro-cli` / `windsurf` に置き換えられます。エージェント自身に入れさせるなら [install-agent.md](https://dowse.yhay81.com/install-agent.md) を読ませてください。
 
-詳細は [MCP リファレンス](../reference/mcp) を参照してください。
+skill には**フラグを書きません**（それは `--help` の役目で、書き写すと CLI の変更で陳腐化します）。代わりに入っているのは解釈です。
 
-## 応答に必ず添えられるもの
+- **score 0 のファイルは、どれだけ複雑でも提案しない** —— 誰も触っていないので直しても返りがない
+- **hidden coupling は必ず `dowse why` で裏を取る** —— コピーされたコードと意図的なプロトコルは数値上まったく同じに見える
+- **churn を額面どおりに受け取らない** —— `effectiveRatio` が低ければリネームで水増しされている
+- **health は必ず内訳とともに示す** —— 「health 4.9」だけでは行動できない
+- **bus factor は人ではなくリスクの話として扱う**
 
-すべての tool は結果に**解析条件**を添えて返します。
+## ホストではなくリポジトリに教える
+
+skill はホストごとに入るので、入れた本人のエージェントにしか届きません。`AGENTS.md` に 1 行書くほうはリポジトリに乗って伝播し、そこで作業する**あらゆるホストのエージェント**が読みます。dowse を知らないエージェントにも届く、という違いです。
+
+```bash
+npx dowse init            # AGENTS.md に dowse のセクションを追記する
+npx dowse init --dry-run  # 何が書かれるか先に見る
+```
+
+再実行しても増えません（dowse のセクションだけを更新します）。
+
+## 結果に必ず添えられるもの
+
+解析結果には**その解析が行われた条件**が入っています。
 
 ```json
 {
-  "note": {
-    "complexityProxy": "loc",
+  "meta": {
     "git": {
       "since": "12 months ago",
       "commitCount": 3920,
-      "excluded": { "merges": 6, "bots": 0, "formatOnly": 1 },
-      "shallowClone": false
-    },
-    "formulas": "hotspot = rank(change_frequency) × rank(complexity)"
-  }
-}
-```
-
-エージェントが「255 回変更されています」とだけ報告するのではなく、「直近 12 か月で 255 回（merge と bot を除外済み）」と正確に伝えられるようにするためです。
-
-## プラグインとして入れる
-
-MCP 設定と skill をまとめた [plugin/](https://github.com/yhay81/dowse/tree/main/plugin) を同梱しています。skill には解釈のガイドラインが書かれており、エージェントが次のような判断をできるようになります。
-
-- **複雑でも score 0 のファイルは提案しない**（触られていないので ROI がない）
-- **hidden coupling は必ず `dowse_explain_coupling` で裏を取る**（重複コードなのか設計上の規約なのかは中身次第）
-- **churn は額面どおりに受け取らない**（`effectiveRatio` が低ければリネームで水増しされている）
-- **health は必ず内訳とともに示す**（「health 4.9」だけでは行動できない）
-- **bus factor は人ではなくリスクとして表現する**（個人の評価に使わない）
-
-## 手動で設定する
-
-`.mcp.json` に直接書く場合:
-
-```json
-{
-  "mcpServers": {
-    "dowse": {
-      "command": "npx",
-      "args": ["-y", "dowse", "mcp"]
+      "exclusions": { "merges": 6, "bots": 0, "formatOnly": 1 },
+      "shallow": false
     }
-  }
+  },
+  "config": { "complexity": "loc" }
 }
 ```
 
-解析対象ディレクトリや期間を指定することもできます。
+エージェントが「255 回変更されている」ではなく「直近 12 か月で、merge と bot を除いて 255 回」と報告できるようにするためです。
 
-```json
-{
-  "mcpServers": {
-    "dowse": {
-      "command": "npx",
-      "args": ["-y", "dowse", "mcp", "./packages", "--since", "6 months ago"]
-    }
-  }
-}
+## 2 回目以降は速い
+
+大きなリポジトリでも初回は数秒です。結果は `.dowse/cache` に、HEAD・作業ツリーの状態・解析オプションをキーにして残るので、同じセッションで `hotspots` → `coupling` → `why` と続けて叩いても即答します。
+
+キャッシュを使ったときは stderr にその旨を表示します（黙って古い数字を新しい解析のように見せません）。大きく変更した直後は `--refresh` を付けてください。
+
+## dowse はコードを直しません
+
+直すのはエージェントの仕事です。dowse は直す前に「どこを」を示し、直した後に「効いたか」を測ります。
+
+```bash
+dowse diff origin/main
 ```
 
-## 初回の解析コスト
-
-MCP サーバは最初の tool 呼び出し時に解析を実行し、以降はキャッシュします。2,000 ファイル規模で 7 秒程度です。大きく変更した後は `dowse_refresh` で再解析させてください。
+変更されたファイルを両方のリビジョンで測り直し、複雑度が実際にどう動いたかを返します。誰が変更したかは問わないので、人間のコミットでも、エージェントのリファクタでも、CI 上の PR でも同じように使えます。悪化した場合も同じ形式でそのまま報告します。

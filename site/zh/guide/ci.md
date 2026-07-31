@@ -72,9 +72,9 @@ dowse diff origin/main --markdown
 
 > **它触及了 7 个 hotspot。** 这些地方改动频繁且复杂——请重点评审。
 
-| file                           | hotspot | health | commits | lines |
-| ------------------------------ | ------: | -----: | ------: | ----: |
-| `packages/mcp/src/index.ts` 🔥 |    0.96 |   10.0 |       6 |    76 |
+| file                             | hotspot | health | commits | lines |
+| -------------------------------- | ------: | -----: | ------: | ----: |
+| `packages/core/src/report.ts` 🔥 |    0.96 |   10.0 |       6 |    76 |
 
 ### 🔗 通常会一起改动、但本次未被触及的包
 

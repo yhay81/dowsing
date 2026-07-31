@@ -1,3 +1,4 @@
+import { METRICS_URL, READING_URL } from "../links.js";
 import type { DowseReport } from "../model/schema.js";
 
 /**
@@ -30,6 +31,8 @@ interface SarifRule {
   shortDescription: { text: string };
   fullDescription: { text: string };
   help: { text: string };
+  /** SARIF ビューア（GitHub Code Scanning 等）がリンクとして出す。dowse を知らない読者の入口になる */
+  helpUri: string;
   defaultConfiguration: { level: "error" | "warning" | "note" };
   properties: { tags: string[] };
 }
@@ -42,8 +45,9 @@ const RULES: Record<string, Omit<SarifRule, "id">> = {
       text: "変更頻度と複雑度の両方が高いファイル。技術的負債の投資対効果が最も高い箇所です。score = rank(変更頻度) × rank(複雑度)。",
     },
     help: {
-      text: "docs/04-metrics.md §B。`dowse why` で共変更の相手、`dowse health --file` で複雑度の内訳を確認できます。",
+      text: `式と閾値: ${METRICS_URL}。\`dowse why\` で共変更の相手、\`dowse health --file\` で複雑度の内訳を確認できます。`,
     },
+    helpUri: METRICS_URL,
     defaultConfiguration: { level: "warning" },
     properties: { tags: ["maintainability", "technical-debt"] },
   },
@@ -54,8 +58,9 @@ const RULES: Record<string, Omit<SarifRule, "id">> = {
       text: "依存グラフに辺がないにもかかわらず繰り返し同時に変更されているパッケージ対。構造に現れない結合のため、片方だけ変更すると壊れる可能性があります。",
     },
     help: {
-      text: "docs/04-metrics.md §C。`dowse why <a> <b>` で実際に共変更しているファイルを特定できます。",
+      text: `式と閾値: ${METRICS_URL}。\`dowse why <a> <b>\` で実際に共変更しているファイルを特定できます。`,
     },
+    helpUri: METRICS_URL,
     defaultConfiguration: { level: "warning" },
     properties: { tags: ["architecture", "coupling"] },
   },
@@ -65,7 +70,10 @@ const RULES: Record<string, Omit<SarifRule, "id">> = {
     fullDescription: {
       text: "そのパッケージの著者が実質 1 人以下で、担当者が離れると保守が困難になります。個人の評価ではなくチームのリスクとして扱ってください。",
     },
-    help: { text: "docs/04-metrics.md §F（Avelino et al. の DOA + 貪欲法）" },
+    help: {
+      text: `式: ${METRICS_URL}（Avelino et al. の DOA + 貪欲法）。個人ではなくチームのリスクとして読んでください: ${READING_URL}`,
+    },
+    helpUri: READING_URL,
     defaultConfiguration: { level: "note" },
     properties: { tags: ["knowledge", "risk"] },
   },
@@ -76,8 +84,9 @@ const RULES: Record<string, Omit<SarifRule, "id">> = {
       text: "検出された smell の重み付き合計でスコアを算出しています。式・閾値・重みはすべて公開されており、内訳から再現できます。",
     },
     help: {
-      text: "docs/04-metrics.md §E。`dowse health --file <path>` で減点内訳を表示。",
+      text: `式と重み: ${METRICS_URL}。\`dowse health --file <path>\` で減点内訳を表示。`,
     },
+    helpUri: METRICS_URL,
     defaultConfiguration: { level: "warning" },
     properties: { tags: ["maintainability"] },
   },
@@ -165,7 +174,8 @@ export function toSarif(
       name: id,
       shortDescription: { text: id },
       fullDescription: { text: id },
-      help: { text: "" },
+      help: { text: `式と閾値: ${METRICS_URL}` },
+      helpUri: METRICS_URL,
       defaultConfiguration: { level: "note" as const },
       properties: { tags: [] },
     }),

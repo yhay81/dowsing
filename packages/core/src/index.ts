@@ -144,6 +144,25 @@ export {
 } from "./model/schema.js";
 export { buildReport, type BuildReportOptions } from "./report.js";
 export {
+  DOCS_URL,
+  METRICS_URL,
+  READING_URL,
+  DATA_QUALITY_URL,
+} from "./links.js";
+export {
+  defineConfig,
+  loadConfig,
+  dowseConfigSchema,
+  type DowseConfig,
+  type LoadedConfig,
+} from "./config.js";
+export {
+  buildReportCached,
+  computeCacheKey,
+  type ReportCacheOptions,
+  type CacheHit,
+} from "./cache.js";
+export {
   evaluateGate,
   type GateThresholds,
   type GateViolation,

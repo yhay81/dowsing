@@ -12,12 +12,19 @@ npx dowse <command> [options]
 
 ほとんどのコマンドで使えます。
 
-| オプション            | 既定            | 説明                                                 |
-| --------------------- | --------------- | ---------------------------------------------------- |
-| `--since <date>`      | `12 months ago` | git 履歴の開始。git が解釈できる表現                 |
-| `--until <date>`      | —               | git 履歴の終了                                       |
-| `--complexity <type>` | `loc`           | 複雑度プロキシ: `loc` \| `cyclomatic` \| `cognitive` |
-| `--json`              | false           | JSON を標準出力へ                                    |
+| オプション            | 既定            | 説明                                                        |
+| --------------------- | --------------- | ----------------------------------------------------------- |
+| `--since <date>`      | `12 months ago` | git 履歴の開始。git が解釈できる表現                        |
+| `--until <date>`      | —               | git 履歴の終了                                              |
+| `--complexity <type>` | `loc`           | 複雑度プロキシ: `loc` \| `cyclomatic` \| `cognitive`        |
+| `--json`              | false           | JSON を標準出力へ                                           |
+| `--config <path>`     | 自動検出        | 設定ファイル（`dowse.config.ts` / `.mts` / `.mjs` / `.js`） |
+| `--refresh`           | false           | キャッシュを無視して測り直す                                |
+| `--no-cache`          | —               | キャッシュを読み書きしない                                  |
+
+解析結果は `.dowse/cache` に、HEAD・作業ツリーの状態・上記オプションをキーにしてキャッシュされます。キャッシュを使った場合は stderr にその旨を表示します。
+
+このページの要約は `dowse --help` で得られます（前提・出力形式・終了コード・キャッシュも含みます）。
 
 ---
 
@@ -134,46 +141,22 @@ dowse report [dir] --out report.html
 
 ---
 
-## diagnose
+## init
 
-hotspot 上位を LLM で診断します（**Claude Code が必要**）。
-
-```bash
-dowse diagnose [dir] --top 3
-```
-
-| オプション        | 既定 | 説明                                   |
-| ----------------- | ---- | -------------------------------------- |
-| `--top <n>`       | 3    | 診断する件数（**コストが比例します**） |
-| `--model <model>` | —    | 使用するモデル                         |
-
-::: warning 所見であって計測値ではありません
-決定的メトリクスと分離して扱ってください。
-:::
-
----
-
-## fix
-
-hotspot を実際に修正させ、検証し、複雑度の改善幅を実測します（**Claude Code が必要**）。
+`AGENTS.md` に dowse のセクションを追記します。このリポジトリで作業するエージェントが、ホストを問わず dowse の存在を知ることができます。
 
 ```bash
-dowse fix [target]
-dowse fix src/foo.ts --apply
+dowse init
+dowse init --dry-run
 ```
 
-| オプション                     | 既定     | 説明                                   |
-| ------------------------------ | -------- | -------------------------------------- |
-| `--apply`                      | false    | 検証を通過した変更を作業ブランチに残す |
-| `--cwd <path>`                 | `.`      | 解析対象ディレクトリ                   |
-| `--top <n>`                    | 1        | target 省略時に対象とする件数          |
-| `--max-diff-lines <n>`         | 400      | 許容する変更行数の上限                 |
-| `--skip-diagnosis`             | false    | 診断を省略して直接修正させる           |
-| `--skip-verification`          | false    | 型チェック・テストを省略（**非推奨**） |
-| `--typecheck-command <script>` | 自動推測 | 型チェックの package.json script 名    |
-| `--test-command <script>`      | 自動推測 | テストの package.json script 名        |
+| オプション      | 既定        | 説明                       |
+| --------------- | ----------- | -------------------------- |
+| `--cwd <path>`  | `.`         | 対象ディレクトリ           |
+| `--file <path>` | `AGENTS.md` | 追記先                     |
+| `--dry-run`     | false       | 書き込まずに内容を表示する |
 
-**既定は dry-run** です。安全弁の詳細は [閉ループで直す](../guide/closing-the-loop) を参照してください。
+再実行しても増えません（dowse のセクションだけを更新します）。
 
 ---
 
@@ -202,7 +185,7 @@ dowse check [dir] --min-file-health 3
 
 ## diff
 
-base からの変更がリスクの高い場所に触れているかを評価します。
+base からの変更がリスクの高い場所に触れているかを評価し、2 つのリビジョン間で複雑度が実際にどう動いたかを実測します。
 
 ```bash
 dowse diff <base>
@@ -216,14 +199,26 @@ dowse diff origin/main --markdown
 | `--markdown`   | false  | PR コメント用の Markdown を標準出力へ |
 | `--out <path>` | —      | Markdown をファイルへ出力             |
 
+変更された `.ts` / `.tsx` は両方のリビジョンから読み直して測るため、この差分は誰が変更したかに依存しません。詳しくは [効果を実測する](../guide/closing-the-loop) を参照してください。
+
 ---
 
-## mcp
+## 設定ファイル
 
-MCP サーバとして起動します（stdio）。
+上記の指定は `dowse.config.ts` に固定できます。毎回渡さなくて済むようにするためのもので、**CLI フラグが設定ファイルより優先**され、設定ファイルが既定値より優先されます。
 
-```bash
-dowse mcp [dir] --since "6 months ago"
+```ts
+import { defineConfig } from "dowse";
+
+export default defineConfig({
+  since: "12 months ago",
+  complexity: "cognitive",
+  coupling: { minDegree: 0.3, minShared: 5 },
+  health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },
+  check: { minFileHealth: 4, maxHiddenCoupling: 0 },
+});
 ```
 
-詳しくは [エージェント統合](../guide/agents) と [MCP リファレンス](./mcp) を参照してください。
+探索順は `dowse.config.ts` → `.mts` → `.mjs` → `.js`。`--config <path>` で明示もできます。TypeScript はそのまま読めるので（Node 22.18 以上の型ストリップ）、ビルド手順は要りません。
+
+知らないキーは黙って無視せずエラーにします。設定したつもりの閾値が効いていない状態のほうが、起動時に落ちるより有害だからです。
