@@ -27,8 +27,6 @@ export default defineConfig({
       "**/dist/**",
       // 解析対象として意図的に素朴に書いてあるフィクスチャ
       "examples/**",
-      // docs/ からビルド時に生成される
-      "site/design/**",
       "site/.vitepress/cache/**",
     ],
     rules: {
@@ -38,11 +36,7 @@ export default defineConfig({
   },
 
   fmt: {
-    ignorePatterns: [
-      "**/dist/**",
-      "site/design/**",
-      "site/.vitepress/cache/**",
-    ],
+    ignorePatterns: ["**/dist/**", "site/.vitepress/cache/**"],
     // oxfmt の既定は 100。このリポジトリは日本語コメントを含めて 80 桁で
     // 書かれているので、フォーマッタ導入で全ファイルを組み替えないよう合わせる
     printWidth: 80,

@@ -1,28 +1,28 @@
 ---
-description: "npx dowse analyze から掘り下げまで"
+description: "From npx dowse analyze to drilling into what it found"
 ---
 
-# クイックスタート
+# Quick start
 
-## 必要なもの
+## What you need
 
-- **Node.js 22 以上**
-- **git 履歴のあるリポジトリ** ―― 変更頻度を計算するために使います
-- TypeScript のコードベース（モノレポでも単一パッケージでも動きます）
+- **Node.js 22 or newer**
+- **A repository with git history** — that is where change frequency comes from
+- A TypeScript codebase (monorepo or a single package, both work)
 
-::: warning shallow clone では動きません
-`git clone --depth 1` や CI の既定設定で履歴が浅いと、変更頻度・hotspot・coupling がすべて壊れます。dowse は起動時に検出して警告しますが、結果は信用できません。CI では `fetch-depth: 0` を指定してください。
+::: warning It does not work on a shallow clone
+With `git clone --depth 1`, or the default settings of most CI systems, the history is truncated and change frequency, hotspots, and coupling are all wrong. dowse detects this and warns, but the numbers are not trustworthy. In CI, set `fetch-depth: 0`.
 :::
 
-## まず動かす
+## Run it
 
-インストールは不要です。
+Nothing to install.
 
 ```bash
 npx dowse analyze
 ```
 
-数秒で、次のような出力が得られます（2,238 ファイル / 3,920 コミットのモノレポで約 7 秒）。
+Within seconds you get something like this — about 7 seconds for a monorepo of 2,238 files and 3,920 commits.
 
 ```
   Discovering workspace... 40 packages (pnpm)
@@ -40,106 +40,106 @@ npx dowse analyze
 └───┴─────────────────────────────┴───────┴────────┴────────┴─────────┘
 
 📌 Top findings (where to look first):
-  🔥 services/api/src/runtime.ts — 頻繁に変更され複雑（255 commits, 857 LoC）
-  🔗 @acme/admin-web ↔ @acme/customer-web — 依存関係がないのに 91 回同時に変更されている
+  🔥 services/api/src/runtime.ts — changed often and complex (255 commits, 857 LoC)
+  🔗 @acme/admin-web ↔ @acme/customer-web — changed together 91 times with no dependency
 ```
 
-結果は `.dowse/dowse.json` にも保存されます。
+The full result is also written to `.dowse/dowse.json`.
 
-::: tip 除外件数が表示される理由
-merge / bot / format-only コミットを除外したことを毎回明示します。silent に除外すると「全部見た結果」だと誤解されるためです。何を見て何を見なかったかが分からない数字は信用できません。
+::: tip Why it prints what it excluded
+Every run states that merge, bot, and format-only commits were removed. Excluding them silently would let you read the output as "everything, analysed" — and a number you cannot tell the scope of is not a number you can act on.
 :::
 
-## 気になったところを掘る
+## Dig into what it found
 
-### なぜ一緒に変わるのか
+### Why do these change together?
 
-隠れた結合が出たら、実体を確認します。
+When hidden coupling shows up, look at what is actually behind it.
 
 ```bash
 npx dowse why @acme/admin-web @acme/customer-web
 ```
 
 ```
-■ 最も一緒に変わるファイルの組
+■ File pairs that change together most
   src/lib/server-api.ts        ↔  src/lib/server-api.ts          13
   src/app/(authed)/page.tsx    ↔  src/app/(authed)/page.tsx      15
 
-■ 代表コミット（新しい順）
-  c23db79c 2026-07-09 セッション失効時の再ログイン誘導を 3 面へ追加 [A:3 B:6 files]
+■ Representative commits (newest first)
+  c23db79c 2026-07-09 add re-login prompt on session expiry to all three surfaces [A:3 B:6 files]
 ```
 
-同名のファイルが両方にあり、同じ変更が手作業でコピーされていることが分かります。共通パッケージへの抽出候補です。
+Identically named files on both sides, changed by hand in lockstep. A candidate for extraction into a shared package.
 
-### その変更頻度は本物か
+### Is that change frequency real?
 
 ```bash
 npx dowse analyze --verify-churn
 ```
 
-AST を比較して、リネーム・整形だけの変更を見分けます。
+It compares ASTs to separate real edits from renames and reformatting.
 
 ```
-🔍 Churn 検証（AST 比較, 上位 20 ファイル）:
-  568 リビジョン中 513 が実質的な変更（55 は偽 churn: リネーム 12 / 整形のみ 35 / 内容不変 8）
-  ⚠ customer-detail-panel.tsx: churn の 42% は意味を変えない変更
+🔍 Churn verification (AST comparison, top 20 files):
+  513 of 568 revisions were real changes (55 false: 12 renames / 35 format-only / 8 unchanged)
+  ⚠ customer-detail-panel.tsx: 42% of its churn did not change meaning
 ```
 
-リビジョンごとに `git show` を実行するため、上位 N 件だけを対象にするオプトインです。
+This runs `git show` per revision, so it is opt-in and limited to the top N files.
 
-### なぜ複雑なのか
+### Why is this file complex?
 
 ```bash
 npx dowse health --file src/foo.ts
 ```
 
 ```
-  health: 4.9 / 10（LoC のみのベースライン: 10.0）
-  10.0 からの減点内訳:
-    -3.00 認知的複雑度が高い (50 > 閾値 15, severity 1.00)
+  health: 4.9 / 10  (lines-of-code baseline: 10.0)
+  deductions from 10.0:
+    -3.00 high cognitive complexity (50 > threshold 15, severity 1.00)
          → validateConfig (cognitive=50, L3)
-    -2.13 複雑な関数 (27 > 閾値 10, severity 0.85)
+    -2.13 complex function (27 > threshold 10, severity 0.85)
          → validateConfig (cyclomatic=27, L3)
 ```
 
-LoC ベースラインが 10.0 なのに health が 4.9 ―― 短いけれど密なファイルです。行数だけを見る指標では見落とされます。
+The LoC baseline is 10.0 but health is 4.9 — a short but dense file. A metric that only counts lines would miss it entirely.
 
-### 知識がどこに集中しているか
+### Where is the knowledge concentrated?
 
 ```bash
 npx dowse knowledge
 ```
 
-パッケージ単位の bus factor と、主要開発者が抜けたときの影響が出ます。
+Bus factor per package, plus what would be left unowned if the main developer left.
 
-## エージェントから使う
+## Use it from an agent
 
-Claude Code を使っているなら、MCP サーバとして繋ぐのが最も実用的です。
+If you use Claude Code, wiring it up as an MCP server is the most practical setup.
 
 ```bash
 claude mcp add dowse -- npx -y dowse mcp
 ```
 
-以降、セッション内で「このリポジトリで次に直すべきところは？」と聞けば、dowse の解析結果に基づいて答えます。詳しくは [エージェント統合](./agents) を参照してください。
+From then on you can ask "where should I refactor next in this repo?" inside a session and get an answer grounded in the analysis. See [Coding agents](./agents).
 
-## 実際に直させる
+## Let it do the fix
 
 ```bash
 npx dowse fix
 ```
 
-最上位の hotspot をエージェントに修正させ、型チェックとテストで検証し、複雑度の改善幅を返します。**既定は dry-run** で、変更は必ず破棄されます。
+It hands the top hotspot to an agent, verifies the result with your type checker and tests, and reports how much complexity moved. **It is a dry run by default** — the change is always discarded.
 
 ```
 packages/cli/src/analyze.ts
   cognitive -41 / cyclomatic -22 / LoC -111
-  検証: 型チェック ✓ / テスト ✓
+  verified: typecheck ✓ / tests ✓
 ```
 
-適用するには `--apply` を付けます。詳しくは [閉ループで直す](./closing-the-loop) を参照してください。
+Add `--apply` to keep it. See [Closing the loop](./closing-the-loop).
 
-## 次に読む
+## Next
 
-- [結果の読み方](./reading-results) ―― スコアをどう解釈し、何を無視すべきか
-- [CLI リファレンス](../reference/cli) ―― 全コマンドとオプション
-- [CI 連携](./ci) ―― 品質ゲートと PR コメント
+- [Reading the results](./reading-results) — how to interpret the scores, and what to ignore
+- [CLI reference](../reference/cli) — every command and option
+- [CI integration](./ci) — quality gates and PR comments

@@ -1,53 +1,55 @@
 ---
-description: "品質ゲート・PR コメント・Code Scanning"
+description: "Quality gates, PR comments, and Code Scanning"
 ---
 
-# CI 連携
+# CI integration
 
-## 大前提: `fetch-depth: 0`
+## First: `fetch-depth: 0`
 
-::: danger これを忘れると全部壊れます
-dowse は git 履歴から変更頻度を計算します。CI の既定は shallow clone なので、明示的に全履歴を取得してください。dowse は浅い履歴を検出すると警告しますが、出力される数字は信用できません。
+::: danger Forget this and everything breaks
+dowse computes change frequency from git history. CI checkouts are shallow by default, so you have to ask for the full history explicitly. dowse warns when it detects a shallow clone, but the numbers it prints are not trustworthy.
 :::
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with:
     fetch-depth: 0
 ```
 
-## 品質ゲート
+dowse reads only your git history and your TypeScript sources. It does **not** need the repository's `node_modules`, so you can skip the install step entirely.
+
+## Quality gate
 
 ```bash
 dowse check --min-file-health 3
 ```
 
-違反があれば終了コード 1 を返します。
+Exits with code 1 if anything is in violation.
 
-### 既定では何も検査しません
+### By default it checks nothing
 
-閾値を明示的に指定したものだけが検査対象です。
+Only the thresholds you name explicitly are enforced.
 
 ```bash
-dowse check          # → 何も検査しない、常に成功
+dowse check          # → checks nothing, always succeeds
 ```
 
-これは意図的な設計です。**導入初日にリポジトリが真っ赤になるゲートは、修正されずにゲートごと無効化されます。** まず現状を測り、いま通る水準から始めて、改善に合わせて少しずつ締めてください。
+That is deliberate. **A gate that turns the repository red on day one does not get fixed — it gets disabled.** Measure where you are, start at a level that passes today, and tighten as things improve.
 
-### 使える閾値
+### Available thresholds
 
-| オプション                  | 意味                         |
-| --------------------------- | ---------------------------- |
-| `--min-file-health <n>`     | ファイル health の下限       |
-| `--min-package-health <n>`  | パッケージ health の下限     |
-| `--max-hotspot <n>`         | hotspot スコアの上限（0〜1） |
-| `--min-bus-factor <n>`      | パッケージ bus factor の下限 |
-| `--max-hidden-coupling <n>` | 隠れた結合の件数上限         |
+| Option                      | Meaning                          |
+| --------------------------- | -------------------------------- |
+| `--min-file-health <n>`     | Floor for file health            |
+| `--min-package-health <n>`  | Floor for package health         |
+| `--max-hotspot <n>`         | Ceiling for hotspot score (0–1)  |
+| `--min-bus-factor <n>`      | Floor for package bus factor     |
+| `--max-hidden-coupling <n>` | Ceiling on hidden coupling count |
 
-違反があると、原因まで表示されます。
+Violations come with the reason attached.
 
 ```
-✗ 1 件の違反（1 ルールを検査）
+✗ 1 violation (1 rule checked)
 ┌─────────────────┬──────────────────────────┬────────┬───────────┐
 │ rule            │ target                   │ actual │ threshold │
 ├─────────────────┼──────────────────────────┼────────┼───────────┤
@@ -55,34 +57,34 @@ dowse check          # → 何も検査しない、常に成功
 └─────────────────┴──────────────────────────┴────────┴───────────┘
 ```
 
-## PR のリスク評価
+## Risk assessment for a PR
 
 ```bash
 dowse diff origin/main --markdown
 ```
 
-その PR が**どんなリスクのある場所に触れたか**を Markdown で出力します。
+Reports, in Markdown, **what kind of risky ground this PR touched**.
 
 ```markdown
-## dowse — 変更のリスク評価
+## dowse — risk assessment
 
-`origin/main...HEAD`: 21 ファイル変更、うち解析対象 16 ファイル / 4 パッケージ
+`origin/main...HEAD`: 21 files changed, 16 analysed across 4 packages
 
-> **hotspot に 7 件触れています。** 変更頻度が高く複雑な箇所なので、レビューを厚めに。
+> **It touches 7 hotspots.** These change often and are complex — review them closely.
 
-| file                           | hotspot | health | commits | 変更行 |
-| ------------------------------ | ------: | -----: | ------: | -----: |
-| `packages/mcp/src/index.ts` 🔥 |    0.96 |   10.0 |       6 |     76 |
+| file                           | hotspot | health | commits | lines |
+| ------------------------------ | ------: | -----: | ------: | ----: |
+| `packages/mcp/src/index.ts` 🔥 |    0.96 |   10.0 |       6 |    76 |
 
-### 🔗 一緒に変わることが多いのに、今回触れられていないパッケージ
+### 🔗 Packages that usually change alongside these, but were not touched
 
-| 変更した        | 触れていない         | 結合度 | 共変更 |
-| --------------- | -------------------- | -----: | -----: |
-| @acme/admin-web | **@acme/customer-web** |    33% |  91 回 |
+| changed         | not touched          | degree | co-changes |
+| --------------- | -------------------- | -----: | ---------: |
+| @acme/admin-web | **@acme/customer-web** |    33% |         91 |
 ```
 
-::: tip 変更の可否は判定しません
-dowse はリンタではありません。「この変更は間違っている」とは言わず、**触れた場所のリスクを提示して確認を促す**だけです。共変更の相手が触れられていない場合も「変更が必要とは限りません」と添えます。相関を因果として扱わないためです。
+::: tip It does not judge whether the change is correct
+dowse is not a linter. It never says "this change is wrong". It surfaces the risk of the ground you stepped on and asks you to confirm. Even when a usual co-change partner was left untouched, it adds "this does not necessarily need changing" — because correlation is not causation.
 :::
 
 ## GitHub Code Scanning (SARIF)
@@ -92,39 +94,39 @@ dowse check --sarif dowse.sarif
 ```
 
 ```yaml
-- uses: github/codeql-action/upload-sarif@v3
+- uses: github/codeql-action/upload-sarif@v4
   with:
     sarif_file: dowse.sarif
     category: dowse
 ```
 
-### 全部は出しません
+### It deliberately does not emit everything
 
-SARIF に出力するのは **findings（複数指標が重なった箇所）と閾値超えのみ**です。
+SARIF output is limited to **findings — places where several indicators overlap — and threshold violations**.
 
-全 smell を警告として並べると数千件になり、「優先順位を付ける」というツールの目的そのものを裏切ります。dowse は静的解析リンタの代わりではありません。
+Listing every smell as an alert produces thousands of entries and betrays the entire point of the tool, which is to give you a priority order. dowse is not a replacement for a static-analysis linter.
 
-解析条件（期間・除外件数・shallow かどうか）も `properties` に残るので、後から「何を見た結果か」を追えます。
+The analysis conditions (time window, exclusion counts, whether the clone was shallow) are kept in `properties`, so you can always tell what the result was based on.
 
-## テンプレート
+## Templates
 
-[templates/github-actions/](https://github.com/yhay81/dowse/tree/main/templates/github-actions) に 2 つ用意しています。
+Two are provided in [templates/github-actions/](https://github.com/yhay81/dowse/tree/main/templates/github-actions).
 
-| ファイル          | 用途                       |
-| ----------------- | -------------------------- |
-| `dowse-pr.yml`    | PR にリスク評価をコメント  |
-| `dowse-check.yml` | 品質ゲート + Code Scanning |
+| File              | Purpose                        |
+| ----------------- | ------------------------------ |
+| `dowse-pr.yml`    | Comment risk assessment on PRs |
+| `dowse-check.yml` | Quality gate + Code Scanning   |
 
-そのままコピーして使えます。閾値の決め方もコメントに書いてあります。
+Copy them as-is. They also document how to choose thresholds.
 
-## モノレポでの実行時間
+## Runtime on a monorepo
 
-参考値（3,920 コミット / 40 パッケージ / 2,238 ファイル）:
+For reference — 3,920 commits, 40 packages, 2,238 files:
 
-| コマンド                 | 時間     |
-| ------------------------ | -------- |
-| `analyze`                | 約 7 秒  |
-| `analyze --verify-churn` | 約 12 秒 |
-| `diff`                   | 約 8 秒  |
+| Command                  | Time  |
+| ------------------------ | ----- |
+| `analyze`                | ~7 s  |
+| `analyze --verify-churn` | ~12 s |
+| `diff`                   | ~8 s  |
 
-CI に入れても支障のない範囲です。
+Comfortably within what you can afford in CI.

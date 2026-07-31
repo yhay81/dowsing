@@ -3,41 +3,41 @@ layout: home
 
 hero:
   name: dowse
-  text: どこを直せば一番効くのか
-  tagline: TypeScript モノレポのための振る舞いベースコード分析。git 履歴とコード構造を掛け合わせ、投資対効果の高い場所だけを指し示します。
+  text: Find where fixing pays off
+  tagline: Behavioral code analysis for TypeScript monorepos. It crosses your git history with your code structure and points at the few places worth your time.
   actions:
     - theme: brand
-      text: はじめる
+      text: Get started
       link: /guide/quick-start
     - theme: alt
-      text: dowse とは
+      text: What is dowse?
       link: /guide/what-is-dowse
     - theme: alt
       text: GitHub
       link: https://github.com/yhay81/dowse
 
 features:
-  - title: 全部は直せない、を前提にする
-    details: 静的解析は何千件もの警告を等価に並べます。dowse は「頻繁に変更される × 複雑」なコードだけを hotspot として抽出し、優先順位を付けます。複雑でも誰も触らないコードは提案しません。
-  - title: モノレポとパッケージ境界が第一級
-    details: pnpm / bun / npm / yarn workspaces と Turborepo / Nx / Vite+ を直接読み、パッケージグラフの上で分析します。依存関係がないのに毎回一緒に変わるパッケージ ―― 構造に現れない結合を検出します。
-  - title: 式をすべて公開している
-    details: Code Health のスコアは「どの smell が何点引いたか」まで分解表示され、手で再計算できます。閾値も重みも仮説であることを明示し、リポジトリごとに校正できます。
-  - title: 変更頻度が本物か検証する
-    details: git の行 diff は意味の変化を判定できません。AST を比較して、リネーム・整形・コメント修正だけの「偽の変更頻度」を見分けます。
-  - title: エージェントが第一の消費者
-    details: MCP サーバと Claude Code プラグインを同梱。「次にどこを直すべきか」をコーディングエージェントが直接クエリできます。
-  - title: 効いたことを実測する
-    details: 提案するだけでなく、実際に直させ、型チェックとテストで検証し、複雑度がどれだけ改善したかを数値で返します。予測ではなく実測です。
+  - title: Assumes you can't fix everything
+    details: Static analysis hands you thousands of equally-weighted warnings. dowse surfaces only code that is both changed often and complex, and ranks it. Code that is complex but nobody touches is left alone — fixing it pays nothing.
+  - title: Monorepos and package boundaries are first-class
+    details: It reads pnpm / bun / npm / yarn workspaces and Turborepo / Nx / Vite+ directly, and analyses on top of the package graph. That is how it finds packages that always change together while having no dependency between them.
+  - title: Every formula is published
+    details: A Code Health score breaks down to which smell cost how many points, so you can recompute it by hand. Thresholds and weights are labelled as the hypotheses they are, and you can calibrate them per repository.
+  - title: Verifies that change frequency is real
+    details: A git line diff cannot tell whether meaning changed. dowse compares the AST of each revision to separate real edits from renames, reformatting, and comment-only churn.
+  - title: Built for coding agents
+    details: An MCP server and a Claude Code plugin ship with it. Your agent can ask "where should I refactor next?" and get an answer grounded in your history.
+  - title: Measures whether it actually helped
+    details: It does not stop at advice. It applies the fix, verifies it with your type checker and tests, and reports how much complexity actually went down. Measured, not predicted.
 ---
 
-## 30 秒で試す
+## Thirty seconds
 
 ```bash
 npx dowse analyze
 ```
 
-git 履歴のある TypeScript モノレポで実行すると、hotspot ランキング・パッケージリスク・隠れた結合が出ます。設定は要りません。
+Run it in a TypeScript monorepo with git history. You get a hotspot ranking, per-package risk, and hidden coupling. There is nothing to configure.
 
 ```
 ⚠ Top hotspots (complexity=loc):
@@ -48,22 +48,22 @@ git 履歴のある TypeScript モノレポで実行すると、hotspot ラン�
 │ 2 │ services/api/tests/db/…test.ts │ 0.997 │ 100pct │ 100pct │     128 │
 └───┴────────────────────────────────┴───────┴────────┴────────┴─────────┘
 
-🔗 Hidden coupling — 依存関係がないのに同時に変更されるパッケージ (1):
+🔗 Hidden coupling — packages that change together with no dependency (1):
 │ @acme/admin-web │ @acme/customer-web │ 33% │ 91 │ hidden ⚠ │
 ```
 
-## 何が違うのか
+## How it differs
 
-このジャンルを切り拓いたのは [CodeScene](https://codescene.com/) です。dowse はその核心的洞察 ―― **すべてのコードは等価ではない** ―― を踏襲しつつ、CodeScene が構造的に弱い領域を狙っています。
+[CodeScene](https://codescene.com/) created this category. dowse keeps its central insight — **not all code is equal** — and aims at the places where a general-purpose tool is structurally weak.
 
-|              | CodeScene                        | dowse                           |
-| ------------ | -------------------------------- | ------------------------------- |
-| モノレポ     | フォルダの集まりとして後付け対応 | **パッケージグラフが第一級**    |
-| スコアの根拠 | 式・閾値が非公開                 | **全公開・手で再計算できる**    |
-| 変更頻度の質 | 型リネームで誇張されると自認     | **AST 比較で偽 churn を除外**   |
-| bus factor   | リポジトリ / ファイル単位        | **パッケージ単位**              |
-| 修正         | 提案まで                         | **直して検証し、改善幅を実測**  |
-| 対象言語     | 39 言語                          | TS/TSX のみ（これが強みの源泉） |
-| 価格         | 有料（per-active-author）        | MIT                             |
+|                  | CodeScene                          | dowse                                           |
+| ---------------- | ---------------------------------- | ----------------------------------------------- |
+| Monorepos        | Retrofitted as folders             | **Package graph is first-class**                |
+| Score provenance | Formulas and thresholds are closed | **Fully published, recomputable by hand**       |
+| Churn quality    | Admits renames inflate it          | **AST comparison removes false churn**          |
+| Bus factor       | Repository or file level           | **Per package**                                 |
+| Fixing           | Advice only                        | **Applies, verifies, measures the delta**       |
+| Languages        | 39                                 | TS/TSX only — that is where the edge comes from |
+| Price            | Paid, per active author            | MIT                                             |
 
-多言語対応が必要なら CodeScene のほうが適しています。dowse は TypeScript モノレポに全振りすることで精度を取っています。
+If your codebase spans many languages, CodeScene is the better fit. dowse trades breadth for precision on TypeScript monorepos.

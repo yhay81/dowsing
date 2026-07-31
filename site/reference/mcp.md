@@ -1,5 +1,5 @@
 ---
-description: "エージェントへ公開している tool"
+description: "The tools exposed to agents"
 ---
 
 # MCP tools
@@ -8,18 +8,18 @@ description: "エージェントへ公開している tool"
 dowse mcp [dir]
 ```
 
-stdio で MCP サーバを起動します。導入方法は [エージェント統合](../guide/agents) を参照してください。
+Starts the MCP server over stdio. See [Coding agents](../guide/agents) for setup.
 
-すべての tool は結果に**解析条件**（期間・除外件数・shallow かどうか・使用した式）を `note` として添えて返します。
+Every tool attaches the **analysis conditions** — time window, exclusion counts, whether the clone was shallow, and the formulas used — as a `note` on the result.
 
 ---
 
 ## dowse_findings
 
-複数の指標が重なった「まず見るべき場所」を優先度順に返します。**エージェントの起点はここです。**
+Returns the places where several indicators overlap, in priority order. **This is where an agent should start.**
 
 ```ts
-{ top?: number }   // 既定 10
+{ top?: number }   // default 10
 ```
 
 ```json
@@ -29,35 +29,35 @@ stdio で MCP サーバを起動します。導入方法は [エージェント�
       "kind": "hotspot-file",
       "target": "services/api/src/runtime.ts",
       "severity": 0.999,
-      "summary": "頻繁に変更され複雑（255 commits, 857 LoC）",
+      "summary": "changed often and complex (255 commits, 857 LoC)",
       "evidence": { "score": 0.999, "commits": 255, "loc": 857, "authors": 3 }
     }
   ]
 }
 ```
 
-`kind` は `hotspot-file` / `hidden-coupling` / `hotspot-package` / `bus-factor` / `unhealthy-package` / `unused-dependency`。
+`kind` is one of `hotspot-file`, `hidden-coupling`, `hotspot-package`, `bus-factor`, `unhealthy-package`, `unused-dependency`.
 
 ---
 
 ## dowse_hotspots
 
-hotspot 上位を返します。
+Returns the top hotspots.
 
 ```ts
-{ top?: number, package?: string }   // 既定 10
+{ top?: number, package?: string }   // default 10
 ```
 
-score が 0 のファイル（＝変更されていないファイル）は含まれません。
+Files with a score of 0 — meaning they were never changed — are not included.
 
 ---
 
 ## dowse_hidden_coupling
 
-依存関係がないのに繰り返し同時に変更されているパッケージ対を返します。
+Returns package pairs that are repeatedly changed together despite having no dependency between them.
 
 ```ts
-{ top?: number, includeObvious?: boolean }   // 既定 20 / false
+{ top?: number, includeObvious?: boolean }   // default 20 / false
 ```
 
 ```json
@@ -79,22 +79,22 @@ score が 0 のファイル（＝変更されていないファイル）は含�
 
 ## dowse_explain_coupling
 
-2 つの対象が**なぜ**一緒に変わるのかを説明します。`dowse_hidden_coupling` で見つけたペアの裏取りに使います。
+Explains **why** two targets change together. Use it to confirm what a pair from `dowse_hidden_coupling` actually is.
 
 ```ts
 { a: string, b: string, topFiles?: number, topCommits?: number }
 ```
 
-実際に共変更しているファイルの組、関与ファイル、代表コミットが返るので、結合の実体（コピーされたコードなのか、設計上の規約なのか）を判別できます。
+It returns the file pairs that actually co-change, the files involved, and representative commits — enough to tell duplicated code apart from a deliberate protocol.
 
 ---
 
 ## dowse_verify_churn
 
-指定ファイルの変更頻度が「本物」かを AST 比較で検証します。
+Verifies by AST comparison whether a file's change frequency is real.
 
 ```ts
-{ files: string[], maxRevisions?: number }   // 最大 20 ファイル / 既定 40 リビジョン
+{ files: string[], maxRevisions?: number }   // up to 20 files / 40 revisions
 ```
 
 ```json
@@ -117,23 +117,23 @@ score が 0 のファイル（＝変更されていないファイル）は含�
 }
 ```
 
-`effectiveRatio` が 0.8 を下回るなら、その変更頻度はリネームや整形で水増しされています。
+An `effectiveRatio` below 0.8 means that change frequency is inflated by renames or reformatting.
 
 ---
 
 ## dowse_package_risk
 
-パッケージの hotspot / Code Health / bus factor をまとめて返します。あるパッケージを触る前や、担当者の異動を検討するときに使います。
+Returns hotspot, Code Health, and bus factor for a package together. Useful before touching a package, or when weighing a team change.
 
 ```ts
-{ package?: string, top?: number }   // 省略時は全パッケージをリスク順
+{ package?: string, top?: number }   // omit the name to get all packages by risk
 ```
 
 ---
 
 ## dowse_health_breakdown
 
-Code Health が何点引かれているかを smell 単位で完全に分解して返します。
+Returns the full smell-by-smell breakdown of a Code Health score.
 
 ```ts
 {
@@ -153,7 +153,7 @@ Code Health が何点引かれているかを smell 単位で完全に分解し�
         "threshold": 15,
         "severity": 1.0,
         "locations": ["validateConfig (cognitive=50, L3)"],
-        "explanation": "ネストや制御フローの入り組みが理解コストを直接押し上げる"
+        "explanation": "nesting and tangled control flow directly raise the cost of understanding"
       }
     ],
     "locBaselineScore": 10.0,
@@ -169,13 +169,13 @@ Code Health が何点引かれているかを smell 単位で完全に分解し�
 }
 ```
 
-`locBaselineScore` との差が小さいなら、その health は実質ファイル長の言い換えです。
+If the gap to `locBaselineScore` is small, that health score is file length in disguise.
 
 ---
 
 ## dowse_file_metrics
 
-ファイル単位のメトリクス内訳（LoC / cyclomatic / cognitive / churn / hotspot スコアの構成要素）を返します。
+Returns the metric breakdown for one file — LoC, cyclomatic, cognitive, churn, and the components of the hotspot score.
 
 ```ts
 {
@@ -183,13 +183,13 @@ Code Health が何点引かれているかを smell 単位で完全に分解し�
 }
 ```
 
-見つからない場合は部分一致の候補を `didYouMean` で返します。
+If the file is not found, near matches are returned as `didYouMean`.
 
 ---
 
 ## dowse_refresh
 
-解析キャッシュを破棄し、次回のクエリで再解析させます。大きな変更を加えた後に使います。
+Drops the analysis cache so the next query re-analyses. Use it after a large change.
 
 ```ts
 {

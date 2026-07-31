@@ -1,135 +1,135 @@
 ---
-description: "数字をどう解釈し、何を無視すべきか"
+description: "How to interpret the numbers, and what to ignore"
 ---
 
-# 結果の読み方
+# Reading the results
 
-数字をどう解釈するか、そして**何を無視すべきか**。
+How to read the numbers — and, just as important, **what to ignore**.
 
-## hotspot スコア
+## The hotspot score
 
 ```
-score = rank(変更頻度) × rank(複雑度)
+score = rank(change frequency) × rank(complexity)
 ```
 
-0〜1 の値で、**両方が高いものだけ**が上位に来ます。
+A value from 0 to 1. Only files that are high on **both** rise to the top.
 
-| 状況                   | score | 解釈                                     |
-| ---------------------- | ----- | ---------------------------------------- |
-| 頻繁に変更 × 複雑      | 高い  | 投資対効果が最も高い。ここから手を付ける |
-| 複雑だが誰も触らない   | **0** | 直しても ROI はほぼゼロ。放置してよい    |
-| 頻繁に変更されるが単純 | 低い  | 問題になっていない                       |
+| Situation                     | Score | What it means                              |
+| ----------------------------- | ----- | ------------------------------------------ |
+| Changed often × complex       | High  | Highest return on effort. Start here.      |
+| Complex but nobody touches it | **0** | Fixing it returns nothing. Leave it alone. |
+| Changed often but simple      | Low   | Not causing you problems.                  |
 
-::: tip 変更が一度もないファイルは必ず 0 になります
-「複雑だが安定している」コードを提案しないためです。動いていて誰も触らないコードを綺麗にしても、得られるものはありません。
+::: tip A file with no changes is always exactly 0
+That is deliberate: it stops the tool from recommending code that is complex but stable. Cleaning up something that works and that nobody touches buys you nothing.
 :::
 
-### ランクであって絶対値ではない
+### It is a rank, not an absolute
 
-score はリポジトリ内での**相対順位**です。「score 0.9 だから危険」ではなく「このリポジトリの中で上位 10% に入る」という意味です。リポジトリをまたいだ比較には使えません。
+The score is a **relative position within this repository**. "Score 0.9" does not mean "dangerous"; it means "in the top 10% of this repo". It is not comparable across repositories.
 
-## テストファイルが上位に来るのは正常
+## Test files in the top ranks are normal
 
-実データではテストファイルが hotspot 上位に多く現れます。これはバグではありません。テストのメンテナンスも実コストであり、頻繁に壊れて直されるテストは実際に問題です。
+On real data, test files show up high. That is not a bug. Maintaining tests is real cost, and a test that breaks and gets fixed constantly is a genuine problem.
 
-プロダクションコードだけを見たい場合は、結果を絞り込んでください。
+If you only want production code, filter the results.
 
-## change coupling の degree
+## Coupling degree
 
 ```
 degree(A,B) = 2·|A∩B| / (|A|+|B|)
 ```
 
-**degree が低くても shared が多ければ重要です。** 活発なパッケージ同士は分母（それぞれの総変更回数）が大きくなるため、degree は下がります。
+**A low degree with a high co-change count still matters.** For two very active packages the denominator — their total number of changes — is large, which pushes the degree down.
 
-| ペア  | degree | 共変更 | 解釈                                                                       |
-| ----- | ------ | ------ | -------------------------------------------------------------------------- |
-| A ↔ B | 26%    | 90 回  | 既定閾値（30%）に届かないが、**90 回一緒に変わっている事実は無視できない** |
+| Pair  | Degree | Co-changes | Reading                                                                     |
+| ----- | ------ | ---------- | --------------------------------------------------------------------------- |
+| A ↔ B | 26%    | 90         | Below the 30% default, but **90 shared commits is not something to ignore** |
 
-既定の閾値で出てこない場合は下げてください。
+If nothing appears at the default threshold, lower it.
 
 ```bash
 dowse coupling --hidden --min-degree 15
 ```
 
-## 隠れた結合の 2 つの顔
+## Hidden coupling has two faces
 
-`kind: "hidden"` は「依存グラフに辺がないのに共変更している」ことしか意味しません。**それが問題かどうかは中身次第**です。実際の例を 2 つ挙げます。
+`kind: "hidden"` only means "these change together and there is no edge between them in the dependency graph". **Whether that is a problem depends entirely on what is behind it.** Two real examples.
 
-### 問題があるケース: 重複コード
-
-```
-@acme/admin-web ↔ @acme/customer-web   33%, 91 回
-  src/lib/server-api.ts ↔ src/lib/server-api.ts   13 回
-  src/app/(authed)/page.tsx ↔ 同名ファイル          15 回
-```
-
-同名のファイルが両方に存在し、同じ変更が手作業でコピーされていました。共通パッケージへの抽出候補です。
-
-### 問題がないケース: 設計上のプロトコル
+### A real problem: duplicated code
 
 ```
-@acme/api-contract ↔ @acme/audit-event-names   25%, 49 回
-  openapi.json ↔ audit-event-names/src/index.ts   34 回
+@acme/admin-web ↔ @acme/customer-web   33%, 91 times
+  src/lib/server-api.ts ↔ src/lib/server-api.ts   13
+  src/app/(authed)/page.tsx ↔ same path            15
 ```
 
-「API を追加したら監査イベント名も追加する」という**設計上妥当な規約**でした。直す必要はありません。
+Identically named files on both sides, with the same edit copied by hand. A candidate for extraction into a shared package.
 
-::: warning 必ず中身を確認してください
-`dowse why <a> <b>` を実行せずに「結合しているから直すべき」と判断しないでください。この 2 つは数字の上では同じ「hidden coupling」です。
+### Not a problem: a deliberate protocol
+
+```
+@acme/api-contract ↔ @acme/audit-event-names   25%, 49 times
+  openapi.json ↔ audit-event-names/src/index.ts   34
+```
+
+This was the convention "when you add an API, add its audit event name" — reasonable by design. Nothing to fix.
+
+::: warning Always look at what is behind it
+Do not conclude "they are coupled, so fix it" without running `dowse why <a> <b>`. Numerically, those two examples are the same "hidden coupling".
 :::
 
-## Code Health と LoC ベースライン
+## Code Health and the LoC baseline
 
-health の隣に必ず「LoC だけで決めた場合のスコア」が併記されます。
+Every health score is printed next to **the score you would get from lines of code alone**.
 
-| ファイル               | health | LoC ベースライン | 解釈                                                         |
-| ---------------------- | ------ | ---------------- | ------------------------------------------------------------ |
-| `env-guard.ts` | 4.9    | 10.0             | **短いが密**。行数だけ見ると見落とす                         |
-| `big-but-simple.ts`    | 8.0    | 8.0              | 差がない = health は実質「ファイルが大きい」と言っているだけ |
+| File                   | Health | LoC baseline | Reading                                                     |
+| ---------------------- | ------ | ------------ | ----------------------------------------------------------- |
+| `env-guard.ts` | 4.9    | 10.0         | **Short but dense.** Counting lines would miss it.          |
+| `big-but-simple.ts`    | 8.0    | 8.0          | No gap — the health score is just saying "this file is big" |
 
-差が小さい場合、その health スコアは**ファイル長の言い換え**でしかありません。「大きいファイルだ」以上の指摘をしないでください。
+When the gap is small, that health score is **file length in disguise**. Do not read more into it than "this file is large".
 
-## 閾値はすべて仮説です
+## Every threshold is a hypothesis
 
-| 閾値                | 既定 | 出典            |
-| ------------------- | ---- | --------------- |
-| cyclomatic 警告     | 10   | McCabe / ESLint |
-| cognitive 警告      | 15   | SonarSource     |
-| coupling 最小結合度 | 30%  | Code Maat       |
-| minor contributor   | < 5% | Bird et al.     |
+| Threshold               | Default | Source          |
+| ----------------------- | ------- | --------------- |
+| Cyclomatic warning      | 10      | McCabe / ESLint |
+| Cognitive warning       | 15      | SonarSource     |
+| Minimum coupling degree | 30%     | Code Maat       |
+| Minor contributor       | < 5%    | Bird et al.     |
 
-いずれも文献に基づいていますが、**あなたのリポジトリに合っている保証はありません**。すべて設定で変更できます。現状を測ってから校正してください。
+Each has a basis in the literature, but **none of them is guaranteed to fit your repository**. All are configurable. Measure where you are, then calibrate. See [Why these metrics](../metrics/foundations) for where each number comes from.
 
-## bus factor は人ではなくリスクの話
+## Bus factor is about risk, not people
 
-bus factor 1 は「この人がボトルネックだ」ではなく「**このパッケージは知識が集中していて、担当者が抜けると保守できなくなる**」という意味です。
+Bus factor 1 does not mean "this person is a bottleneck". It means **the knowledge of this package sits with one person, and if they leave, it becomes unmaintainable**.
 
-::: danger 個人の評価に使わないでください
-開発者名を成績のように並べる用途は明確に非推奨です。これはチームが構造的リスクを把握するための指標です。Tornhill も同じ警告をしています。
+::: danger Do not use it to evaluate individuals
+Ranking developers by these numbers is explicitly discouraged. This is an indicator for a team to understand structural risk. Tornhill gives the same warning.
 :::
 
-また、bus factor の計算は `.mailmap` による同一人物の統合と bot 除外が前提です。同じ人が複数のメールアドレスを使っていると、**bus factor を過大評価**します（実際より安全に見えてしまう）。
+The calculation also depends on `.mailmap` merging identities and on bot commits being excluded. If one person commits under several addresses, dowse will **overestimate** the bus factor — the package will look safer than it is.
 
-## 除外されているもの
+## What has been excluded
 
-すべての実行で、除外した件数が表示されます。
+Every run reports what it removed.
 
 ```
 excluded: 6 merge, 0 bot, 1 format-only, 0 ignore-revs (51 large changesets flagged)
 ```
 
-| 種類                            | 理由                                                                 |
-| ------------------------------- | -------------------------------------------------------------------- |
-| merge コミット                  | 変更の実体を持たない                                                 |
-| bot コミット                    | dependabot 等が ownership を歪める                                   |
-| format-only                     | 空白だけの変更が churn を膨らませる                                  |
-| ignore-revs                     | `.git-blame-ignore-revs` の記載を尊重                                |
-| 巨大 changeset（50 ファイル超） | tangled commit で偽の結合を生む（coupling のみ除外、churn には含む） |
+| Kind                          | Why                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| Merge commits                 | They carry no change of their own                                               |
+| Bot commits                   | dependabot and friends distort ownership                                        |
+| Format-only                   | Whitespace-only edits inflate churn                                             |
+| ignore-revs                   | Honours `.git-blame-ignore-revs`                                                |
+| Large changesets (> 50 files) | Tangled commits fabricate coupling — excluded from coupling only, kept in churn |
 
-また、生成コード（`generated/`、`*.gen.ts`）とロックファイルは既定で対象外です。
+Generated code (`generated/`, `*.gen.ts`) and lockfiles are out of scope by default.
 
-## 次に読む
+## Next
 
-- [メトリクスの定義](../metrics/) ―― 式の詳細と根拠
-- [履歴データの落とし穴](../design/09-pitfalls) ―― なぜこれらを除外するのか
+- [Every formula](../metrics/) — the definitions in full
+- [Trusting the data](../metrics/data-quality) — why these exclusions exist

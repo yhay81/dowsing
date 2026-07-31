@@ -1,31 +1,31 @@
 ---
-description: "解析結果の構造"
+description: "The structure of the analysis result"
 ---
 
-# dowse.json スキーマ
+# dowse.json schema
 
-`dowse analyze` は解析結果を `.dowse/dowse.json` に出力します。CLI 表示・HTML レポート・MCP・CI 連携は**すべてこの単一のファイルを消費**します。再解析なしで複数の出力を得るためです。
+`dowse analyze` writes its result to `.dowse/dowse.json`. The CLI display, the HTML report, MCP, and the CI integration **all consume that single file** — so you can get several outputs without re-analysing.
 
-スキーマは [zod](https://zod.dev/) で定義され、**出力時に必ず自己検証**されます（出力 = スキーマ）。
+The schema is defined with [zod](https://zod.dev/) and **self-validated on every write**: the output is the schema.
 
-::: warning schemaVersion 0 のあいだは互換保証がありません
-フィールドの追加・変更が予告なく入ります。安定するまでは自動化に組み込む際に注意してください。
+::: warning No compatibility guarantee while schemaVersion is 0
+Fields may be added or changed without notice. Be careful about building automation on it until it stabilises.
 :::
 
-## 全体構造
+## Overall shape
 
 ```ts
 {
   schemaVersion: 0,
-  meta: { ... },          // 生成日時・git の解析条件と除外件数
-  workspace: { ... },     // パッケージ一覧とツール検出結果
-  files: [ ... ],         // hotspot score 降順
-  packages: [ ... ],      // hotspotSum 降順
-  packageGraph: { ... },  // 宣言依存 + 実 import
-  coupling: { ... },      // change coupling（git 履歴がなければ null）
-  findings: [ ... ],      // 合成インサイト（severity 降順）
-  authors: [ ... ],       // 貢献者（mailmap 正規化・bot 除外後）
-  config: { ... }         // 使用した式・閾値・重み
+  meta: { ... },          // generation time, git window, exclusion counts
+  workspace: { ... },     // package list and detected tooling
+  files: [ ... ],         // descending hotspot score
+  packages: [ ... ],      // descending hotspotSum
+  packageGraph: { ... },  // declared dependencies + actual imports
+  coupling: { ... },      // change coupling (null without git history)
+  findings: [ ... ],      // synthesised insights, descending severity
+  authors: [ ... ],       // contributors, after mailmap and bot removal
+  config: { ... }         // the formulas, thresholds, and weights used
 }
 ```
 
@@ -39,32 +39,32 @@ description: "解析結果の構造"
   git: {
     since: string,
     until: string | null,
-    commitCount: number,    // 除外適用後
-    shallow: boolean,       // true なら結果は信用できない
+    commitCount: number,    // after exclusions
+    shallow: boolean,       // if true, do not trust the result
     exclusions: {
       merges: number,
       bots: number,
       formatOnly: number,
       ignoreRevs: number,
-      largeChangesets: number   // coupling のみ除外（churn には含む）
+      largeChangesets: number   // excluded from coupling only, kept in churn
     }
-  } | null                  // git 履歴がなければ null
+  } | null                  // null when there is no git history
 }
 ```
 
-除外件数を必ず含めるのは、**何を見て何を見なかったかが分からない数字は信用できない**からです。
+Exclusion counts are always included because **a number whose scope you cannot see is not a number you can act on**.
 
 ## files[]
 
 ```ts
 {
-  path: string,             // リポジトリルート相対（posix）
+  path: string,             // repo-root relative, posix
   package: string | null,
   lines: number,
-  loc: number,              // コメント・空行を除いた実効行数
+  loc: number,              // effective lines, comments and blanks removed
   complexity: {
-    cyclomatic: number,     // ファイル合計
-    cyclomaticMax: number,  // 最も複雑な関数
+    cyclomatic: number,     // file total
+    cyclomaticMax: number,  // the most complex function
     cognitive: number,
     cognitiveMax: number
   },
@@ -79,15 +79,15 @@ description: "解析結果の構造"
   hotspot: {
     score: number,          // rank(freq) × rank(complexity)
     components: {
-      changeFrequency: number,   // 生値
-      complexity: number,        // 生値
-      frequencyRank: number,     // パーセンタイル
+      changeFrequency: number,   // raw
+      complexity: number,        // raw
+      frequencyRank: number,     // percentile
       complexityRank: number,
-      frequencyMinmax: number,   // min-max 正規化も保持
+      frequencyMinmax: number,   // min-max normalisation kept too
       complexityMinmax: number
     }
   },
-  churnVerification: {      // --verify-churn 指定時のみ
+  churnVerification: {      // only with --verify-churn
     rawCommits: number,
     effectiveCommits: number,
     effectiveRatio: number,
@@ -105,17 +105,17 @@ description: "解析結果の構造"
       kind: "complex-method" | "high-cognitive-complexity"
           | "large-file" | "many-arguments",
       severity: number,     // 0–1
-      penalty: number,      // この smell が引いた点数
-      value: number,        // 実測値
+      penalty: number,      // points this smell cost
+      value: number,        // measured value
       threshold: number,
-      locations: string[],  // 関数名と行番号
-      explanation: string   // なぜ問題なのか
+      locations: string[],  // function names and line numbers
+      explanation: string   // why it is a problem
     }],
-    locBaselineScore: number,  // LoC だけで決めた場合のスコア
+    locBaselineScore: number,  // the score you would get from LoC alone
     baselineDelta: number      // score − locBaselineScore
   },
   ownership: {
-    mainDeveloper: string | null,   // 追加行数ベース
+    mainDeveloper: string | null,   // by added lines
     mainDeveloperShare: number,
     minorContributors: number,      // ownership < 5%
     contributors: number
@@ -123,7 +123,7 @@ description: "解析結果の構造"
 }
 ```
 
-`hotspot.components` に生値と 2 種類の正規化をすべて保持しているのは、**スコアを手で再計算できるようにする**ためです。
+`hotspot.components` keeps the raw values and both normalisations so that **you can recompute the score by hand**.
 
 ## packages[]
 
@@ -135,7 +135,7 @@ description: "解析結果の構造"
   churnCommits: number,
   hotspotSum: number,
   hotspotLocWeighted: number,
-  health: number | null,          // LoC 重み付き平均
+  health: number | null,          // LoC-weighted mean
   busFactor: {
     busFactor: number,
     files: number,
@@ -153,21 +153,21 @@ description: "解析結果の構造"
   edges: [{
     from: string,
     to: string,
-    declared: boolean,        // package.json に宣言あり
-    imported: boolean,        // 実際に import されている
+    declared: boolean,        // declared in package.json
+    imported: boolean,        // actually imported
     importingFiles: number,
-    typeOnly: boolean         // すべて type-only import
+    typeOnly: boolean         // every import is type-only
   }]
 }
 ```
 
-`declared && !imported` は不要依存、`!declared && imported` は phantom dependency です。
+`declared && !imported` is an unused dependency; `!declared && imported` is a phantom dependency.
 
 ## coupling
 
 ```ts
 {
-  filters: {                  // 適用したフィルタ（式の透明性）
+  filters: {                  // the filters applied — formula transparency
     minRevisions: number,
     minShared: number,
     minDegree: number,
@@ -177,7 +177,7 @@ description: "解析結果の構造"
   excludedLargeChangesets: number,
   files: [{ a, b, shared, revisionsA, revisionsB,
             degree, confidenceAtoB, confidenceBtoA }],
-  packages: [{ ...同上,
+  packages: [{ ...same as above,
     kind: "hidden" | "type-only" | "declared-only" | "obvious",
     dependencyDirection: "a->b" | "b->a" | "both" | null
   }]
@@ -193,11 +193,11 @@ description: "解析結果の構造"
   target: string,
   severity: number,
   summary: string,
-  evidence: Record<string, string | number>   // 根拠となる数値
+  evidence: Record<string, string | number>   // the numbers behind it
 }
 ```
 
-`evidence` には必ずスコアの根拠が入ります。**根拠のない finding は出しません。**
+`evidence` always carries the basis for the score. **A finding without evidence is not emitted.**
 
 ## config
 
@@ -209,15 +209,15 @@ description: "解析結果の構造"
 }
 ```
 
-閾値と重みを出力に含めるのは、**そのスコアを再現するのに必要な情報をすべて残す**ためです。
+Thresholds and weights are part of the output so that **everything needed to reproduce the score is in the file**.
 
-## 使い方の例
+## Examples
 
 ```bash
 dowse analyze --json | jq '.files[0:5] | .[] | {path, score: .hotspot.score}'
 ```
 
 ```bash
-# health が低い順に 10 件
+# the ten lowest health scores
 dowse analyze --json | jq '[.files[] | {path, health: .health.score}] | sort_by(.health) | .[0:10]'
 ```

@@ -1,143 +1,142 @@
 ---
-description: "直して検証し、効果を実測する"
+description: "Fix it, verify it, and measure whether it helped"
 ---
 
-# 閉ループで直す
+# Closing the loop
 
-計測して終わりではなく、**直して、検証して、効果を実測する**ところまでを 1 コマンドで行います。
+Measuring is not the end. **Fix, verify, and measure the effect** — in one command.
 
-## なぜ実測するのか
+## Why measure at all
 
-「hotspot を直すと ROI が高い」というのは仮説です。実際に直してみて複雑度がどれだけ下がったかを測らなければ、その主張は検証されません。
+"Fixing hotspots gives the best return" is a hypothesis. Until you actually fix one and see how far the complexity moved, the claim is untested.
 
-dowse は修正前後の複雑度を計測して差分を返します。
+dowse measures complexity before and after, and reports the difference.
 
 ```
 packages/cli/src/analyze.ts
   cognitive -41 / cyclomatic -22 / LoC -111
-  検証: 型チェック ✓ / テスト ✓
-  コスト: $1.86
+  verified: typecheck ✓ / tests ✓
+  cost: $1.86
 ```
 
-## 必要なもの
+## What you need
 
-**Claude Code** がインストールされ、ログイン済みであること。
+**Claude Code**, installed and logged in.
 
 ```bash
 claude --version
 ```
 
-API キーの設定は要りません。既存の認証・権限設定にそのまま乗ります。Claude Code がない環境では `ANTHROPIC_API_KEY` があれば診断のみ動きます（修正の実行にはファイル編集のハーネスが必要なため）。
+No API key configuration required — it runs on your existing authentication and permission settings. Without Claude Code, an `ANTHROPIC_API_KEY` is enough for diagnosis only; applying a fix needs a harness that can edit files.
 
-## 診断だけする
+## Diagnose only
 
 ```bash
 dowse diagnose --top 3
 ```
 
-hotspot 上位を LLM が実際に読み、「なぜ危険か・どう直すか・どれくらいかかるか」を返します。
+An LLM reads the top hotspots and returns why they are risky, how to fix them, and roughly what it will cost.
 
 ```
 packages/cli/src/analyze.ts
-  なぜ危険か: 5つのサブコマンド実行関数が、共通オプションのパース・
-             JSON/人間向け出力の二重分岐・表示整形を1ファイル内で重複して抱えており、
-             表示ロジックとコマンド制御が分離されていない
-  見積もり: 中（半日）
-  手順:
-    1. couplingFilters と asProxy を純関数として切り出す
-       テストが書けるようになり、以後の出力変更が集計を壊さないことを確認できる
-  リスク:
-    - CLI の標準出力そのものが利用者向けの契約であり、列順の変更でも下流が壊れる
+  why risky: five subcommand entry points each re-implement option parsing,
+             the JSON/human output split, and table formatting inside one file;
+             display logic and command control are not separated
+  estimate: medium (half a day)
+  plan:
+    1. extract couplingFilters and asProxy as pure functions
+       makes them testable, so later output changes cannot silently break aggregation
+  risks:
+    - the CLI's stdout is itself a contract for users; even column order breaks downstream
 ```
 
-::: warning これは所見であって計測値ではありません
-決定的メトリクス（hotspot、health）とは明確に分離して扱ってください。LLM の読解に基づく意見です。
+::: warning This is an opinion, not a measurement
+Keep it clearly separate from the deterministic metrics (hotspot, health). It is a reading produced by an LLM.
 :::
 
-コストは件数に比例します。`--top` で制御してください（1 ファイルあたり数十円程度）。
+Cost is proportional to the number of files. Control it with `--top`.
 
-## 実際に直させる
+## Let it do the fix
 
 ```bash
 dowse fix
 ```
 
-最上位の hotspot を対象に、診断 → 修正 → 検証 → 効果計測を行います。ファイルを指定することもできます。
+Takes the top hotspot through diagnose → fix → verify → measure. You can also name a file.
 
 ```bash
 dowse fix packages/core/src/foo.ts
 ```
 
-### 既定は dry-run
+### Dry run by default
 
-変更は**必ず破棄されます**。検証と計測だけを行い、「もし直したらこうなる」を確認するモードです。
+The change is **always discarded**. The run verifies and measures so you can see what fixing it would do.
 
-実際に残すには `--apply` を付けます。
+To keep it, pass `--apply`.
 
 ```bash
 dowse fix --apply
 ```
 
-検証を通過した変更が作業ブランチに残ります。
+Changes that pass verification stay on a working branch.
 
-## 安全弁
+## The safety valves
 
-閉ループはファイルを書き換えるため、複数の安全弁を設けています。
+Because this loop rewrites files, several guards are in place.
 
-| 安全弁                   | 動作                                                 |
-| ------------------------ | ---------------------------------------------------- |
-| **未コミット変更の検出** | 作業ツリーが汚れていたら**実行を拒否**します         |
-| **ブランチ隔離**         | 作業は `dowse/fix-<target>-<sha>` ブランチで行います |
-| **独立した検証**         | 型チェックとテストを **dowse 側で実行**します        |
-| **diff 上限**            | 既定 400 行を超える変更は破棄します                  |
-| **dry-run 既定**         | `--apply` を明示しない限り変更は残りません           |
+| Guard                            | Behaviour                                         |
+| -------------------------------- | ------------------------------------------------- |
+| **Uncommitted change detection** | **Refuses to run** if the working tree is dirty   |
+| **Branch isolation**             | Works on `dowse/fix-<target>-<sha>`               |
+| **Independent verification**     | dowse runs the type check and tests **itself**    |
+| **Diff ceiling**                 | Discards changes larger than 400 lines by default |
+| **Dry run by default**           | Nothing is kept unless you pass `--apply`         |
 
-### 検証はエージェント任せにしません
+### Verification is not left to the agent
 
-エージェントの「直りました」という自己申告は根拠にしません。dowse が型チェックとテストを直接実行し、終了コードで判定します。
+An agent reporting "fixed it" is not evidence. dowse runs the type check and tests directly and decides on the exit code.
 
-実行系はリポジトリから判定します（`packageManager` フィールド → ロックファイルの順。
-どちらも無ければ npm）。pnpm でも bun でも yarn でも、そのリポジトリのやり方で走ります。
+It works out how to run them from the repository itself — the `packageManager` field first, then the lockfile, falling back to npm. pnpm, bun, yarn: it uses whatever that repository uses.
 
-失敗した変更は破棄され、失敗内容が表示されます。
+Failed changes are discarded and the failure is shown.
 
 ```
-packages/foo.ts: 型チェック が失敗したため変更を破棄しました
-  検証: 型チェック ✗ / テスト ✓
+packages/foo.ts: discarded — type check failed
+  verified: typecheck ✗ / tests ✓
   src/foo.ts(42,10): error TS2322: Type 'string' is not assignable to 'number'.
 ```
 
-::: tip 検証スクリプトがない場合
-`package.json` に typecheck / test スクリプトがないワークスペースでは、検証が 1 つも実行できません。この場合 dowse は「合格」とは報告せず、変更を破棄します。検証していないものを通してしまわないためです。
+::: tip When there are no verification scripts
+In a workspace whose `package.json` has neither a typecheck nor a test script, nothing can be verified. dowse then refuses to report a pass and discards the change, rather than letting through something it never checked.
 :::
 
-## 変更しないこともある
+## Sometimes it changes nothing
 
-エージェントが「改善の余地がない」と判断すれば、何も変更しません。
-
-```
-packages/core/src/metrics/churn.ts: エージェントは変更を加えませんでした
-  合計: 1 件中 0 件で複雑度が改善 / コスト $0.56
-```
-
-無理に変更しないのは正しい挙動です。すでに単純なファイルを機械的にいじっても価値はありません。
-
-## 結果の見方
+If the agent concludes there is nothing worth improving, it leaves the file alone.
 
 ```
-┌────────────────────┬──────┬───────────┬────────────┬──────┬────────┬───────┐
-│ target             │ 結果 │ cognitive │ cyclomatic │  LoC │ diff行 │  cost │
-├────────────────────┼──────┼───────────┼────────────┼──────┼────────┼───────┤
-│ src/analyze.ts     │ 適用 │       -41 │        -22 │ -111 │    439 │ $1.86 │
-└────────────────────┴──────┴───────────┴────────────┴──────┴────────┴───────┘
+packages/core/src/metrics/churn.ts: the agent made no changes
+  total: 0 of 1 improved / cost $0.56
 ```
 
-| 結果            | 意味                                   |
-| --------------- | -------------------------------------- |
-| 適用            | 検証を通過（dry-run なら計測後に破棄） |
-| 検証失敗 → 破棄 | 型チェックまたはテストが落ちた         |
-| 変更過大 → 破棄 | diff 上限を超えた                      |
-| 変更なし        | エージェントが改善不要と判断           |
-| 中断            | 未コミットの変更があった               |
+That is correct behaviour. Mechanically churning an already-simple file buys nothing.
 
-負の値が改善です。改善しなかった場合も、そのまま報告されます。
+## Reading the result
+
+```
+┌────────────────────┬─────────┬───────────┬────────────┬──────┬───────┬───────┐
+│ target             │ outcome │ cognitive │ cyclomatic │  LoC │ diff  │  cost │
+├────────────────────┼─────────┼───────────┼────────────┼──────┼───────┼───────┤
+│ src/analyze.ts     │ applied │       -41 │        -22 │ -111 │   439 │ $1.86 │
+└────────────────────┴─────────┴───────────┴────────────┴──────┴───────┴───────┘
+```
+
+| Outcome                  | Meaning                                                      |
+| ------------------------ | ------------------------------------------------------------ |
+| applied                  | Passed verification (discarded after measuring on a dry run) |
+| discarded — verification | Type check or tests failed                                   |
+| discarded — too large    | Exceeded the diff ceiling                                    |
+| no change                | The agent judged no improvement was needed                   |
+| aborted                  | The working tree had uncommitted changes                     |
+
+Negative numbers are improvements. When nothing improved, that is reported as it is.

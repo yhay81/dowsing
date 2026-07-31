@@ -1,93 +1,93 @@
 ---
-description: "CodeScene の洞察を TypeScript モノレポに特化して解き直す"
+description: "Behavioral code analysis, reworked for TypeScript monorepos"
 ---
 
-# dowse とは
+# What is dowse?
 
-## 解こうとしている問題
+## The problem it solves
 
-大規模な、特にモノレポのコードベースで、開発チームは常にこの問いに直面します。
+In a large codebase — a monorepo especially — a team keeps running into one question:
 
-> **限られた時間で、どこを直せば一番効くのか？**
+> **With the time we actually have, where do we fix things so it pays off most?**
 
-技術的負債は無限にあります。リファクタリング候補も無限にあります。でも時間は有限です。
+Technical debt is unbounded. Refactoring candidates are unbounded. Time is not.
 
-従来の静的解析（ESLint, SonarQube 等）は「ある時点のスナップショット」を見て、**すべての問題を等価に**並べます。何千件もの警告を生むだけで、優先順位を付けられません。そして **複雑だが誰も触らないコードを直しても、投資対効果はほぼゼロ**です。
+Conventional static analysis (ESLint, SonarQube) looks at a snapshot and lists **every problem as equally important**. It produces thousands of warnings and no priority. And fixing code that is complex but that **nobody ever touches** returns approximately nothing.
 
-## 核心的な洞察
+## The central insight
 
-この分野を切り拓いた [CodeScene](https://codescene.com/) の Adam Tornhill が示した洞察は単純です。
+Adam Tornhill, who created this field with [CodeScene](https://codescene.com/), put it simply:
 
-> **すべてのコードは等価ではない。「頻繁に触る × 複雑な」コード（= hotspot）だけが本当に問題で、そこに投資すれば ROI が最大化する。**
+> **Not all code is equal. Only code that is both changed often and complex — a hotspot — is genuinely a problem, and that is where investment pays off.**
 
-そして「頻繁に触る」は **git 履歴に書いてあります**。
+And "changed often" is already written down, in your git history.
 
-コード構造（静的解析）と変更履歴（version control mining）を掛け合わせる ―― これが **behavioral code analysis（振る舞いに基づくコード分析）** です。
+Crossing code structure (static analysis) with change history (version control mining) is **behavioral code analysis**.
 
-## dowse が加えるもの
+## What dowse adds
 
-dowse はこの洞察を TypeScript モノレポに特化して解き直します。
+dowse reworks that insight specifically for TypeScript monorepos.
 
-### 1. パッケージ境界を第一級に扱う
+### 1. Package boundaries are first-class
 
-CodeScene は 39 言語対応の汎用ツールで、モノレポは「フォルダの集まり」として後付け対応されています。npm/pnpm workspace や Turborepo/Nx のパッケージ境界・依存グラフを理解しません。
+CodeScene supports 39 languages, and monorepos are retrofitted onto it as "a collection of folders". It does not understand npm/pnpm workspaces, or the package boundaries and dependency graph of Turborepo/Nx.
 
-dowse は workspace 設定を直接読み、**パッケージグラフの上で**振る舞い分析します。その結果として得られるのが次の機能です。
+dowse reads your workspace configuration directly and runs the behavioral analysis **on top of the package graph**. Everything below follows from that.
 
-### 2. 隠れた結合を見つける
+### 2. It finds hidden coupling
 
-依存関係がないのに、繰り返し同時に変更されているパッケージ対 ―― **構造に現れない結合**です。
+Two packages with no dependency between them that keep being changed in the same commit — **coupling that never appears in the structure**.
 
-Nx や Turborepo の `affected` は「ビルド対象」を出しますが、こうした結合は見ません。依存グラフを見ているだけでは絶対に気づけない箇所です。
+`affected` in Nx or Turborepo tells you what to rebuild; it does not see this. Looking at the dependency graph alone, you cannot find it.
 
-実際のリポジトリでの検出例:
+A real detection:
 
 ```
-@acme/admin-web ↔ @acme/customer-web   結合度 33%、91 回の共変更、依存関係なし
+@acme/admin-web ↔ @acme/customer-web   33% coupling, 91 co-changes, no dependency
 ```
 
-`dowse why` で中身を見ると、`server-api.ts` や認証ページが両方にほぼ同一の形で存在し、「セッション失効時の再ログイン誘導を 3 面に追加」といったコミットで一緒に変更されていました。共有された抽象ではなく、コピーされたコードだったわけです。
+Running `dowse why` on that pair showed `server-api.ts` and the auth pages existing in near-identical form in both, changed together by commits like "add re-login prompt on session expiry to all three surfaces". Not a shared abstraction — copied code.
 
-### 3. 変更頻度が本物か検証する
+### 3. It checks whether change frequency is real
 
-git の行 diff は**意味の変化を判定できません**。識別子のリネーム、整形、コメント修正は行 diff 上は大きな変更に見え、変更頻度を膨らませます。CodeScene 自身も「型リネームで churn が誇張される」ことを弱点として認めています。
+A git line diff **cannot tell you whether the meaning changed**. Renaming an identifier, reformatting, or editing comments all look like large diffs and inflate change frequency. CodeScene itself lists "renaming a type inflates churn" as a known weakness.
 
-dowse は各リビジョンの **AST を比較**して、意味が変わっていない変更を見分けます。実測では、hotspot 上位 20 ファイルの 568 リビジョンのうち **55 件（9.7%）が偽の変更頻度**で、最悪のファイルは 42% が水増しでした。
+dowse compares the **AST of each revision** to identify changes that did not alter meaning. Measured on a real repository: of 568 revisions across the top 20 hotspots, **55 (9.7%) were false churn**, and the worst file was 42% inflated.
 
-### 4. スコアの根拠をすべて公開する
+### 4. It publishes how every score is derived
 
-CodeScene の Code Health は式・閾値・重みが非公開で、再現も検証もカスタマイズもできません。
+CodeScene's Code Health keeps its formulas, thresholds, and weights closed. You cannot reproduce it, verify it, or tune it.
 
-dowse はすべて公開します。
+dowse publishes all of it.
 
 ```
 health = 10 − Σ(weight × severity)
 ```
 
-そして「どの smell が何点引いたか」を関数名と行番号まで表示します。**手で再計算できる**ということです。
+And it shows **which smell cost how many points**, down to the function name and line number. Meaning: you can recompute it by hand.
 
-さらに「LoC だけで決めた場合のスコア」も併記します。両者の差が小さいなら、その health は実質ファイル長の言い換えでしかない ―― それを利用者が検証できるようにするためです。
+It also prints the score you would get **from lines of code alone**. If the two are close, that health score is just file length wearing a costume — and you should be able to see that for yourself.
 
-### 5. 直して、効果を実測する
+### 5. It fixes, then measures
 
-提案するだけでは「本当に効いたのか」は分かりません。dowse は実際に修正させ、型チェックとテストで検証し、**複雑度がどれだけ改善したかを数値で返します**。
+Advice alone never tells you whether it helped. dowse applies the change, verifies it with your type checker and tests, and reports **how much the complexity actually moved**.
 
 ```
 packages/cli/src/analyze.ts
   cognitive -41 / cyclomatic -22 / LoC -111
-  型チェック ✓  テスト ✓   $1.86
+  typecheck ✓  tests ✓   $1.86
 ```
 
-「ROI が最大」という主張を、予測ではなく実測で示します。
+The claim "this was the highest-ROI fix" is then a measurement, not a prediction.
 
-## dowse が向かないもの
+## What dowse is not for
 
-- **多言語のコードベース** ―― TS/TSX に全振りしています。汎用性は CodeScene に譲ります。
-- **git 履歴のない、または浅いリポジトリ** ―― 変更頻度が計算できないため、機能の半分が動きません。CI では `fetch-depth: 0` が必須です。
-- **個人の評価** ―― bus factor や ownership は**チームのリスク把握のための指標**です。開発者の成績表として使わないでください。Tornhill も同じ警告をしています。
+- **Multi-language codebases.** It is all-in on TS/TSX. For breadth, use CodeScene.
+- **Repositories with no or shallow git history.** Change frequency cannot be computed, so half the tool does nothing. In CI, `fetch-depth: 0` is mandatory.
+- **Evaluating people.** Bus factor and ownership are **risk indicators for a team**. Do not use them as a performance review. Tornhill gives the same warning.
 
-## 次に読む
+## Next
 
-- [クイックスタート](./quick-start) ―― 実際に動かしてみる
-- [結果の読み方](./reading-results) ―― 出力をどう解釈するか
-- [ビジョンと賭け](../design/00-vision) ―― なぜこの設計なのか
+- [Quick start](./quick-start) — run it
+- [Reading the results](./reading-results) — how to interpret the output, and what to ignore
+- [Why these metrics](../metrics/foundations) — the research each number comes from
