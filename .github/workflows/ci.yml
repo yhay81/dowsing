@@ -17,11 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write # SARIF を Code Scanning に上げるため
-      # upload-sarif は実行情報を読むために workflow-runs API を叩く。
-      # ジョブ単位で permissions を書くと既定が置き換わるので、これが無いと
-      # 「Resource not accessible by integration」で落ちる
-      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,14 +61,23 @@ jobs:
             --sarif dowse.sarif
 
       # SARIF の生成経路は「テンプレートに書いてあるが自分では動かしていない」
-      # 状態だった。上のゲートが落ちても SARIF は出したいので always()。
-      # fork からの PR には security-events: write が下りないので push のみ。
-      - name: Code Scanning へアップロード
-        if: always() && github.event_name == 'push'
-        uses: github/codeql-action/upload-sarif@v4
+      # 状態だった。生成は上のゲートで毎回走る。
+      #
+      # **Code Scanning には上げない。** このリポジトリは private で、private では
+      # SARIF の取り込みに GitHub Advanced Security（有料）が要るため
+      # 「Code scanning is not enabled for this repository」で落ちる。
+      # 公開リポジトリなら templates/github-actions/dowse-check.yml のとおり
+      # upload-sarif がそのまま使える（利用者側はそちらが正しい経路）。
+      #
+      # 成果物として残せば、生成が壊れたことには気づけるし中身も確認できる。
+      # ゲートが落ちても SARIF は見たいので always()。
+      - name: SARIF を成果物として保存
+        if: always()
+        uses: actions/upload-artifact@v5
         with:
-          sarif_file: dowse.sarif
-          category: dowse
+          name: dowse-sarif
+          path: dowse.sarif
+          if-no-files-found: error
 
       # 公開前に手で publint / attw を通したが、CI に無ければ次の変更で壊れる。
       # attw は ESM-only プロファイル。既定だと node10 と CJS require が赤くなるが、
