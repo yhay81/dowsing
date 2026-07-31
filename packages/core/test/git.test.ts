@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, rm, writeFile, appendFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { collectGitHistory } from "../src/git/log.js";
+import { collectGitHistory, parseGitLogStream } from "../src/git/log.js";
 import { computeChurn } from "../src/metrics/churn.js";
 
 let repo: string;
@@ -120,5 +120,43 @@ describe("collectGitHistory", () => {
     expect(a?.commits).toBe(2);
     expect(a?.authors).toBe(2);
     expect((a?.firstSeen ?? "") < (a?.lastChanged ?? "")).toBe(true);
+  });
+});
+
+describe("parseGitLogStream のチャンク境界", () => {
+  const HEADER = ["h1", "2026-01-01 00:00:00 +0900", "作者", "a@example.com"];
+
+  function tokens(subject: string): string {
+    return `C\0${HEADER.join("\0")}\0${subject}\n1\t0\tsrc/日本語.ts\0`;
+  }
+
+  /** 1 バイトずつ Buffer に切って流す（最悪のチャンク境界） */
+  async function* byteByByte(text: string): AsyncGenerator<Buffer> {
+    const buf = Buffer.from(text, "utf8");
+    for (const byte of buf) yield Buffer.from([byte]);
+  }
+
+  it("マルチバイト文字がチャンク境界で分割されても壊れない", async () => {
+    // Buffer#toString("utf8") をチャンクごとに呼ぶと、境界にまたがった
+    // UTF-8 シーケンスが U+FFFD に化ける。著者名が化けると mailmap も外れる
+    const commits = await parseGitLogStream(
+      byteByByte(tokens("セッション失効時の再ログインを修正")),
+    );
+    expect(commits).toHaveLength(1);
+    expect(commits[0]?.subject).toBe("セッション失効時の再ログインを修正");
+    expect(commits[0]?.authorName).toBe("作者");
+    expect(commits[0]?.files[0]?.path).toBe("src/日本語.ts");
+    expect(JSON.stringify(commits)).not.toContain("�");
+  });
+
+  it("1 チャンクに全部入っていても同じ結果になる", async () => {
+    const text = tokens("同じ内容");
+    const whole = await parseGitLogStream(
+      (async function* () {
+        yield Buffer.from(text, "utf8");
+      })(),
+    );
+    const split = await parseGitLogStream(byteByByte(text));
+    expect(whole).toEqual(split);
   });
 });

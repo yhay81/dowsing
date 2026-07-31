@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { StringDecoder } from "node:string_decoder";
 import { join } from "node:path";
 import type {
   CollectGitHistoryOptions,
@@ -168,15 +169,28 @@ export async function parseGitLogStream(
     processBody(rawToken);
   };
 
+  // StringDecoder を使う理由: git の出力は Buffer で届き、チャンク境界は
+  // UTF-8 のマルチバイト文字の途中に落ちうる。chunk.toString("utf8") だと
+  // その文字が U+FFFD に化ける。日本語のコミット subject や著者名で実際に起きる
+  // （著者名が化けると mailmap の名寄せも外れる）。
+  const decoder = new StringDecoder("utf8");
+
   for await (const chunk of stream) {
-    buffer += typeof chunk === "string" ? chunk : chunk.toString("utf8");
-    let index = buffer.indexOf("\0");
+    buffer +=
+      typeof chunk === "string" ? chunk : decoder.write(Buffer.from(chunk));
+    // start を進めるだけにして、バッファの再確保はチャンクごとに 1 回に抑える。
+    // 以前はトークンごとに buffer = buffer.slice(...) していたため、
+    // 1 チャンクに数百トークン入る大規模リポジトリで O(トークン数²) になっていた。
+    let start = 0;
+    let index = buffer.indexOf("\0", start);
     while (index !== -1) {
-      handleToken(buffer.slice(0, index));
-      buffer = buffer.slice(index + 1);
-      index = buffer.indexOf("\0");
+      handleToken(buffer.slice(start, index));
+      start = index + 1;
+      index = buffer.indexOf("\0", start);
     }
+    if (start > 0) buffer = buffer.slice(start);
   }
+  buffer += decoder.end();
   if (buffer.length > 0) handleToken(buffer);
   return commits;
 }
