@@ -109,11 +109,21 @@ Phase 2 の PoC（kotobuki: 40 パッケージ / 2,238 ファイル）での実�
 - **MCP サーバ**: `@modelcontextprotocol/sdk`（TS）で `yacs.json` を tool として公開。「hotspot 上位を返す」「このパッケージの bus factor」「隠れた結合一覧」「診断所見」等を tool 化。**Phase 1 から実装**（エージェントが第一の消費者、[10-roadmap.md](./10-roadmap.md)）。
 - **Claude Code プラグイン / skill**: `/yacs` 相当の skill と MCP 設定を同梱し、インストール一発でセッション内から使えるようにする。
 
-## LLM 診断・閉ループ（レイヤ2/3、[05-architecture.md](./05-architecture.md)）
-- **診断（レイヤ2）**: 公式 Anthropic SDK（`@anthropic-ai/sdk`）+ 構造化出力（`output_config.format` + zod スキーマ）で診断 JSON を取得。上位 N 件のみに限定してコストを固定化。BYOK（ユーザーの API キー）前提。モデルはユーザー選択可（既定は高能力モデル、バルク処理は下位モデルへフォールバック可能な設計）。
-- **修正実行（レイヤ3）**: 第一候補 = **Claude Agent SDK（`@anthropic-ai/claude-agent-sdk`）**。Claude Code のハーネス（Read/Edit/Bash/権限管理）をライブラリとして利用でき、リファクタ実行に必要な足回りを自前実装しなくて済む。代替 = Claude Code CLI のサブプロセス委任（ユーザーの既存サブスクリプション/設定に乗れる利点）。Phase 4 着手時に両者を PoC して確定。
-- **検証**: エージェント任せにせず、yacs 側で `tsc` / テストランナーを直接実行して判定する（報告の正直さを担保）。
-- ⚠️ 実装着手時に SDK のバージョン・API 形状を必ず再確認すること（この領域は変化が速い）。
+## LLM 診断・閉ループ（レイヤ2/3）— **Claude Code CLI 委任を採用**（2026-07 PoC 実施済み）
+
+| 方式 | 判定 | 理由 |
+|---|---|---|
+| **Claude Code CLI 委任**（`claude -p --output-format json`） | ✅ **採用** | ユーザーが既に認証済みで **API キーの追加設定が不要**（zero-friction 原則）。**実行コストが JSON で返る**（`total_cost_usd`）— ROI を主張するツールにとって必須。`--permission-mode` で副作用を制御でき、ユーザーの既存の権限設定・MCP にそのまま乗れる。 |
+| Claude Agent SDK（`@anthropic-ai/claude-agent-sdk`） | ⭕ 将来の選択肢 | ライブラリとして細かく制御できるが、CLI ツールという形態では CLI 委任の利点（既存認証・コスト取得）が上回る。yacs を他アプリに組み込む場合に再検討。 |
+| Anthropic SDK 直接（`@anthropic-ai/sdk`） | ⭕ フォールバック | Claude Code がない環境（CI）向け。`ANTHROPIC_API_KEY` があれば診断は可能。ただし**修正実行にはファイル編集・コマンド実行のハーネスが必要**なので、レイヤ3 は CLI 前提。 |
+
+実装上の要点:
+- **診断のプロンプトにファイル本文を埋め込まない**。パスだけ渡してエージェントに読ませる。
+  埋め込むとプロンプトが肥大してターン上限に達し（`error_max_turns`）、切り詰めも必要になる。
+- **検証はエージェント任せにしない**。yacs 側で `tsc` / テストを直接実行し、終了コードで判定する。
+  「直った」という自己申告を根拠にしない（正直さの原則）。
+- 出力の `subtype` に失敗理由（`error_max_turns` 等）が入るので必ず拾う。
+- ⚠️ この領域は変化が速い。実装時に CLI のオプションと出力形状を再確認すること。
 
 ## yacs 自身のビルド構成
 | 役割 | 採用 | 理由 |

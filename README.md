@@ -17,11 +17,20 @@ git の変更履歴とコード構造を掛け合わせ、「**頻繁に触る �
 
 ## ステータス
 
-🚧 **設計フェーズ**。実装はまだ。構想・調査・設計・計画は [docs/](./docs/) に集約している。
+**Phase 0–4 実装済み**（3.9k コミット / 40 パッケージのモノレポでドッグフーディング済み）。
+
+```bash
+npx yacs analyze              # hotspot・パッケージリスク・隠れた結合
+npx yacs coupling --hidden    # 依存関係がないのに一緒に変わるパッケージ
+npx yacs why <a> <b>          # なぜ一緒に変わるのか（ファイル単位で）
+npx yacs analyze --verify-churn  # 変更頻度のうち何回が実質的な変更か
+npx yacs fix                  # 直させて検証し、改善幅を実測（既定 dry-run）
+npx yacs mcp                  # MCP サーバ（Claude Code から使う）
+```
 
 まず読むべきもの:
 - [docs/00-vision.md](./docs/00-vision.md) — ビジョンと差別化
-- [docs/10-roadmap.md](./docs/10-roadmap.md) — 段階的な計画
+- [docs/10-roadmap.md](./docs/10-roadmap.md) — 段階的な計画と各フェーズの実測結果
 - [docs/README.md](./docs/README.md) — ドキュメント索引
 
 ## ターゲット
