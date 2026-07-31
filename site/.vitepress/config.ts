@@ -18,6 +18,7 @@ interface Labels {
   formulas: string;
   foundations: string;
   dataQuality: string;
+  validation: string;
   cli: string;
   schema: string;
   outline: string;
@@ -64,6 +65,7 @@ function sidebar(p: string, l: Labels): DefaultTheme.SidebarItem[] {
         { text: l.formulas, link: `${p}/metrics/` },
         { text: l.foundations, link: `${p}/metrics/foundations` },
         { text: l.dataQuality, link: `${p}/metrics/data-quality` },
+        { text: l.validation, link: `${p}/metrics/validation` },
       ],
     },
     {
@@ -107,6 +109,7 @@ const en: Labels = {
   formulas: "Every formula",
   foundations: "Why these metrics",
   dataQuality: "Trusting the data",
+  validation: "Does it work?",
   cli: "CLI commands",
   schema: "dowsing.json schema",
   outline: "On this page",
@@ -134,6 +137,7 @@ const ja: Labels = {
   formulas: "式の一覧",
   foundations: "なぜこの指標か",
   dataQuality: "数字を信じてよいか",
+  validation: "本当に効くのか",
   cli: "CLI コマンド",
   schema: "dowsing.json スキーマ",
   outline: "このページの内容",
@@ -161,6 +165,7 @@ const zh: Labels = {
   formulas: "全部公式",
   foundations: "为什么是这些指标",
   dataQuality: "这些数字可信吗",
+  validation: "它真的有用吗",
   cli: "CLI 命令",
   schema: "dowsing.json 结构",
   outline: "本页目录",

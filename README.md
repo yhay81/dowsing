@@ -1,115 +1,114 @@
 # dowsing
 
-> **Behavioral code analysis for TypeScript monorepos** — CodeScene が切り拓いた「振る舞いに基づくコード分析」を、TS/TSX モノレポに特化して、透明・OSS・DX 最優先で解き直すツール群。
+> **Behavioral code analysis for TypeScript monorepos.** It crosses your git history with your code structure and points at the few places worth your time.
 
-名前はダウジング（地下の水脈を探り当てる）から。隠れた結合・偽の変更頻度・知識の偏りといった、**表からは見えないものを探り当てる**ツールです。
+📖 **[dowsing.yhay81.com](https://dowsing.yhay81.com/)** · [日本語](./README.ja.md) · [简体中文](https://dowsing.yhay81.com/zh/)
 
-## これは何か
-
-技術的負債は無限にあるが、時間は有限。**「どこから直せば一番効くのか？」** に答えるツール。
-
-git の変更履歴とコード構造を掛け合わせ、「**頻繁に触る × 複雑な**コード（= hotspot）」を特定する。CodeScene の核心的洞察を踏襲しつつ、CodeScene が弱い領域で差別化する：
-
-- 🧬 **TS の型システムを使う**唯一のツールを目指す（隠れた結合の検出、偽 churn の除外）
-- 📦 **モノレポ / パッケージグラフを第一級**に扱う（Nx/Turborepo の affected を「リスク版」に）
-- 🔍 **計算式を全公開**（CodeScene のブラックボックスに対する透明な Code Health）
-- 🤖 **エージェントが第一の消費者**（CLI + Agent Skill。MCP サーバは持たない）
-- 📉 **効いたかどうかを実測する**（`dowsing diff` — リファクタ前後の複雑度を測り直して差分で示す）
-- ⚡ **`npx` 一発・ゼロコンフィグ**で DX を最優先
-
-## ステータス
-
-**Phase 0–6 実装済み**（3.9k コミット / 40 パッケージのモノレポでドッグフーディング済み）。
+Technical debt is infinite; your time is not. dowsing answers one question: **where do you fix things so it pays off most?**
 
 ```bash
-npx dowsing analyze              # hotspot・パッケージリスク・隠れた結合
-npx dowsing coupling --hidden    # 依存関係がないのに一緒に変わるパッケージ
-npx dowsing why <a> <b>          # なぜ一緒に変わるのか（ファイル単位で）
-npx dowsing health               # Code Health と減点の完全な内訳
-npx dowsing knowledge            # bus factor（パッケージ単位）と off-boarding 影響
-npx dowsing analyze --verify-churn  # 変更頻度のうち何回が実質的な変更か
-npx dowsing diff origin/main     # 触れた場所のリスク + 複雑度の前後差分（実測）
+npx -y dowsing
 ```
 
-解析結果は `.dowsing/cache` に残り、HEAD・作業ツリー・オプションが同じなら
-2 回目以降は再解析しません（`--refresh` で強制的に測り直し）。
+Run it in a TypeScript monorepo with git history. There is nothing to configure, no `node_modules` to install in the target repo, and no network or model calls — it reads git history and your TS sources, nothing else.
 
-📖 **[dowsing.yhay81.com](https://dowsing.yhay81.com/)** — 使い方・メトリクスの式・各数値の出典
-（[日本語](https://dowsing.yhay81.com/ja/) / [简体中文](https://dowsing.yhay81.com/zh/)）
+```
+⚠ Top hotspots (complexity=loc):
+┌───┬────────────────────────────────┬───────┬────────┬────────┬─────────┐
+│ # │ file                           │ score │   freq │     cx │ commits │
+├───┼────────────────────────────────┼───────┼────────┼────────┼─────────┤
+│ 1 │ services/api/src/runtime.ts    │ 0.999 │ 100pct │ 100pct │     255 │
+│ 2 │ services/api/tests/db/…test.ts │ 0.997 │ 100pct │ 100pct │     128 │
+└───┴────────────────────────────────┴───────┴────────┴────────┴─────────┘
 
-`docs/` はこのツールをどう設計したかの記録です。使い方ではなく、
-なぜこうなっているかを知りたい場合に読んでください。
+🔗 Hidden coupling — packages that change together with no dependency (1):
+│ @acme/admin-web │ @acme/customer-web │ 33% │ 91 │ hidden ⚠ │
+```
 
-- [docs/00-vision.md](./docs/00-vision.md) — ビジョンと差別化
-- [docs/10-roadmap.md](./docs/10-roadmap.md) — 段階的な計画と各フェーズの実測結果
-- [docs/README.md](./docs/README.md) — ドキュメント索引
+## What it does that a linter does not
 
-## ターゲット
+- **Assumes you can't fix everything.** Only code that is both changed often and complex gets ranked. Complex code nobody touches is left alone — fixing it pays nothing. Validated on 8 mature TypeScript repositories (vue, jest, vite, playwright, nx, angular, …; 202,604 commits): top-ranked files were **14.4× more likely than average to become chronic bug sites** — fixed three or more times over the following year. Change frequency alone already gets 12.2×; multiplying by complexity is what adds the rest, which suggests complexity predicts not _whether_ a file breaks but _whether one fix is enough_ ([method, caveats, and the runs where it lost](https://dowsing.yhay81.com/metrics/validation)).
+- **Treats package boundaries as first-class.** It reads pnpm / bun / npm / yarn workspaces and Turborepo / Nx / Vite+ directly, which is how it finds packages that always change together **while having no dependency between them** — coupling a dependency graph cannot see.
+- **Publishes every formula.** A Code Health score breaks down to which smell cost how many points, with function names and line numbers. Thresholds and weights are labelled as the hypotheses they are, and you can calibrate them per repository.
+- **Verifies that change frequency is real.** A git line diff cannot tell whether meaning changed; dowsing compares the AST of each revision to separate real edits from renames, reformatting, and comment-only churn.
+- **Measures whether the fix helped.** A ranking is a prediction. `dowsing diff <base>` re-measures both revisions and reports how complexity actually moved — for a human commit, an agent's refactor, or a PR in CI.
 
-TS/TSX のモノレポ（pnpm / bun / npm / yarn workspaces, Nx, Turborepo, Vite+）。単一パッケージでも動く。CLI ファースト、可視化はブラウザ or 静的 HTML。
+## Commands
 
-対象リポジトリの `node_modules` は要りません。git 履歴と TypeScript のソースだけを読みます。
+| Command               | What it does                                                          |
+| --------------------- | --------------------------------------------------------------------- |
+| `dowsing analyze`     | Analyse the workspace, write `.dowsing/dowsing.json`, print a summary |
+| `dowsing hotspots`    | The hotspot ranking on its own                                        |
+| `dowsing coupling`    | Change coupling (`--hidden` for pairs with no dependency)             |
+| `dowsing why <a> <b>` | Why two packages change together, down to the file pairs              |
+| `dowsing health`      | Code Health, with the deductions that produced it                     |
+| `dowsing knowledge`   | Ownership and bus factor, per package                                 |
+| `dowsing report`      | A single self-contained HTML report                                   |
+| `dowsing check`       | CI quality gate — non-zero exit on threshold violations               |
+| `dowsing diff <base>` | Risk of what a PR touches, plus the complexity delta it caused        |
 
-## エージェントから使う
+Every option is in `dowsing --help` and the [CLI reference](https://dowsing.yhay81.com/reference/cli). Results are cached in `.dowsing/cache`, keyed by HEAD, working-tree state, and options, so repeated calls in one session are instant.
 
-dowsing はコードを直しません。**どこを直すべきかを示し、直した後に効いたかを測る**のが役割で、
-実際に直すのはエージェント側の仕事です。そのため MCP サーバは持たず、CLI と Agent Skill だけで
-連携します（エージェントはシェルを実行できるので、その上に別プロトコルを重ねる必要がない）。
+## For coding agents
+
+dowsing does not edit your code. It tells an agent **where to look**, and measures whether the change helped. There is no MCP server: an agent can already run a CLI, and every command speaks `--json`.
 
 ```bash
-dowsing --help    # インターフェースの正本。コマンド・オプション・出力形式・終了コード・キャッシュ
+dowsing --help    # the source of truth: commands, output shapes, exit codes, caching
 ```
 
-[Agent Skill](./skills/dowsing/SKILL.md) は数値の解釈（何を言ってよくて、何を言っては
-いけないか）を扱います。GitHub CLI 2.90 以降なら:
+The optional [Agent Skill](./skills/dowsing/SKILL.md) carries what `--help` cannot — how to read the numbers, and what not to claim from them (don't propose a file whose score is 0; never use bus factor to judge a person).
 
 ```bash
 gh skill install yhay81/dowsing dowsing --agent claude-code --scope user
 ```
 
-`claude-code` は `codex` / `cursor` / `github-copilot` / `opencode` などに置き換えられます。
-エージェント自身にインストールさせるなら
-[install-agent.md](https://dowsing.yhay81.com/install-agent.md) を読ませてください。
-
-skill は入れた人のホストにしか届きません。**リポジトリ側**に置くなら:
+A Skill only reaches agents belonging to whoever installed it. To reach **every** agent that works in a repository, whatever the host:
 
 ```bash
-npx dowsing init          # AGENTS.md に dowsing の使い方を追記する（--dry-run で下見）
+npx -y dowsing init    # appends a dowsing section to AGENTS.md
 ```
 
-これはリポジトリに乗って伝播するので、そこで作業する**あらゆるホストのエージェント**が読みます。
+See [Coding agents](https://dowsing.yhay81.com/guide/agents), or point an agent at [install-agent.md](https://dowsing.yhay81.com/install-agent.md) and let it install itself.
 
-## CI 連携
+## CI
 
 ```bash
-dowsing check --min-file-health 3 --sarif dowsing.sarif  # 品質ゲート + Code Scanning
-dowsing diff origin/main --markdown                    # リスク評価 + 複雑度の前後差分
+dowsing check --min-file-health 3 --sarif dowsing.sarif  # quality gate + Code Scanning
+dowsing diff origin/main --markdown                      # PR comment: risk + complexity delta
 ```
 
-GitHub Actions のテンプレートを [templates/github-actions/](./templates/github-actions/) に同梱しています。
+Workflow templates are in [templates/github-actions/](./templates/github-actions/).
 
-> ⚠️ **`fetch-depth: 0` が必須です。** dowsing は git 履歴から変更頻度を計算するため、
-> shallow clone では churn / hotspot / coupling がすべて壊れます。
+> ⚠️ **`fetch-depth: 0` is required.** dowsing computes change frequency from git history; with a shallow clone, churn, hotspots, and coupling all break. It detects and reports this, but the numbers are not usable.
 
-`check` は**既定では何も検査しません**。閾値を明示指定したものだけを見ます。
-導入時はまず現状を測り、達成可能な値から少しずつ締めてください。
+`check` **verifies nothing by default** — only thresholds you name explicitly. Measure where you are first, then start from a level you can actually pass, and tighten as things improve.
 
-## 開発
+## Requirements
 
-ツールチェーンは [Vite+](https://viteplus.dev/)（`vp`）に統合し、パッケージマネージャは pnpm です。
+Node.js `^22.18.0 || >=24.11.0`, a git repository with real history, and TypeScript / TSX sources. Works on pnpm / bun / npm / yarn workspaces, Nx, Turborepo, and Vite+ — and on single-package repositories too.
+
+## Design notes
+
+`docs/` records **why** this tool is shaped the way it is, including the parts that were built and then deleted. It is a design log, not a manual.
+
+- [docs/00-vision.md](./docs/00-vision.md) — the bets, and what is deliberately out of scope
+- [docs/04-metrics.md](./docs/04-metrics.md) — every formula, threshold, and the validation data
+- [docs/10-roadmap.md](./docs/10-roadmap.md) — each phase with its measured result
+
+## Contributing
+
+Development uses [Vite+](https://viteplus.dev/) (`vp`) and pnpm.
 
 ```bash
 pnpm install
-pnpm run check    # 整形・リント・型チェック（oxfmt / oxlint / tsgolint）
+pnpm run check    # format, lint, typecheck (oxfmt / oxlint / tsgolint)
 pnpm run build
 pnpm run test
-pnpm run docs     # ドキュメントサイトをローカルで見る
 ```
 
-バージョンは changesets で管理しています。公開パッケージは `dowsing` 1 つだけで、
-挙動を変える変更には `pnpm run changeset` で changeset を添えてください。
-方針の詳細は [docs/06-stack.md](./docs/06-stack.md#バージョニング方針) にあります。
+Behaviour changes need a changeset (`pnpm run changeset`). See [AGENTS.md](./AGENTS.md) for the pitfalls specific to this repository.
 
-## ライセンス
+## License
 
 [MIT](./LICENSE)
