@@ -1,9 +1,58 @@
 /**
- * @yacs/agent — レイヤ2（LLM 診断）とレイヤ3（閉ループ）。Phase 4 で実装。
+ * @yacs/agent — レイヤ2（LLM 診断）とレイヤ3（閉ループ）。
  *
- * 予定（docs/05-architecture.md）:
- * - diagnose(report, topN): hotspot 上位 N 件を Claude API + 構造化出力で診断
- * - fix(target): Claude Code / Agent SDK へ修正を委任し、tsc・テストで検証、
- *   health 差分を実測して fixReport を返す
+ * レイヤ1（決定的メトリクス）が「どこが危険か」を安く全ファイルに対して出し、
+ * ここでは対象を絞って「なぜ危険か・どう直すか」を得て、実際に直させ、
+ * **効果を実測して返す**（docs/00-vision.md 賭け 6）。
+ *
+ * 実行基盤は Claude Code CLI への委任を第一候補にする（docs/06-stack.md）。
+ * ユーザーの既存の認証・権限設定に乗れるため、API キーの追加設定が要らない。
  */
-export const AGENT_LAYER_STATUS = "not-implemented (Phase 4)" as const;
+
+export {
+  detectExecutor,
+  runClaudeCli,
+  extractJson,
+  type ExecutorKind,
+  type ExecutorAvailability,
+  type RunOptions,
+  type RunResult,
+} from "./executor.js";
+
+export {
+  diagnoseHotspots,
+  diagnosisSchema,
+  refactorStepSchema,
+  type Diagnosis,
+  type DiagnosisRecord,
+  type DiagnoseOptions,
+} from "./diagnose.js";
+
+export {
+  verifyWorkspace,
+  inferVerificationCommands,
+  type VerifyOptions,
+  type VerificationResult,
+  type CommandResult,
+} from "./verify.js";
+
+export {
+  inspectWorkingTree,
+  createWorkBranch,
+  currentHead,
+  diffStat,
+  revertAll,
+  abandonBranch,
+  type WorkingTreeState,
+  type DiffStat,
+} from "./git-guard.js";
+
+export {
+  fixTarget,
+  fixTargets,
+  type FixOptions,
+  type FixReport,
+  type FixOutcome,
+  type ComplexityDelta,
+  type ComplexitySnapshot,
+} from "./fix.js";
