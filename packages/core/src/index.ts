@@ -70,6 +70,38 @@ export {
   type BuildFindingsInput,
 } from "./metrics/findings.js";
 export {
+  computeOwnership,
+  MINOR_CONTRIBUTOR_THRESHOLD,
+  type OwnershipResult,
+  type FileOwnership,
+  type AuthorContribution,
+  type AuthorSummary,
+} from "./metrics/ownership.js";
+export {
+  computeBusFactor,
+  computePackageBusFactors,
+  degreeOfAuthorship,
+  authorsOfFile,
+  DOA_BASE,
+  AUTHORSHIP_THRESHOLD,
+  COVERAGE_THRESHOLD,
+  type BusFactorResult,
+  type PackageBusFactor,
+} from "./metrics/bus-factor.js";
+export {
+  computeFileHealth,
+  aggregateHealthByPackage,
+  DEFAULT_THRESHOLDS,
+  DEFAULT_WEIGHTS,
+  type FileHealth,
+  type PackageHealth,
+  type SmellFinding,
+  type SmellKind,
+  type SmellThresholds,
+  type SmellWeights,
+  type HealthConfig,
+} from "./metrics/health.js";
+export {
   explainCoupling,
   type CouplingExplanation,
   type ExplainOptions,
@@ -106,5 +138,8 @@ export {
   type YacsFileEntry,
   type YacsPackageCoupling,
   type YacsFinding,
+  type YacsFileHealth,
+  type YacsSmell,
+  type YacsAuthor,
 } from "./model/schema.js";
 export { buildReport, type BuildReportOptions } from "./report.js";

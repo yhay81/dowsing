@@ -134,11 +134,29 @@ CodeScene のブラックボックスに対し、**全公開・分解可能**な
 ```
 health(f) = 10 − Σ_smell (weight_smell × severity_smell(f))   # 下限 1.0 にクランプ
 health(pkg) = LoC 重み付き平均(health(f))   # CodeScene と同じ集約
+
+severity(value, threshold) = min(1, (value − threshold) / (threshold × 2))   # 閾値以下なら 0
 ```
+- **severity を飽和させる理由**: 極端な外れ値が 1 つあるだけでスコアが振り切れるのを防ぐ。
+  閾値ちょうどで 0、閾値の 3 倍で 1 に到達する線形写像。
 - **重みはデフォルト公開＋設定可**。「我々の重みは仮説」であることを明示し、リポジトリでの校正手段を提供。
 - **正直さ**: LoC のみのベースラインと health の差分を併記する（CodeScene が隠す点）。
 
-> 注: これは野心的。MVP では smell を 3–4 個に絞り、段階的に増やす（[10-roadmap.md](./10-roadmap.md)）。
+### 実装済みの smell と既定の重み（Phase 5, 2026-07-31）
+
+| smell | 既定閾値 | 既定重み | 根拠 |
+|---|---|---|---|
+| High Cognitive Complexity | cognitive > 15 | **3.0** | 理解コストの直接の代理指標。最も裏付けがあるので最も重い |
+| Complex Method | cyclomatic > 10 | **2.5** | テストで網羅すべき経路数（McCabe） |
+| Large File | LoC > 400 | **1.5** | 間接的な指標なので軽め |
+| Many Arguments | args > 4 | **1.0** | 呼び出し側との結合 |
+
+重みの合計は 8.0 なので、既定では**最悪でも health 2.0** が下限になる（1.0 への到達には smell の追加が必要）。
+smell を増やすほど下限は下がる設計。
+
+**実測での検証**（kotobuki）: `infra/cdk/lib/validation/environment-guard.ts` は
+LoC ベースラインでは 10.0（＝短いファイル）だが health は 4.9。
+**health が LoC の言い換えではない**ことが実データで確認できている。
 
 ---
 

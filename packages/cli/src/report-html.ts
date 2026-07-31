@@ -51,6 +51,17 @@ border-radius:8px;padding:10px 14px;margin-bottom:8px}
 .finding .t{font-weight:600}.finding .s{color:var(--muted);font-size:12.5px}
 .note{color:var(--muted);font-size:12px;margin-top:10px}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.score{display:inline-block;padding:1px 7px;border-radius:5px;font-weight:600;font-size:12px}
+.score.ok{background:rgba(39,201,63,.15);color:var(--ok)}
+.score.warn{background:rgba(255,189,46,.15);color:var(--warn)}
+.score.bad{background:rgba(255,95,86,.15);color:var(--hot)}
+.health-item{background:var(--panel);border:1px solid var(--line);border-radius:8px;
+padding:12px 14px;margin-bottom:10px}
+.health-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.breakdown{color:var(--muted);font-size:12px;margin:6px 0 8px}
+.smell{border-left:2px solid var(--line);padding-left:10px;margin-bottom:8px}
+.penalty{color:var(--hot);font-weight:600;font-variant-numeric:tabular-nums;margin-right:6px}
+.smell .detail{color:var(--muted);font-size:12px;margin-top:2px}
 `;
 
 export function renderHtmlReport(report: YacsReport): string {
@@ -85,17 +96,87 @@ export function renderHtmlReport(report: YacsReport): string {
     )
     .join("");
 
+  const healthClass = (score: number): string =>
+    score < 4 ? "bad" : score < 7 ? "warn" : "ok";
+
   const packagesHtml = report.packages
     .slice(0, 20)
-    .map(
-      (p) => `<tr>
+    .map((p) => {
+      const bus = p.busFactor;
+      return `<tr>
 <td>${escapeHtml(p.package)}</td>
 <td class="num">${p.hotspotSum.toFixed(2)}</td>
-<td class="num">${p.hotspotLocWeighted.toFixed(3)}</td>
+<td class="num">${
+        p.health === null
+          ? "-"
+          : `<span class="score ${healthClass(p.health)}">${p.health.toFixed(1)}</span>`
+      }</td>
+<td class="num">${
+        bus === null
+          ? "-"
+          : `<span class="score ${bus.busFactor <= 1 ? "bad" : bus.busFactor === 2 ? "warn" : "ok"}">${bus.busFactor}</span>`
+      }</td>
 <td class="num">${p.files}</td>
 <td class="num">${p.loc}</td>
-<td class="num">${p.churnCommits}</td></tr>`,
+<td class="num">${p.churnCommits}</td></tr>`;
+    })
+    .join("");
+
+  // Code Health の内訳（分解可能性の実証 — CodeScene に対する差別化）
+  const unhealthiest = report.files
+    .filter((f) => f.health.smells.length > 0)
+    .sort((a, b) => a.health.score - b.health.score)
+    .slice(0, 10);
+  const SMELL_LABEL: Record<string, string> = {
+    "complex-method": "複雑な関数",
+    "high-cognitive-complexity": "認知的複雑度が高い",
+    "large-file": "ファイルが大きい",
+    "many-arguments": "引数が多い",
+  };
+  const healthHtml = unhealthiest
+    .map(
+      (f) => `<div class="health-item">
+<div class="health-head">
+  <code>${escapeHtml(f.path)}</code>
+  <span class="score ${healthClass(f.health.score)}">${f.health.score.toFixed(1)}</span>
+</div>
+<div class="breakdown">10.0 からの減点内訳（LoC のみのベースライン: ${f.health.locBaselineScore.toFixed(1)}）</div>
+${f.health.smells
+  .map(
+    (s) => `<div class="smell">
+  <span class="penalty">−${s.penalty.toFixed(2)}</span>
+  <b>${escapeHtml(SMELL_LABEL[s.kind] ?? s.kind)}</b>
+  <span class="detail">${s.value} &gt; 閾値 ${s.threshold}（severity ${s.severity.toFixed(2)}）</span>
+  <div class="detail">${escapeHtml(s.explanation)}</div>
+  ${s.locations
+    .slice(0, 3)
+    .map((l) => `<div class="detail">→ <code>${escapeHtml(l)}</code></div>`)
+    .join("")}
+</div>`,
+  )
+  .join("")}
+</div>`,
     )
+    .join("");
+
+  const busRisk = report.packages
+    .filter((p) => p.busFactor !== null && p.busFactor.busFactor <= 1 && p.files >= 3)
+    .slice(0, 10);
+  const busHtml = busRisk
+    .map((p) => {
+      const bus = p.busFactor;
+      if (bus === null) return "";
+      return `<tr>
+<td>${escapeHtml(p.package)}</td>
+<td class="num"><span class="score bad">${bus.busFactor}</span></td>
+<td class="num">${bus.files}</td>
+<td>${escapeHtml(
+        bus.keyDevelopers
+          .slice(0, 3)
+          .map((d) => `${d.email.split("@")[0] ?? d.email} (${String(d.ownedFiles)})`)
+          .join(", "),
+      )}</td></tr>`;
+    })
     .join("");
 
   const couplingHtml = (report.coupling?.packages ?? [])
@@ -152,9 +233,26 @@ ${findingsHtml === "" ? '<div class="note">findings なし</div>' : findingsHtml
 <div class="note">score = rank(変更頻度) × rank(複雑度)。両方が高いものだけが上位に来ます。</div>
 
 <h2>📦 Package risk</h2>
-<table><thead><tr><th>package</th><th>hotspot Σ</th><th>LoC 重み平均</th>
+<table><thead><tr><th>package</th><th>hotspot Σ</th><th>health</th><th>bus</th>
 <th>files</th><th>LoC</th><th>file-commits</th></tr></thead>
 <tbody>${packagesHtml}</tbody></table>
+
+${
+  busHtml === ""
+    ? ""
+    : `<h2>🚌 Bus factor — 知識が 1 人に集中しているパッケージ</h2>
+<table><thead><tr><th>package</th><th>bus factor</th><th>files</th><th>key developers</th></tr></thead>
+<tbody>${busHtml}</tbody></table>
+<div class="note">Avelino et al. (ICPC 2016) の DOA + 貪欲法。<b>個人の評価に使わないでください</b> — チームのリスク把握のための指標です。</div>`
+}
+
+${
+  healthHtml === ""
+    ? ""
+    : `<h2>🩺 Code Health — 減点の内訳</h2>
+<div class="note">health = 10 − Σ(weight × severity)、下限 1.0。<b>式・閾値・重みはすべて公開</b>しており、下の内訳から再現できます。</div>
+${healthHtml}`
+}
 
 <h2>🔗 Change coupling</h2>
 ${
