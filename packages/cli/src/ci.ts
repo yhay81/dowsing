@@ -16,7 +16,7 @@ import {
   type CommonOptions,
 } from "./analyze.js";
 
-/** CI 連携（品質ゲート / PR 差分評価 / SARIF）。docs/08-cli.md */
+/** CI integration: quality gate, PR diff assessment, and SARIF. */
 
 export interface CheckCommandOptions extends CommonOptions {
   minPackageHealth?: string;
@@ -28,8 +28,8 @@ export interface CheckCommandOptions extends CommonOptions {
 }
 
 /**
- * 品質ゲートの閾値。CLI フラグ > 設定ファイルの `check` の順で、
- * 明示指定が勝つ。どちらにも無いルールは**検査しない**（既定で落とさない原則）。
+ * Gate thresholds. A CLI flag beats the config file's `check` block; explicit
+ * always wins. A rule named in neither is **not checked** — nothing fails by default.
  */
 function parseThresholds(
   opts: CheckCommandOptions,
@@ -79,24 +79,26 @@ export async function runCheck(
   } else if (result.checkedRules === 0) {
     console.log(
       pc.yellow(
-        "\n閾値が指定されていないため何も検査していません（既定では何も落としません）。",
+        "\nNo thresholds were given, so nothing was checked (nothing fails by default).",
       ),
     );
     console.log(
       pc.dim(
-        "  例: dowsing check --min-file-health 3 --min-bus-factor 2\n" +
-          "  現状を測ってから、達成可能な閾値で始めることを推奨します。",
+        "  e.g. dowsing check --min-file-health 3 --min-bus-factor 2\n" +
+          "  Measure where you are first, then start from a threshold you can pass.",
       ),
     );
     return;
   } else if (result.passed) {
     console.log(
-      pc.green(`\n✓ 品質ゲート通過（${result.checkedRules} ルールを検査）`),
+      pc.green(
+        `\n✓ quality gate passed (${result.checkedRules} ${result.checkedRules === 1 ? "rule" : "rules"} checked)`,
+      ),
     );
   } else {
     console.log(
       pc.red(
-        `\n✗ ${result.violations.length} 件の違反（${result.checkedRules} ルールを検査）`,
+        `\n✗ ${result.violations.length} ${result.violations.length === 1 ? "violation" : "violations"} (${result.checkedRules} ${result.checkedRules === 1 ? "rule" : "rules"} checked)`,
       ),
     );
     const table = new Table({
@@ -120,7 +122,7 @@ export async function runCheck(
     }
     table.printTable();
     if (result.violations.length > 30) {
-      console.log(pc.dim(`  他 ${result.violations.length - 30} 件`));
+      console.log(pc.dim(`  and ${result.violations.length - 30} more`));
     }
   }
 
@@ -173,18 +175,18 @@ export async function runDiff(
 
   console.log(
     pc.bold(
-      `\n${assessment.base}...${assessment.head}: ${assessment.changedFiles} ファイル変更` +
-        `（解析対象 ${assessment.risky.length}、${assessment.touchedPackages.length} パッケージ）`,
+      `\n${assessment.base}...${assessment.head}: ${assessment.changedFiles} files changed` +
+        ` (${assessment.risky.length} analysed, across ${assessment.touchedPackages.length} packages)`,
     ),
   );
   if (assessment.risky.length === 0) {
-    console.log(pc.dim("  解析対象の TypeScript ファイルは含まれていません"));
+    console.log(pc.dim("  No analysable TypeScript files are included"));
     return;
   }
   if (assessment.hotspotTouches > 0) {
     console.log(
       pc.yellow(
-        `  ⚠ hotspot に ${assessment.hotspotTouches} 件触れています（レビューを厚めに）`,
+        `  ⚠ touches ${assessment.hotspotTouches} hotspots — review these closely`,
       ),
     );
   }
@@ -194,7 +196,7 @@ export async function runDiff(
       { name: "hotspot", alignment: "right" },
       { name: "health", alignment: "right" },
       { name: "commits", alignment: "right" },
-      { name: "変更行", alignment: "right" },
+      { name: "lines", alignment: "right" },
     ],
   });
   for (const r of assessment.risky.slice(0, 15)) {
@@ -204,14 +206,14 @@ export async function runDiff(
         hotspot: r.hotspotScore.toFixed(2),
         health: r.health.toFixed(1),
         commits: r.commits,
-        変更行: r.changedLines,
+        lines: r.changedLines,
       },
       { color: r.hotspotScore >= 0.6 ? "red" : undefined },
     );
   }
   table.printTable();
 
-  // 予測（hotspot ランキング）ではなく実測。改善しなかった場合もそのまま出す。
+  // A measurement, not the hotspot prediction. Report it as-is even when nothing improved.
   const cx = assessment.complexity;
   if (cx.files.length > 0) {
     const signed = (n: number): string => (n > 0 ? `+${String(n)}` : String(n));
@@ -219,10 +221,10 @@ export async function runDiff(
       `  cognitive ${signed(cx.diff.cognitive)}` +
       ` / cyclomatic ${signed(cx.diff.cyclomatic)}` +
       ` / LoC ${signed(cx.diff.loc)}`;
-    console.log(pc.bold("\n📉 複雑度の実測（base → head）:"));
+    console.log(pc.bold("\n📉 Measured complexity (base → head):"));
     console.log(
       cx.diff.cognitive === 0
-        ? pc.dim(`${line}（変化なし）`)
+        ? pc.dim(`${line} (unchanged)`)
         : cx.improved
           ? pc.green(line)
           : pc.yellow(line),
@@ -232,16 +234,18 @@ export async function runDiff(
   const hidden = assessment.missingCoupled.filter((c) => c.kind === "hidden");
   if (hidden.length > 0) {
     console.log(
-      pc.bold("\n🔗 一緒に変わることが多いのに触れていないパッケージ:"),
+      pc.bold(
+        "\n🔗 Packages that usually change alongside these, but were not touched:",
+      ),
     );
     for (const c of hidden.slice(0, 5)) {
       console.log(
         `  ${c.changed} → ${pc.bold(c.untouched)}` +
           pc.dim(
-            ` (結合度 ${Math.round(c.degree * 100)}%, ${c.sharedCommits} 回の共変更)`,
+            ` (degree ${Math.round(c.degree * 100)}%, ${c.sharedCommits} co-changes)`,
           ),
       );
     }
-    console.log(pc.dim("  変更が必要とは限りません。確認だけしてください。"));
+    console.log(pc.dim("  They may not need changing. Just check."));
   }
 }

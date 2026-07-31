@@ -316,10 +316,10 @@ describe("renderDiffMarkdown", () => {
       hotspotTouches: 1,
       complexity: noComplexity,
     });
-    expect(md).toContain("hotspot に 1 件触れています");
+    expect(md).toContain("It touches 1 hotspots");
     expect(md).toContain("src/a.ts");
     // 判定ではなく注意喚起であることを明示している
-    expect(md).toContain("変更の可否を判定するものではありません");
+    expect(md).toContain("not a judgement on whether the change is acceptable");
   });
 
   it("解析対象がなければその旨を返す", () => {
@@ -333,7 +333,7 @@ describe("renderDiffMarkdown", () => {
       hotspotTouches: 0,
       complexity: noComplexity,
     });
-    expect(md).toContain("解析対象の TypeScript ファイルは含まれていません");
+    expect(md).toContain("No analysable TypeScript files");
   });
 
   it("触れていない共変更相手を確認候補として出す", () => {
@@ -366,7 +366,7 @@ describe("renderDiffMarkdown", () => {
     });
     expect(md).toContain("@x/b");
     // 断定しない表現になっている
-    expect(md).toContain("変更が必要とは限りません");
+    expect(md).toContain("they may not need changing");
   });
 });
 

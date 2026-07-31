@@ -2,12 +2,12 @@ import { METRICS_URL, READING_URL } from "../links.js";
 import type { DowsingReport } from "../model/schema.js";
 
 /**
- * SARIF 2.1.0 出力（GitHub Code Scanning 連携）。
+ * SARIF 2.1.0 output, for GitHub Code Scanning.
  *
- * 何を「結果」として出すかは慎重に選ぶ。dowsing は静的解析リンタではないので、
- * 全 smell を警告として並べると数千件のノイズになり、
- * 「優先順位を付ける」という目的そのものを裏切る。
- * したがって **findings（複数指標が重なった箇所）と閾値超えのみ**を出力する。
+ * What counts as a "result" is chosen carefully. dowsing is not a linter: listing
+ * every smell as a warning would produce thousands of them and betray the very
+ * purpose of the tool, which is to prioritise. So only **findings (places where
+ * several indicators overlap) and threshold violations** are emitted.
  */
 
 interface SarifLocation {
@@ -31,7 +31,7 @@ interface SarifRule {
   shortDescription: { text: string };
   fullDescription: { text: string };
   help: { text: string };
-  /** SARIF ビューア（GitHub Code Scanning 等）がリンクとして出す。dowsing を知らない読者の入口になる */
+  /** Rendered as a link by SARIF viewers such as GitHub Code Scanning — an entry point for readers who have never heard of dowsing. */
   helpUri: string;
   defaultConfiguration: { level: "error" | "warning" | "note" };
   properties: { tags: string[] };
@@ -40,12 +40,12 @@ interface SarifRule {
 const RULES: Record<string, Omit<SarifRule, "id">> = {
   "dowsing/hotspot": {
     name: "Hotspot",
-    shortDescription: { text: "頻繁に変更される複雑なコード" },
+    shortDescription: { text: "Complex code that changes often" },
     fullDescription: {
-      text: "変更頻度と複雑度の両方が高いファイル。技術的負債の投資対効果が最も高い箇所です。score = rank(変更頻度) × rank(複雑度)。",
+      text: "A file that is high on both change frequency and complexity — where paying down technical debt returns the most. score = rank(change frequency) x rank(complexity).",
     },
     help: {
-      text: `式と閾値: ${METRICS_URL}。\`dowsing why\` で共変更の相手、\`dowsing health --file\` で複雑度の内訳を確認できます。`,
+      text: `Formulas and thresholds: ${METRICS_URL}. Use \`dowsing why\` for what it co-changes with, and \`dowsing health --file\` for the complexity breakdown.`,
     },
     helpUri: METRICS_URL,
     defaultConfiguration: { level: "warning" },
@@ -53,12 +53,14 @@ const RULES: Record<string, Omit<SarifRule, "id">> = {
   },
   "dowsing/hidden-coupling": {
     name: "Hidden coupling",
-    shortDescription: { text: "依存関係がないのに同時に変更されるパッケージ" },
+    shortDescription: {
+      text: "Packages that change together with no dependency",
+    },
     fullDescription: {
-      text: "依存グラフに辺がないにもかかわらず繰り返し同時に変更されているパッケージ対。構造に現れない結合のため、片方だけ変更すると壊れる可能性があります。",
+      text: "A pair of packages repeatedly changed in the same commit despite having no edge in the dependency graph. The coupling does not appear in the structure, so changing only one of them may break the other.",
     },
     help: {
-      text: `式と閾値: ${METRICS_URL}。\`dowsing why <a> <b>\` で実際に共変更しているファイルを特定できます。`,
+      text: `Formulas and thresholds: ${METRICS_URL}. Use \`dowsing why <a> <b>\` to identify the files actually changing together.`,
     },
     helpUri: METRICS_URL,
     defaultConfiguration: { level: "warning" },
@@ -66,12 +68,12 @@ const RULES: Record<string, Omit<SarifRule, "id">> = {
   },
   "dowsing/bus-factor": {
     name: "Bus factor",
-    shortDescription: { text: "知識が特定の開発者に集中している" },
+    shortDescription: { text: "Knowledge concentrated in one developer" },
     fullDescription: {
-      text: "そのパッケージの著者が実質 1 人以下で、担当者が離れると保守が困難になります。個人の評価ではなくチームのリスクとして扱ってください。",
+      text: "This package effectively has one author or fewer; if they move on, maintaining it becomes difficult. Treat this as team risk, not as an evaluation of a person.",
     },
     help: {
-      text: `式: ${METRICS_URL}（Avelino et al. の DOA + 貪欲法）。個人ではなくチームのリスクとして読んでください: ${READING_URL}`,
+      text: `Formula: ${METRICS_URL} (DOA by Avelino et al., plus a greedy selection). Read it as team risk, never as a judgement of a person: ${READING_URL}`,
     },
     helpUri: READING_URL,
     defaultConfiguration: { level: "note" },
@@ -79,12 +81,12 @@ const RULES: Record<string, Omit<SarifRule, "id">> = {
   },
   "dowsing/code-health": {
     name: "Code health",
-    shortDescription: { text: "Code Health が低い" },
+    shortDescription: { text: "Low Code Health" },
     fullDescription: {
-      text: "検出された smell の重み付き合計でスコアを算出しています。式・閾値・重みはすべて公開されており、内訳から再現できます。",
+      text: "The score is a weighted sum of the smells detected. Every formula, threshold, and weight is published, so the breakdown reproduces the score.",
     },
     help: {
-      text: `式と重み: ${METRICS_URL}。\`dowsing health --file <path>\` で減点内訳を表示。`,
+      text: `Formulas and weights: ${METRICS_URL}. Run \`dowsing health --file <path>\` for the deduction breakdown.`,
     },
     helpUri: METRICS_URL,
     defaultConfiguration: { level: "warning" },
@@ -93,14 +95,14 @@ const RULES: Record<string, Omit<SarifRule, "id">> = {
 };
 
 export interface SarifOptions {
-  /** findings のうち severity がこれ以上のものを出力（既定 0.5） */
+  /** Emit findings at or above this severity (default 0.5). */
   minSeverity?: number;
-  /** 出力する結果の上限（既定 100）。ノイズを避けるため絞る */
+  /** Cap on the number of results (default 100), to keep the output free of noise. */
   limit?: number;
   toolVersion?: string;
 }
 
-/** finding の対象からファイルパスを推測する。パッケージ名なら null */
+/** Infer a file path from a finding target. Returns null when the target is a package name. */
 function locationFor(
   report: DowsingReport,
   target: string,
@@ -111,7 +113,7 @@ function locationFor(
       physicalLocation: { artifactLocation: { uri: file.path } },
     };
   }
-  // パッケージ名なら、そのパッケージの代表ファイル（最も health が低い）を指す
+  // For a package, point at its representative file (the one with the lowest health)
   const pkg = report.workspace.packages.find((p) => p.name === target);
   if (pkg !== undefined) {
     const worst = report.files
@@ -174,7 +176,7 @@ export function toSarif(
       name: id,
       shortDescription: { text: id },
       fullDescription: { text: id },
-      help: { text: `式と閾値: ${METRICS_URL}` },
+      help: { text: `Formulas and thresholds: ${METRICS_URL}` },
       helpUri: METRICS_URL,
       defaultConfiguration: { level: "note" as const },
       properties: { tags: [] },
@@ -196,7 +198,7 @@ export function toSarif(
           },
         },
         results,
-        // 解析条件を残す（正直さ: 何を見た結果なのかを追える）
+        // Record the analysis conditions, so a reader can tell what was examined
         properties: {
           complexityProxy: report.config.complexity,
           gitSince: report.meta.git?.since ?? null,

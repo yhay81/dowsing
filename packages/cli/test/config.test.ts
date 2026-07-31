@@ -68,7 +68,7 @@ describe("loadConfig", () => {
   it("明示したファイルが無ければ失敗する（黙って既定に落ちない）", async () => {
     const dir = await fixture({});
     await expect(loadConfig(dir, "nope.mjs")).rejects.toThrow(
-      /設定ファイルが見つかりません/,
+      /Config file not found/,
     );
   });
 

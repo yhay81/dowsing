@@ -1,39 +1,42 @@
 /**
- * `--help` の後段に足す、エージェント向けの補足。
+ * The extra notes appended to `--help`, aimed at coding agents.
  *
- * コマンド一覧・オプション一覧は commander が出すので**ここには書かない**
- * （書き写すと必ずズレる。skill にフラグを書かないのと同じ理由）。
- * ここに置くのは commander が構造上表現できないもの:
- * 前提・出力形式・終了コード・キャッシュ・数値の読み方。
+ * The command and option lists are printed by commander, so **they are not
+ * repeated here** (copying them guarantees drift — the same reason the Skill
+ * carries no flags). What belongs here is what a command table structurally
+ * cannot express: requirements, output shapes, exit codes, caching, and how to
+ * read the numbers.
  *
- * エージェントの反射は `--help` であり、`--agent-help` のような独自フラグは
- * 慣習として存在しない。skill に書いておかないと気づかれず、気づいても往復が
- * 1 回増えるだけなので、専用フラグは設けず `--help` に集約する。
+ * An agent reaches for `--help`; a dedicated flag like `--agent-help` is not a
+ * convention. It would go unnoticed unless the Skill mentioned it, and even then
+ * would only add a round-trip, so everything is consolidated into `--help`.
  */
 export const AGENT_NOTES = `
-前提:
-  git 履歴のあるリポジトリが要ります。shallow clone では churn / hotspot /
-  coupling がすべて壊れます（出力の meta.git.shallow で判別でき、警告も出ます）。
-  読むのは git 履歴と TS/TSX のソースだけ。node_modules もネットワークも
-  モデル呼び出しも使いません。解析がソースを書き換えることはありません。
+Requirements:
+  A git repository with real history. With a shallow clone, churn, hotspots, and
+  coupling all break (detectable via meta.git.shallow in the output, and warned
+  about). It reads only git history and TS/TSX sources — no node_modules, no
+  network, no model calls. Analysis never writes to your source tree.
 
-出力:
-  report を除く全コマンドに --json があります。dowsing.json のスキーマは
-  docs/05-architecture.md、式と閾値は docs/04-metrics.md にすべて公開しています。
-  出力には必ず解析条件（対象期間・除外したコミット数）が入ります。
+Output:
+  Every command except report supports --json. The dowsing.json schema is at
+  https://dowsing.yhay81.com/reference/schema and every formula and threshold at
+  https://dowsing.yhay81.com/metrics/. Output always carries the conditions the
+  analysis ran under (time window, number of excluded commits).
 
-キャッシュ:
-  解析結果は .dowsing/cache に、HEAD・作業ツリーの状態・オプションをキーにして
-  残ります。同じキーなら再解析しないので、続けて何度叩いても構いません。
-  キャッシュを使った場合は stderr にその旨を表示します。--refresh で測り直し、
-  --no-cache で無効化。
+Caching:
+  Results are cached under .dowsing/cache, keyed by HEAD, working-tree state, and
+  options. A matching key is not re-analysed, so calling several commands in a row
+  is cheap. Cache hits are announced on stderr. Use --refresh to re-measure, or
+  --no-cache to disable it.
 
-終了コード:
-  0 = 成功 / 1 = check の閾値違反、またはエラー。
+Exit codes:
+  0 = success. 1 = a check threshold was violated, or an error.
 
-数値の読み方:
-  hotspot score = rank(変更頻度) × rank(複雑度)、0-1。
-  複雑でも score 0 のファイルは誰も触っていないので、リファクタの対象としては
-  優先度が低い。dowsing はコードを直しません。直したあとに効いたかどうかは
-  \`dowsing diff <base>\` が前後の複雑度を測り直して示します。
+Reading the numbers:
+  hotspot score = rank(change frequency) x rank(complexity), 0-1.
+  A complex file scoring 0 is one nobody touches, which makes it a poor
+  refactoring target. dowsing does not edit code; after you change something,
+  \`dowsing diff <base>\` re-measures both revisions and reports how complexity
+  actually moved.
 `;

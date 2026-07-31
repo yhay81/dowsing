@@ -1,14 +1,15 @@
 import { createRequire } from "node:module";
 
 /**
- * 自身のバージョン。
+ * Our own version.
  *
- * レポートの `meta.toolVersion` と `dowsing --version` はここから来る。定数を
- * 手で書くとリリースのたびに更新漏れが起き、「どのバージョンが出した数字か」
- * が追えなくなる（`dowsing diff` はバージョン跨ぎで比較しうる）。
+ * Both `meta.toolVersion` in a report and `dowsing --version` come from here.
+ * Hand-writing the constant means forgetting to bump it at some release, after
+ * which you can no longer tell which version produced a given number — and
+ * `dowsing diff` may well compare across versions.
  *
- * バンドル後は `dist/bin.mjs`、開発時は `src/version.ts` なので、どちらでも
- * `../package.json` が自身のマニフェストになる。
+ * Bundled it lives at `dist/bin.mjs`, in development at `src/version.ts`, so
+ * `../package.json` is our own manifest either way.
  */
 const require = createRequire(import.meta.url);
 

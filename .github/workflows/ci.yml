@@ -20,39 +20,41 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # dowsing は git 履歴から変更頻度を出すので、自分自身を解析する
-          # ドッグフーディングのために全履歴が要る（docs/09-pitfalls.md #8）
+          # dowsing derives change frequency from git history, so dogfooding it
+          # against this repository needs the full history
           fetch-depth: 0
 
-      # Vite+ が Node・パッケージマネージャ（pnpm）・ツールチェーンをまとめて用意する
+      # Vite+ provides Node, the package manager (pnpm), and the toolchain together
       - uses: voidzero-dev/setup-vp@v1
         with:
           node-version-file: .node-version
           cache: true
           run-install: true
 
-      # 型チェックはパッケージ間の型を dist/index.d.mts 経由で解決するので、
-      # check より先にビルドしておく必要がある
+      # Typechecking resolves cross-package types through dist/index.d.mts, so
+      # the build has to happen before check
       - run: vp run -r build
 
-      # 整形・リント・型チェック（oxfmt / oxlint / tsgolint）
+      # Format, lint, typecheck (oxfmt / oxlint / tsgolint)
       - run: vp check
 
       - run: vp run -r test
 
-      # 自分自身を解析する。過去にこれで実在のクラッシュを2件見つけている
-      - name: dowsing で自分自身を解析する
+      # Analyse ourselves. This has caught two real crashes so far.
+      - name: Run dowsing against itself
         run: node packages/cli/dist/bin.mjs analyze --verify-churn
 
-      # `dowsing check` は既定で何も検査しない。閾値を渡して初めてゲートになる。
-      # 値は 2026-07-31 時点の実測から決めた（推奨している「まず測ってから締める」
-      # の実演でもある）。改善したら締め直すこと。
-      #   最悪のファイル health   4.50  packages/core/src/ast/metrics.ts
-      #   最悪のパッケージ health 9.07  dowsing
-      #   隠れた結合              0 件
-      # bus factor は全パッケージ 1 なので検査しない。単独開発リポジトリでは
-      # それが正しい測定結果であり、ゲートにすると恒久的に赤くなるだけで何も守れない。
-      - name: 品質ゲート
+      # `dowsing check` verifies nothing by default; thresholds are what make it
+      # a gate. These come from measurements taken on 2026-07-31 — which is also
+      # the "measure first, then tighten" advice being practised. Tighten them as
+      # things improve.
+      #   worst file health      4.50  packages/cli/src/core/ast/metrics.ts
+      #   worst package health   9.07  dowsing
+      #   hidden coupling        none
+      # Bus factor is not checked: every package is 1, which is the correct
+      # measurement for a solo repository. Gating on it would only be permanently
+      # red while protecting nothing.
+      - name: Quality gate
         run: |
           node packages/cli/dist/bin.mjs check \
             --min-file-health 4 \
@@ -60,18 +62,18 @@ jobs:
             --max-hidden-coupling 0 \
             --sarif dowsing.sarif
 
-      # SARIF の生成経路は「テンプレートに書いてあるが自分では動かしていない」
-      # 状態だった。生成は上のゲートで毎回走る。
+      # The SARIF path used to be "documented in the template but never exercised
+      # here". Generation now runs on every gate invocation above.
       #
-      # **Code Scanning には上げない。** このリポジトリは private で、private では
-      # SARIF の取り込みに GitHub Advanced Security（有料）が要るため
-      # 「Code scanning is not enabled for this repository」で落ちる。
-      # 公開リポジトリなら templates/github-actions/dowsing-check.yml のとおり
-      # upload-sarif がそのまま使える（利用者側はそちらが正しい経路）。
+      # **Not uploaded to Code Scanning.** Ingesting SARIF on a private repository
+      # requires GitHub Advanced Security (paid), so it fails with "Code scanning
+      # is not enabled for this repository". On a public repository, upload-sarif
+      # works as shown in templates/github-actions/dowsing-check.yml, which is the
+      # right path for users.
       #
-      # 成果物として残せば、生成が壊れたことには気づけるし中身も確認できる。
-      # ゲートが落ちても SARIF は見たいので always()。
-      - name: SARIF を成果物として保存
+      # Keeping it as an artifact still catches a broken generator and lets us inspect it.
+      # always(), because the SARIF is worth having even when the gate fails.
+      - name: Keep the SARIF as an artifact
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -79,25 +81,27 @@ jobs:
           path: dowsing.sarif
           if-no-files-found: error
 
-      # 公開前に手で publint / attw を通したが、CI に無ければ次の変更で壊れる。
-      # attw は ESM-only プロファイル。既定だと node10 と CJS require が赤くなるが、
-      # それは type: module の意図した帰結であって不具合ではない。
-      # pnpm は PATH に無い（Vite+ が内部で管理している）ので dlx は使えない。
-      # devDependency に固定してルートから叩く — 版が lockfile に載り、
-      # dependabot の更新対象にもなる。
-      # publint は既定でパッケージマネージャを自動判定して `pnpm pack` を呼ぶため、
-      # ここでも pnpm を掴めず落ちる。--pack npm で npm に固定する
-      # （attw は元から npm pack を使うので指定不要）
-      - name: パッケージの公開形式を検証
+      # publint / attw were run by hand before publishing, but without them in CI
+      # the next change breaks them again.
+      # attw uses the ESM-only profile: by default node10 and CJS require show red,
+      # which is the intended consequence of type: module, not a defect.
+      # pnpm is not on PATH (Vite+ manages it internally), so dlx is unavailable.
+      # Both are pinned as devDependencies and invoked from the root, which puts
+      # their versions in the lockfile and under dependabot.
+      # publint auto-detects the package manager and calls `pnpm pack`, which fails
+      # here for the same reason — `--pack npm` pins it to npm.
+      # (attw already uses npm pack, so it needs no such flag)
+      - name: Validate the published package shape
         run: |
           node_modules/.bin/publint packages/cli --strict --pack npm
           node_modules/.bin/attw --pack packages/cli --profile esm-only
 
-      # PR が触った場所のリスクをジョブサマリに出す。templates/github-actions/dowsing-pr.yml
-      # と違って PR コメントは付けない（第三者 Action と pull-requests: write を
-      # 自分のリポジトリに増やさないため）。目的は diff の経路を CI で常に動かすこと。
-      # 判定はしない。落ちるのは上のゲートだけ
-      - name: PR のリスク評価
+      # Put the risk of what a PR touched into the job summary. Unlike
+      # templates/github-actions/dowsing-pr.yml this posts no PR comment, to avoid
+      # adding a third-party action and pull-requests: write to our own repository.
+      # The point is to keep the diff path exercised in CI. It judges nothing —
+      # only the gate above can fail the run.
+      - name: Assess PR risk
         if: github.event_name == 'pull_request'
         run: |
           node packages/cli/dist/bin.mjs diff "origin/${{ github.base_ref }}" --markdown \

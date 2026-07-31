@@ -1,53 +1,56 @@
-# dowsing — エージェント向けの前提
+# dowsing — what agents need to know
 
-## ツールチェーン
+## Toolchain
 
-このリポジトリは **Vite+**（`vp`）に統合されています。Vite / Vitest / Rolldown /
-tsdown / Oxlint / Oxfmt / タスクランナーが 1 つのスタックとして配布されるので、
-個別のツールを直接呼ばないでください。ドキュメントは `node_modules/vite-plus/docs`
-にローカルであります。
+This repository is consolidated on **Vite+** (`vp`). Vite, Vitest, Rolldown, tsdown,
+Oxlint, Oxfmt, and the task runner ship as one stack, so do not invoke the individual
+tools directly. Its documentation is available locally in `node_modules/vite-plus/docs`.
 
-パッケージマネージャは **pnpm** です。
+The package manager is **pnpm**.
 
 ```bash
-pnpm install      # 依存を入れる（リモートの変更を取り込んだら毎回）
-pnpm run check    # 整形・リント・型チェック。--fix 相当は `vp check --fix`
+pnpm install      # install dependencies (every time you pull remote changes)
+pnpm run check    # format, lint, typecheck. `vp check --fix` for the fixing variant
 pnpm run build    # vp run -r build
 pnpm run test     # vp run -r test
-pnpm run docs     # ドキュメントサイトをローカルで見る
+pnpm run docs     # preview the documentation site locally
 ```
 
-### 知っておくべきこと
+### Things worth knowing
 
-- **タスクは `vite.config.ts` に定義**しています（`package.json` の scripts ではありません）。
-  vite.config.ts のタスクは既定でキャッシュされ、入出力が自動追跡されます。
-  同じ名前を両方に置くことはできません。
-- **テストの import は `vite-plus/test`** から。`vitest` から直接 import しないでください
-  （Vite+ が版を固定しているので、直接依存すると二重に入ります）。
-- **型チェックは tsgolint**（`vp check`）。各パッケージに `tsc` を叩く script はありません。
-- **整形は oxfmt、`printWidth: 80`**。既存コードに合わせています。
-- 挙動を変える変更には **changeset** を添えてください（`pnpm run changeset`）。
-  公開パッケージは `dowsing` 1 つだけです（解析エンジンは
-  `packages/cli/src/core/` の内部モジュール）。
+- **Tasks are defined in `vite.config.ts`**, not in `package.json` scripts. Tasks there
+  are cached by default with inputs and outputs tracked automatically. The same name
+  cannot exist in both places.
+- **Import tests from `vite-plus/test`**, never from `vitest` directly — Vite+ pins the
+  version, so a direct dependency installs a second copy.
+- **Typechecking is tsgolint** (`vp check`). No package has a script that runs `tsc`.
+- **Formatting is oxfmt with `printWidth: 80`**, matching the existing code.
+- Behaviour changes need a **changeset** (`pnpm run changeset`). There is exactly one
+  published package, `dowsing`; the analysis engine is an internal module under
+  `packages/cli/src/core/`.
+- **The repository is English.** Code comments, CLI output, tests, and docs are all in
+  English. The only exceptions are `README.ja.md` and the `site/ja/` and `site/zh/`
+  translations.
 
-## このプロジェクト特有の落とし穴
+## Pitfalls specific to this project
 
-- **ソースに生の NUL バイトを書かない**。`\0` エスケープを使ってください。
-  生で書くと git がファイルをバイナリ扱いし、`--numstat` が `-` を返して
-  **そのファイルの churn がまるごと欠落**します（このツール自身の入力データが壊れます）。
-- **AST の span は UTF-16 コードユニット単位**。`[...source]` で分割すると
-  絵文字ごとに位置がずれます。`source.split("")` を使ってください。
-- **`docs/` は設計の記録、`site/` はユーザー向けドキュメント**。両者は別物で、同期はしません。
-  設計判断を変えたら `docs/` を、使い方が変わったら `site/` を直してください。
-- **サイトは英語が正本**です。`site/` 直下が英語、`site/ja/` と `site/zh/` が翻訳。
-  内容を変えたら 3 言語すべてを直してください（構成は完全に同一です）。
-- 落とし穴の一覧は [docs/09-pitfalls.md](./docs/09-pitfalls.md) にあります。
-  git 履歴を扱う変更をする前に読んでください。
+- **Never write a raw NUL byte into source.** Use a `\0` escape. A literal one makes git
+  treat the file as binary, `--numstat` returns `-`, and **that file's churn disappears
+  entirely** — corrupting this tool's own input data.
+- **AST spans are in UTF-16 code units.** Splitting with `[...source]` shifts every
+  position after an emoji. Use `source.split("")`.
+- **`docs/` is the design record; `site/` is user documentation.** They are different
+  things and are not kept in sync. Change `docs/` when a design decision changes, and
+  `site/` when usage changes.
+- **English is canonical on the site.** `site/` is English, `site/ja/` and `site/zh/` are
+  translations. Change all three when content changes — the structure is identical.
+- The full list of pitfalls is in [docs/09-pitfalls.md](./docs/09-pitfalls.md). Read it
+  before changing anything that touches git history.
 
-## 検証
+## Verification
 
-`pnpm run check` / `pnpm run build` / `pnpm run test` に加えて、**自分自身に対して実行**してください。
-過去に実在のバグを 5 件、これで見つけています。
+Beyond `pnpm run check` / `build` / `test`, **run the tool against itself**. That has
+caught five real bugs so far.
 
 ```bash
 node packages/cli/dist/bin.mjs analyze --verify-churn
@@ -55,21 +58,23 @@ node packages/cli/dist/bin.mjs analyze --verify-churn
 
 <!-- dowsing -->
 
-## リファクタの優先順位
+## Refactoring priorities
 
-このリポジトリでは **dowsing** で「どこから直すと効くか」を決めます。
-静的解析の警告を上から潰すのではなく、**頻繁に変更され、かつ複雑な**コードを優先します。
+In this repository, use **dowsing** to decide where fixing things pays off most.
+Rather than working through static-analysis warnings top to bottom, prioritise code
+that is **changed often AND complex**.
 
 ```bash
-npx -y dowsing hotspots --json     # 変更頻度 × 複雑度の上位
-npx -y dowsing coupling --hidden   # 依存関係がないのに一緒に変わるパッケージ
-npx -y dowsing why <a> <b>         # なぜ一緒に変わるのか（ファイル単位で）
-npx -y dowsing diff origin/main    # 変更前後で複雑度が実際にどう動いたか
+npx -y dowsing hotspots --json     # ranked by change frequency x complexity
+npx -y dowsing coupling --hidden   # packages that change together with no dependency
+npx -y dowsing why <a> <b>         # why they change together, down to file pairs
+npx -y dowsing diff origin/main    # how complexity actually moved across a change
 ```
 
-- コマンドとオプションの正本は `npx -y dowsing --help`。記憶で書かずに読んでください。
-- **score 0 のファイルは提案しない**（誰も触っていないので直しても返りがない）。
-- dowsing はコードを直しません。直すのはあなたで、直したあと `dowsing diff` で効果を測ります。
-- 数値の読み方: https://dowsing.yhay81.com/guide/reading-results
+- `npx -y dowsing --help` is the source of truth for commands and options. Read it
+  rather than writing flags from memory.
+- **Do not propose a file whose score is 0** — nobody touches it, so there is no return.
+- dowsing does not edit code. You do; then `dowsing diff` measures whether it helped.
+- How to read the numbers: https://dowsing.yhay81.com/guide/reading-results
 
 <!-- dowsing -->

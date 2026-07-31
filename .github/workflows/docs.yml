@@ -1,21 +1,21 @@
 name: docs
 
-# https://dowsing.yhay81.com へ配信する（Cloudflare Workers の静的アセット）。
+# Deploys https://dowsing.yhay81.com (Cloudflare Workers static assets).
 #
-# 一度だけ必要な設定:
-#   1. Cloudflare ダッシュボード → My Profile → API Tokens → Create Token
-#      テンプレート「Edit Cloudflare Workers」を使い、Zone Resources に
-#      yhay81.com を含める（wrangler.jsonc がカスタムドメインを宣言しているため）
-#   2. このリポジトリの Settings → Secrets and variables → Actions に
-#      CLOUDFLARE_API_TOKEN として登録
-# アカウントが 1 つだけなら wrangler が自動で解決するので、account id は不要。
+# One-time setup:
+#   1. Cloudflare dashboard → My Profile → API Tokens → Create Token.
+#      Use the "Edit Cloudflare Workers" template and include yhay81.com in Zone
+#      Resources (wrangler.jsonc declares a custom domain).
+#   2. Add it as CLOUDFLARE_API_TOKEN under this repository's
+#      Settings → Secrets and variables → Actions.
+# No account id is needed: wrangler resolves it when there is only one account.
 
 on:
   push:
     branches: [main]
     paths:
       - "site/**"
-      - "docs/**" # 設計ドキュメントはビルド時に site/ へ取り込まれる
+      - "docs/**" # the design docs are pulled into site/ at build time
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -33,18 +33,18 @@ jobs:
       name: docs
       url: https://dowsing.yhay81.com
     steps:
-      # 未設定のまま進むと wrangler の一般的なエラーになって原因が分かりにくいので、
-      # 何をすればよいかをここで示して落とす
-      - name: CLOUDFLARE_API_TOKEN が登録されているか
+      # Without this, an unset token surfaces as a generic wrangler error whose
+      # cause is hard to see. Fail here instead, saying what to do about it.
+      - name: Check that CLOUDFLARE_API_TOKEN is set
         run: |
           if [ -z "${{ secrets.CLOUDFLARE_API_TOKEN }}" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN が未登録です。このファイル冒頭の手順を参照してください。"
+            echo "::error::CLOUDFLARE_API_TOKEN is not set. See the setup steps at the top of this file."
             exit 1
           fi
 
       - uses: actions/checkout@v7
         with:
-          # VitePress の lastUpdated は git のコミット日時を読む
+          # VitePress lastUpdated reads git commit timestamps
           fetch-depth: 0
 
       - uses: voidzero-dev/setup-vp@v1

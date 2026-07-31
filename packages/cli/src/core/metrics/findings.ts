@@ -57,7 +57,7 @@ export function buildFindings(input: BuildFindingsInput): Finding[] {
       kind: "hotspot-file",
       target: file.path,
       severity: file.hotspot.score,
-      summary: `頻繁に変更され複雑（${file.hotspot.components.changeFrequency} commits, ${file.loc} LoC）`,
+      summary: `Changed often and complex (${file.hotspot.components.changeFrequency} commits, ${file.loc} LoC)`,
       evidence: {
         score: Number(file.hotspot.score.toFixed(3)),
         commits: file.hotspot.components.changeFrequency,
@@ -75,7 +75,7 @@ export function buildFindings(input: BuildFindingsInput): Finding[] {
       target: `${edge.a} ↔ ${edge.b}`,
       // 隠れた結合は構造に現れないぶん見落とされやすいので degree より重く扱う
       severity: edge.degree * 1.2,
-      summary: `依存関係がないのに ${edge.shared} 回同時に変更されている（結合度 ${Math.round(edge.degree * 100)}%）`,
+      summary: `Changed together ${edge.shared} times with no dependency between them (degree ${Math.round(edge.degree * 100)}%)`,
       evidence: {
         degree: Number(edge.degree.toFixed(3)),
         sharedCommits: edge.shared,
@@ -94,7 +94,7 @@ export function buildFindings(input: BuildFindingsInput): Finding[] {
       kind: "hotspot-package",
       target: pkg.package,
       severity: pkg.hotspotLocWeighted,
-      summary: `パッケージ全体のリスクが高い（${pkg.files} files, ${pkg.churnCommits} file-commits）`,
+      summary: `Elevated risk across the whole package (${pkg.files} files, ${pkg.churnCommits} file-commits)`,
       evidence: {
         hotspotSum: Number(pkg.hotspotSum.toFixed(2)),
         hotspotLocWeighted: Number(pkg.hotspotLocWeighted.toFixed(3)),
@@ -115,8 +115,8 @@ export function buildFindings(input: BuildFindingsInput): Finding[] {
       severity: 0.9,
       summary:
         bus.busFactor === 0
-          ? `著者と呼べる開発者がいません（${bus.files} files）`
-          : `知識が 1 人に集中しています（${bus.files} files）`,
+          ? `No developer can be called its author (${bus.files} files)`
+          : `Knowledge is concentrated in one person (${bus.files} files)`,
       evidence: {
         busFactor: bus.busFactor,
         files: bus.files,
@@ -135,7 +135,7 @@ export function buildFindings(input: BuildFindingsInput): Finding[] {
       target: pkg.package,
       // health 10 → severity 0、health 1 → severity 0.9
       severity: (10 - pkg.score) / 10,
-      summary: `Code Health が低い（${pkg.score.toFixed(1)} / 10, ${pkg.files} files）`,
+      summary: `Low Code Health (${pkg.score.toFixed(1)} / 10, ${pkg.files} files)`,
       evidence: {
         health: Number(pkg.score.toFixed(2)),
         files: pkg.files,
@@ -149,7 +149,7 @@ export function buildFindings(input: BuildFindingsInput): Finding[] {
       kind: "unused-dependency",
       target: `${dep.from} → ${dep.to}`,
       severity: 0.1,
-      summary: "package.json に宣言されているが import されていない",
+      summary: "Declared in package.json but never imported",
       evidence: { from: dep.from, to: dep.to },
     });
   }

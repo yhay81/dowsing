@@ -6,9 +6,9 @@ import {
 } from "./core/index.js";
 
 /**
- * 自己完結の単一 HTML レポート（docs/10-roadmap.md Phase 2）。
- * 外部 CDN・ビルドツールに依存せず、データを埋め込んで配布可能にする。
- * SPA はバックログ（需要が実証されてから）。
+ * A self-contained single-file HTML report.
+ * No external CDN and no build tooling: the data is embedded so the file can be
+ * shared as-is. An SPA stays on the backlog until there is demand for one.
  */
 
 function escapeHtml(value: string): string {
@@ -19,7 +19,7 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** </script> でレポートが壊れないようにエスケープする */
+/** Escape so that a literal </script> in the data cannot break the report. */
 function embedJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
 }
@@ -128,16 +128,16 @@ export function renderHtmlReport(report: DowsingReport): string {
     })
     .join("");
 
-  // Code Health の内訳（分解可能性の実証 — CodeScene に対する差別化）
+  // The Code Health breakdown — showing that the score decomposes
   const unhealthiest = report.files
     .filter((f) => f.health.smells.length > 0)
     .sort((a, b) => a.health.score - b.health.score)
     .slice(0, 10);
   const SMELL_LABEL: Record<string, string> = {
-    "complex-method": "複雑な関数",
-    "high-cognitive-complexity": "認知的複雑度が高い",
-    "large-file": "ファイルが大きい",
-    "many-arguments": "引数が多い",
+    "complex-method": "complex function",
+    "high-cognitive-complexity": "high cognitive complexity",
+    "large-file": "large file",
+    "many-arguments": "many arguments",
   };
   const healthHtml = unhealthiest
     .map(
@@ -146,13 +146,13 @@ export function renderHtmlReport(report: DowsingReport): string {
   <code>${escapeHtml(f.path)}</code>
   <span class="score ${healthClass(f.health.score)}">${f.health.score.toFixed(1)}</span>
 </div>
-<div class="breakdown">10.0 からの減点内訳（LoC のみのベースライン: ${f.health.locBaselineScore.toFixed(1)}）</div>
+<div class="breakdown">Deductions from 10.0 (LoC-only baseline: ${f.health.locBaselineScore.toFixed(1)})</div>
 ${f.health.smells
   .map(
     (s) => `<div class="smell">
   <span class="penalty">−${s.penalty.toFixed(2)}</span>
   <b>${escapeHtml(SMELL_LABEL[s.kind] ?? s.kind)}</b>
-  <span class="detail">${s.value} &gt; 閾値 ${s.threshold}（severity ${s.severity.toFixed(2)}）</span>
+  <span class="detail">${s.value} &gt; threshold ${s.threshold} (severity ${s.severity.toFixed(2)})</span>
   <div class="detail">${escapeHtml(s.explanation)}</div>
   ${s.locations
     .slice(0, 3)
@@ -207,12 +207,12 @@ ${f.health.smells
 
   const exclusionNote =
     git === null
-      ? "git 履歴なし（churn / coupling は計算されていません）"
-      : `${git.commitCount} commits since ${escapeHtml(git.since)} — 除外: ${
+      ? "No git history (churn and coupling were not computed)"
+      : `${git.commitCount} commits since ${escapeHtml(git.since)} — excluded: ${
           git.exclusions.merges
         } merge, ${git.exclusions.bots} bot, ${git.exclusions.formatOnly} format-only, ${
           git.exclusions.ignoreRevs
-        } ignore-revs${git.shallow ? " ⚠ shallow clone のため精度が低下しています" : ""}`;
+        } ignore-revs${git.shallow ? " ⚠ accuracy is degraded by a shallow clone" : ""}`;
 
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
@@ -235,13 +235,13 @@ generated ${escapeHtml(report.meta.generatedAt)} · complexity proxy: <b>${escap
 <div class="note">${exclusionNote}</div>
 
 <h2>📌 Top findings</h2>
-${findingsHtml === "" ? '<div class="note">findings なし</div>' : findingsHtml}
+${findingsHtml === "" ? '<div class="note">No findings</div>' : findingsHtml}
 
-<h2>🔥 Hotspots — 頻繁に変更される × 複雑</h2>
+<h2>🔥 Hotspots — changed often x complex</h2>
 <table><thead><tr><th>#</th><th>file</th><th>score</th><th>value</th>
 <th>commits</th><th>LoC</th><th>authors</th><th>package</th></tr></thead>
 <tbody>${filesHtml}</tbody></table>
-<div class="note">score = rank(変更頻度) × rank(複雑度)。両方が高いものだけが上位に来ます。</div>
+<div class="note">score = rank(change frequency) x rank(complexity). Only files high on both reach the top.</div>
 
 <h2>📦 Package risk</h2>
 <table><thead><tr><th>package</th><th>hotspot Σ</th><th>health</th><th>bus</th>
@@ -251,42 +251,42 @@ ${findingsHtml === "" ? '<div class="note">findings なし</div>' : findingsHtml
 ${
   busHtml === ""
     ? ""
-    : `<h2>🚌 Bus factor — 知識が 1 人に集中しているパッケージ</h2>
+    : `<h2>🚌 Bus factor — packages whose knowledge sits with one person</h2>
 <table><thead><tr><th>package</th><th>bus factor</th><th>files</th><th>key developers</th></tr></thead>
 <tbody>${busHtml}</tbody></table>
-<div class="note">Avelino et al. (ICPC 2016) の DOA + 貪欲法。<b>個人の評価に使わないでください</b> — チームのリスク把握のための指標です。</div>`
+<div class="note">DOA (Avelino et al., ICPC 2016) plus a greedy selection. <b>Do not use this to evaluate individuals</b> — it measures team risk.</div>`
 }
 
 ${
   healthHtml === ""
     ? ""
-    : `<h2>🩺 Code Health — 減点の内訳</h2>
-<div class="note">health = 10 − Σ(weight × severity)、下限 1.0。<b>式・閾値・重みはすべて公開</b>しており、下の内訳から再現できます。</div>
+    : `<h2>🩺 Code Health — the deductions behind the score</h2>
+<div class="note">health = 10 − Σ(weight × severity), floored at 1.0. <b>Every formula, threshold, and weight is published</b>, so the breakdown below reproduces the score.</div>
 ${healthHtml}`
 }
 
 <h2>🔗 Change coupling</h2>
 ${
   couplingHtml === ""
-    ? '<div class="note">該当なし</div>'
+    ? '<div class="note">Nothing matched</div>'
     : `<table><thead><tr><th>a</th><th>b</th><th></th><th>degree</th><th>shared</th><th>kind</th></tr></thead>
 <tbody>${couplingHtml}</tbody></table>
-<div class="note"><b>hidden</b> = 依存グラフに辺がないのに共変更（構造に現れない結合＝見落としリスク）。
-<b>type-only</b> = 型でしか繋がっていない。degree = 2·|A∩B| / (|A|+|B|)。</div>`
+<div class="note"><b>hidden</b> = co-changed with no edge in the dependency graph — coupling the structure does not show, and therefore easy to miss.
+<b>type-only</b> = connected through types only. degree = 2·|A∩B| / (|A|+|B|).</div>`
 }
 
-<h2>ℹ️ 計算条件</h2>
+<h2>ℹ️ Analysis conditions</h2>
 <div class="note">
-すべての式・閾値は<a href="${METRICS_URL}">公開されています</a>。何を除外しているかは<a href="${DATA_QUALITY_URL}">データ品質</a>を参照。
+Every formula and threshold is <a href="${METRICS_URL}">published</a>. For what gets excluded, see <a href="${DATA_QUALITY_URL}">data quality</a>.
 ${
   report.coupling === null
     ? ""
     : `<br>coupling filters: minRevisions=${report.coupling.filters.minRevisions},
 minShared=${report.coupling.filters.minShared}, minDegree=${report.coupling.filters.minDegree},
-巨大 changeset(&gt;${report.coupling.filters.maxChangesetSize} files) を ${report.coupling.excludedLargeChangesets} 件除外`
+${report.coupling.excludedLargeChangesets} large changesets (&gt;${report.coupling.filters.maxChangesetSize} files) excluded`
 }
-<br>閾値は仮説です。リポジトリごとに校正してください（<code>dowsing.config.ts</code>）。
-<br>このレポートは <a href="${DOCS_URL}">dowsing</a> が生成しました（<code>npx -y dowsing report</code>）。
+<br>Thresholds are hypotheses — calibrate them per repository (<code>dowsing.config.ts</code>).
+<br>Generated by <a href="${DOCS_URL}">dowsing</a> (<code>npx -y dowsing report</code>).
 </div>
 </div>
 <script type="application/json" id="dowsing-data">${embedJson(report)}</script>

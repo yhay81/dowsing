@@ -1,65 +1,72 @@
 ---
 name: dowsing
-description: リファクタリングやコード改善の優先順位を決めるとき、「どこから直すべきか」「このリポジトリの hotspot は」「技術的負債の一番効く場所は」と聞かれたときに使う。git の変更履歴 × 複雑度で hotspot（頻繁に触る × 複雑なファイル）を特定する。変更の影響範囲や、担当者が抜けたときのリスクを検討するときにも使う。
+description: Use when deciding what to refactor or improve first — "where should I start", "what are this repository's hotspots", "where is the technical debt costing us most". Ranks files by git change frequency x complexity. Also use when assessing the blast radius of a change, or the risk of someone leaving the team.
 ---
 
 # dowsing — behavioral code analysis
 
-「限られた時間で、どこを直せば一番効くのか？」に答えるツール。
-静的解析の警告を全部直すのではなく、**頻繁に変更され、かつ複雑な**コード（hotspot）に投資する。
+Answers "with the time we actually have, where do we fix things so it pays off most?"
+Rather than working through every static-analysis warning, invest in code that is
+**changed often AND complex**.
 
-## 使い方
+## Using it
 
-1. `dowsing` が入っているか確認する（`command -v dowsing`）。無ければ `npx -y dowsing` で実行できる。
-2. **インターフェースの正本は `dowsing --help`**。コマンド・オプション・出力形式・
-   終了コード・キャッシュの挙動はすべてそこに載っている。このスキルにはフラグを書かない
-   （CLI が変われば嘘になるため）。記憶からオプション名を作らず、必要になったら
-   `dowsing --help`、サブコマンドの詳細は `dowsing <command> --help` を読むこと。
-3. すべてのコマンドに `--json` がある。表示用の整形ではなく JSON を読む。
-4. 解析結果は `.dowsing/cache` に残る。同じ HEAD・同じ設定なら 2 回目以降は即答なので、
-   `hotspots` → `coupling` → `why` と続けて叩いてよい。大きく変更した直後は `--refresh`。
+1. Check whether `dowsing` is installed (`command -v dowsing`). If not, `npx -y dowsing` works.
+2. **`dowsing --help` is the source of truth** for commands, options, output shapes,
+   exit codes, and caching behaviour. This skill deliberately contains no flags — they
+   would go stale the moment the CLI changes. Do not write options from memory: read
+   `dowsing --help`, and `dowsing <command> --help` for a specific command.
+3. Every command supports `--json`. Read the data, not the formatted tables.
+4. Results are cached in `.dowsing/cache`. With the same HEAD and options a repeat call
+   is instant, so running `hotspots`, then `coupling`, then `why` is cheap. After a large
+   change, pass `--refresh`.
 
-このスキルの本体は以下の**数値の解釈**です。コマンドの叩き方より、
-出てきた数字をどう読み、何を言ってはいけないかのほうが重要です。
+The substance of this skill is the **interpretation** below. How to read what comes
+back matters more than how to invoke it.
 
-## 数値の解釈
+## Reading the numbers
 
-- `score = rank(変更頻度) × rank(複雑度)`。0–1 で、両方が高いものだけが上位に来る。
-- **複雑でも score 0 のファイルは触られていない** — リファクタの ROI は低い。提案しない。
-- **churn は額面どおりに受け取らない**。`--verify-churn` の `effectiveRatio` が 0.8 を下回るなら、
-  その変更頻度はリネームや整形で水増しされている。「255 回変更されている」ではなく
-  「255 回のうち 230 回が実質的な変更」と報告する。
-- **hidden coupling は「壊れやすさ」の警告**。依存グラフに辺がないのに繰り返し同時変更されている
-  ＝片方だけ直すと壊れる可能性がある。あるパッケージを変更するとき、その相手も確認するよう
-  ユーザーに促す。`degree` は 2·|A∩B| / (|A|+|B|)。
-- **degree が低くても shared が多ければ重要**。活発なパッケージ同士は分母（リビジョン数）が
-  大きいため degree が下がる。「90 回一緒に変わっている」事実は degree 26% でも無視できない。
-  既定の閾値で出てこない場合は閾値を下げて拾える。
-- 結合を報告するときは必ず `why` の結果を添えて、**具体的にどのファイルが一緒に変わっているか**
-  を示す。抽象的な警告だけでは行動できない。
-- **health は必ず内訳とともに示す**。「health 4.9」だけでは行動できない。
-  `health --file <path>` で「どの関数が何点引いているか」を出して、修正対象を具体的に示す。
-  `locBaselineScore` との差が小さいなら、その health は実質ファイル長の言い換えなので、
-  「大きいファイル」以上の指摘をしない。
-- **bus factor は人ではなくリスクの話として扱う**。「この人がボトルネック」ではなく
-  「このパッケージは知識が集中していて、担当者が抜けると保守できなくなる」と表現する。
-  **個人の評価には決して使わない**（開発者名を成績のように並べない）。
-- 出力の `meta.git` に除外済みコミット数（merge / bot / format-only）と対象期間が入っている。
-  結果を示すときは、この除外があることと期間を添えて正直に伝える。
-- shallow clone では churn / hotspot / coupling がすべて壊れる。`meta.git.shallow` が true なら
-  数値を信用せず、full clone を促す。
+- `score = rank(change frequency) x rank(complexity)`, in 0–1. Only files high on both
+  reach the top.
+- **A complex file scoring 0 is one nobody touches** — a poor refactoring target. Do not
+  propose it.
+- **Do not take churn at face value.** If `effectiveRatio` from churn verification is
+  below 0.8, that frequency was inflated by renames or reformatting. Report "230 of 255
+  changes were substantive", not "changed 255 times".
+- **Hidden coupling is a warning about fragility.** Repeated co-changes with no edge in
+  the dependency graph mean fixing one side may break the other. When a package is being
+  changed, prompt the user to check its counterpart. `degree` is 2·|A∩B| / (|A|+|B|).
+- **A low degree with many shared commits still matters.** Busy packages have large
+  denominators, which drags degree down. "They changed together 90 times" is not
+  dismissible at 26%. Lower the threshold to surface those.
+- Always pair a coupling report with `dowsing why`, so you can say **which files actually
+  change together**. An abstract warning is not actionable.
+- **Never present health without its breakdown.** "health 4.9" alone cannot be acted on.
+  Use `health --file <path>` to show which function costs how many points. If the gap to
+  `locBaselineScore` is small, that health score is mostly file length in disguise — say
+  no more than "this file is large".
+- **Frame bus factor as risk, never as a judgement of a person.** Not "this person is a
+  bottleneck" but "knowledge of this package is concentrated, and it becomes hard to
+  maintain if its maintainer moves on". **Never use it to evaluate an individual** — do
+  not rank developers by name.
+- Output carries `meta.git`: the number of excluded commits (merge, bot, format-only) and
+  the time window. Report results with those conditions attached.
+- With a shallow clone, churn, hotspots, and coupling are all broken. If
+  `meta.git.shallow` is true, do not trust the numbers; ask for a full clone.
 
-## リファクタしたあと
+## After refactoring
 
-**dowsing はコードを直しません。** 直すのはあなた（呼び出し元のエージェント）の仕事です。
-dowsing の役割は、直す前に「どこを」を示し、直した後に「効いたか」を測ることです。
+**dowsing does not edit code.** Fixing is your job. Its role is to show where before,
+and to measure whether it helped after.
 
-直したら `dowsing diff <base>` で複雑度の前後差分を測る。改善しなかった場合も
-そのまま報告する（「cognitive が 12 増えました」も正しい結果）。
-hotspot ランキングは**予測**であって、効いたかどうかは実測でしか分からない。
+Once you have made a change, run `dowsing diff <base>` for the complexity delta. Report
+it even when it did not improve — "cognitive complexity went up by 12" is a valid result.
+The hotspot ranking is a **prediction**; only a measurement tells you whether it worked.
 
-## 判断の根拠
+## Where the numbers come from
 
-すべての式・閾値・重みはリポジトリの `docs/04-metrics.md` に公開されています。
-数値の意味を聞かれたら、そこを参照して答えてください。閾値は**すべて仮説**であり、
-プロジェクトごとに調整してよいものだと伝えること。
+Every formula, threshold, and weight is published at <https://dowsing.yhay81.com/metrics/>,
+with the validation data — including the cases where the ranking lost to plain lines of
+code — at <https://dowsing.yhay81.com/metrics/validation>. When asked what a number means,
+answer from there. Say plainly that **the thresholds are hypotheses** and are meant to be
+calibrated per project.

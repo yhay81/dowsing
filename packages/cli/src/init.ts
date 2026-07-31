@@ -4,44 +4,47 @@ import pc from "picocolors";
 import { READING_URL } from "./core/index.js";
 
 /**
- * `dowsing init` — このリポジトリで作業するエージェントに dowsing の存在を教える。
+ * `dowsing init` — tell the agents that work in this repository that dowsing exists.
  *
- * skill はユーザーが自分のホストに入れるものなので、**dowsing を既に知っている人**にしか
- * 届かない。一方 `AGENTS.md` はリポジトリに乗って伝播し、そこで動く**あらゆるホストの
- * エージェント**が読む。新しく入った人のエージェントも、CI 上のエージェントも読む。
+ * A Skill is installed by a user into their own host, so it only ever reaches
+ * people who **already know about dowsing**. `AGENTS.md` travels with the
+ * repository instead, and is read by **every agent, on every host**, that works
+ * in it — including a new joiner's agent and agents running in CI.
  *
- * だから増やすべき導線はこちらで、しかも 1 回書けば済むように 1 コマンドにする。
+ * That makes this the channel worth widening, and it should cost one command.
  */
 
-/** 追記するブロック。既に入っているかの判定にも使う */
+/** The block we append. Also used to detect whether it is already present. */
 const MARKER = "<!-- dowsing -->";
 
 function block(): string {
   return `${MARKER}
-## リファクタの優先順位
+## Refactoring priorities
 
-このリポジトリでは **dowsing** で「どこから直すと効くか」を決めます。
-静的解析の警告を上から潰すのではなく、**頻繁に変更され、かつ複雑な**コードを優先します。
+In this repository, use **dowsing** to decide where fixing things pays off most.
+Rather than working through static-analysis warnings top to bottom, prioritise code
+that is **changed often AND complex**.
 
 \`\`\`bash
-npx -y dowsing hotspots --json     # 変更頻度 × 複雑度の上位
-npx -y dowsing coupling --hidden   # 依存関係がないのに一緒に変わるパッケージ
-npx -y dowsing why <a> <b>         # なぜ一緒に変わるのか（ファイル単位で）
-npx -y dowsing diff origin/main    # 変更前後で複雑度が実際にどう動いたか
+npx -y dowsing hotspots --json     # ranked by change frequency x complexity
+npx -y dowsing coupling --hidden   # packages that change together with no dependency
+npx -y dowsing why <a> <b>         # why they change together, down to file pairs
+npx -y dowsing diff origin/main    # how complexity actually moved across a change
 \`\`\`
 
-- コマンドとオプションの正本は \`npx -y dowsing --help\`。記憶で書かずに読んでください。
-- **score 0 のファイルは提案しない**（誰も触っていないので直しても返りがない）。
-- dowsing はコードを直しません。直すのはあなたで、直したあと \`dowsing diff\` で効果を測ります。
-- 数値の読み方: ${READING_URL}
+- \`npx -y dowsing --help\` is the source of truth for commands and options. Read it
+  rather than writing flags from memory.
+- **Do not propose a file whose score is 0** — nobody touches it, so there is no return.
+- dowsing does not edit code. You do; then \`dowsing diff\` measures whether it helped.
+- How to read the numbers: ${READING_URL}
 ${MARKER}`;
 }
 
 export interface InitCommandOptions {
   cwd?: string;
-  /** 書き込まずに内容だけ表示する */
+  /** Print the content instead of writing it. */
   dryRun?: boolean;
-  /** 追記先（既定: AGENTS.md） */
+  /** File to append to (default: AGENTS.md). */
   file?: string;
 }
 
@@ -59,11 +62,11 @@ export async function runInit(opts: InitCommandOptions): Promise<void> {
   try {
     existing = await readFile(target, "utf8");
   } catch {
-    // 無ければ作る
+    // Create it if absent
   }
 
   if (existing.includes(MARKER)) {
-    // 何度実行しても増えない。既存のブロックを今の内容に置き換える
+    // Idempotent: replace the existing block with the current content
     const start = existing.indexOf(MARKER);
     const end = existing.indexOf(MARKER, start + MARKER.length);
     const updated =
@@ -73,11 +76,11 @@ export async function runInit(opts: InitCommandOptions): Promise<void> {
           snippet +
           existing.slice(end + MARKER.length);
     if (updated === existing) {
-      console.log(pc.dim(`${target} は最新です`));
+      console.log(pc.dim(`${target} is already up to date`));
       return;
     }
     await writeFile(target, updated);
-    console.log(pc.green(`✓ ${target} の dowsing セクションを更新しました`));
+    console.log(pc.green(`✓ updated the dowsing section in ${target}`));
     return;
   }
 
@@ -86,14 +89,14 @@ export async function runInit(opts: InitCommandOptions): Promise<void> {
   console.log(
     pc.green(
       existing === ""
-        ? `✓ ${target} を作成しました`
-        : `✓ ${target} に dowsing セクションを追記しました`,
+        ? `✓ created ${target}`
+        : `✓ appended a dowsing section to ${target}`,
     ),
   );
   console.log(
     pc.dim(
-      "  このリポジトリで動くエージェントは、ホストを問わずこれを読みます。\n" +
-        "  内容を編集して構いません（次回の init は dowsing セクションだけを更新します）。",
+      "  Every agent that works in this repository reads this, whatever the host.\n" +
+        "  Feel free to edit it — a later init only updates the dowsing section.",
     ),
   );
 }

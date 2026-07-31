@@ -236,7 +236,7 @@ export function computeFileHealth(
       cyclomatic.max,
       thresholds.cyclomatic,
       cyclomatic.names,
-      "分岐が多い関数はテストで網羅すべき経路が多く、変更時に見落としが起きやすい（McCabe）",
+      "A function with many branches has many paths to cover in tests, so changes are easy to get wrong (McCabe)",
     );
   }
 
@@ -251,7 +251,7 @@ export function computeFileHealth(
       cognitive.max,
       thresholds.cognitive,
       cognitive.names,
-      "ネストや制御フローの入り組みが、読んで理解するコストを直接押し上げる（Campbell/SonarSource）",
+      "Nesting and tangled control flow directly raise the cost of reading and understanding the code (Campbell / SonarSource)",
     );
   }
 
@@ -260,7 +260,7 @@ export function computeFileHealth(
     file.loc,
     thresholds.fileLoc,
     [],
-    "1 ファイルに責務が集まりすぎると、変更の影響範囲が読み取りにくくなる",
+    "When one file accumulates too many responsibilities, the blast radius of a change becomes hard to see",
   );
 
   const wideFunctions = file.functions
@@ -277,7 +277,7 @@ export function computeFileHealth(
           (f) =>
             `${f.name} (${String(f.params)} args, L${String(f.startLine)})`,
         ),
-      "引数が多い関数は呼び出し側の結合を強め、意味の取り違えを招く",
+      "Many parameters tighten coupling at every call site and invite mixing them up",
     );
   }
 

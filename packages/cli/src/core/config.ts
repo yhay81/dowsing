@@ -102,7 +102,7 @@ async function importConfig(path: string): Promise<unknown> {
     return (module as { default: unknown }).default;
   }
   throw new Error(
-    `${path} が default export を持っていません。\`export default defineConfig({ ... })\` を書いてください。`,
+    `${path} has no default export. Write \`export default defineConfig({ ... })\`.`,
   );
 }
 
@@ -123,7 +123,7 @@ export async function loadConfig(
       ? explicitPath
       : resolve(rootDir, explicitPath);
     if (!(await exists(path))) {
-      throw new Error(`設定ファイルが見つかりません: ${path}`);
+      throw new Error(`Config file not found: ${path}`);
     }
   } else {
     for (const name of CANDIDATES) {
@@ -147,10 +147,10 @@ export async function loadConfig(
       /\.m?ts$/.test(path) &&
       /Unexpected token|SyntaxError|Unknown file extension/i.test(detail);
     throw new Error(
-      `設定ファイルを読み込めません: ${path}\n  ${detail}` +
+      `Cannot load config file: ${path}\n  ${detail}` +
         (looksLikeStripFailure
-          ? `\n  TypeScript の設定ファイルには Node 22.18 以上（型のストリップ）が要ります。` +
-            `古い Node では dowsing.config.mjs を使ってください。`
+          ? `\n  A TypeScript config file needs Node 22.18 or newer (type stripping).` +
+            ` On older Node, use dowsing.config.mjs instead.`
           : ""),
     );
   }
@@ -161,7 +161,7 @@ export async function loadConfig(
     const issues = parsed.error.issues
       .map((i) => `  - ${i.path.join(".") || "(root)"}: ${i.message}`)
       .join("\n");
-    throw new Error(`設定ファイルの内容が不正です: ${path}\n${issues}`);
+    throw new Error(`Invalid config file: ${path}\n${issues}`);
   }
   return { config: parsed.data, path };
 }

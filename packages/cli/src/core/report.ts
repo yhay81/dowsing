@@ -95,12 +95,12 @@ export async function buildReport(
       );
       if (history.shallow) {
         log(
-          "  ⚠ shallow clone を検出。churn/hotspot の精度が低下します（full clone を推奨）",
+          "  ⚠ shallow clone detected — churn and hotspot accuracy are degraded (a full clone is recommended)",
         );
       }
     } catch {
       log(
-        "  ⚠ git 履歴を取得できません（git リポジトリ外?）。churn なしで続行",
+        "  ⚠ cannot read git history (not a git repository?). Continuing without churn",
       );
       history = null;
     }
@@ -194,7 +194,7 @@ export async function buildReport(
     // 打ち切ったなら必ずそう言う。「500 件見つかった」と「500 件で打ち切った」は
     // 別の情報で、黙って切ると網羅したかのように読める（docs/00-vision.md 正直さの原則）
     const truncated = (n: number, total: number): string =>
-      total > n ? `${String(n)}/${String(total)} (上位のみ)` : String(n);
+      total > n ? `${String(n)}/${String(total)} (top only)` : String(n);
     log(
       `Computing change coupling... ` +
         `${truncated(fileCoupling.pairs.length, fileCoupling.totalPairs)} file pairs, ` +

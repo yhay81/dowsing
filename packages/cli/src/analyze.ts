@@ -15,36 +15,36 @@ export interface CommonOptions {
   until?: string;
   complexity?: string;
   json?: boolean;
-  /** coupling の閾値（既定は docs/04-metrics.md の値。すべて仮説なので調整可） */
+  /** Coupling thresholds. Defaults are published; every one of them is a hypothesis you may tune. */
   minDegree?: string;
   minShared?: string;
-  /** 偽 churn 検証の対象件数（hotspot 上位 N 件）。値なし指定なら true */
+  /** How many top hotspots to verify for inflated churn. `true` when the flag is given without a value. */
   verifyChurn?: string | boolean;
-  /** health 閾値の校正に使う百分位（0-100）。値なし指定なら true（= 95） */
+  /** Percentile (0-100) used to calibrate health thresholds. `true` when given without a value (= 95). */
   calibrate?: string | boolean;
-  /** `--no-cache` 指定で false が入る（commander の慣習） */
+  /** commander sets this to false when `--no-cache` is passed. */
   cache?: boolean;
-  /** キャッシュを無視して測り直す */
+  /** Ignore the cache and re-measure. */
   refresh?: boolean;
-  /** 設定ファイルのパス（省略時は dowsing.config.ts などを探す） */
+  /** Path to a config file. When omitted, dowsing.config.ts and friends are searched for. */
   config?: string;
 }
 
-/** キャッシュを使ったことは必ず言う（黙って古い数字を出さない） */
+/** Always say when a cached result was used — never pass stale numbers off as fresh ones. */
 function describeCacheAge(generatedAt: string): string {
   const ms = Date.now() - new Date(generatedAt).getTime();
   if (!Number.isFinite(ms) || ms < 0) return generatedAt;
   const min = Math.round(ms / 60_000);
-  if (min < 1) return "たった今";
-  if (min < 60) return `${String(min)} 分前`;
+  if (min < 1) return "just now";
+  if (min < 60) return `${String(min)}m ago`;
   const hours = Math.round(min / 60);
-  if (hours < 24) return `${String(hours)} 時間前`;
-  return `${String(Math.round(hours / 24))} 日前`;
+  if (hours < 24) return `${String(hours)}h ago`;
+  return `${String(Math.round(hours / 24))}d ago`;
 }
 
 /**
- * `--calibrate` を百分位（0–1）に直す。値なし指定は p95。
- * 0–1 で渡された場合もそのまま受ける（`--calibrate 0.9` と `--calibrate 90` の両方）。
+ * Normalise `--calibrate` to a percentile in 0–1. Given without a value it means p95.
+ * A value already in 0–1 is taken as-is, so `--calibrate 0.9` and `--calibrate 90` both work.
  */
 function calibratePercentile(
   value: string | boolean | undefined,
@@ -71,7 +71,7 @@ function couplingFilters(
   };
   if (opts.minDegree !== undefined) {
     const value = Number(opts.minDegree);
-    // 30 のような百分率表記も受け付ける
+    // Percentages like 30 are accepted too
     filters.minDegree = value > 1 ? value / 100 : value;
   }
   if (opts.minShared !== undefined) filters.minShared = Number(opts.minShared);
@@ -89,9 +89,10 @@ function asProxy(value: string | undefined): ComplexityProxy {
 }
 
 /**
- * 偽 churn 検証の対象件数を決める。
- * CLI からは文字列か（値なし指定の）true、設定ファイルからは数値か真偽値で来る。
- * 値なし指定の既定は上位 20 件（コストが件数に比例するので絞る）。
+ * Decide how many files to verify for inflated churn.
+ * The CLI supplies a string (or `true` when the flag carries no value); a config
+ * file supplies a number or boolean. The default for a bare flag is the top 20,
+ * because the cost is proportional to the count.
  */
 function verifyChurnTop(
   value: string | number | boolean | undefined,
@@ -102,8 +103,8 @@ function verifyChurnTop(
 }
 
 /**
- * 設定ファイルを読む。CLI から使うすべてのコマンドの入口で 1 回だけ呼ぶ。
- * 壊れた設定は throw されるので、握りつぶさずそのまま落とす。
+ * Load the config file. Called exactly once at the entry point of every command.
+ * A malformed config throws; let it propagate rather than swallowing it.
  */
 export async function resolveConfig(
   dir: string,
@@ -114,16 +115,17 @@ export async function resolveConfig(
     dir,
     opts.config === undefined ? undefined : opts.config,
   );
-  // 設定が効いていることは見えるようにする（効いていないほうが有害）
+  // Make it visible that a config took effect — silently ignoring one is worse
   if (path !== null && !quiet) {
-    console.error(pc.dim(`  設定: ${path}`));
+    console.error(pc.dim(`  config: ${path}`));
   }
   return config;
 }
 
 /**
- * 解析オプションを組み立てる。優先順位は **CLI フラグ > 設定ファイル > 既定値**。
- * 明示指定が常に勝つので、設定ファイルの有無で CLI の意味が変わらない。
+ * Assemble the analysis options. Precedence is **CLI flags > config file > defaults**.
+ * An explicit flag always wins, so the presence of a config file never changes
+ * what a given command line means.
  */
 export async function analyzeToReport(
   dir: string,
@@ -138,7 +140,7 @@ export async function analyzeToReport(
     onHit: ({ generatedAt }: { generatedAt: string }): void => {
       console.error(
         pc.dim(
-          `  キャッシュを使用（解析: ${describeCacheAge(generatedAt)}、同じ HEAD・同じ設定）。測り直すには --refresh`,
+          `  using cached analysis (from ${describeCacheAge(generatedAt)}; same HEAD, same options). Pass --refresh to re-measure`,
         ),
       );
     },
@@ -215,7 +217,7 @@ function hotspotTable(report: DowsingReport, top: number): Table {
   return table;
 }
 
-/** 偽 churn の検証結果を要約する（正直さ: 何をどう除外したかを示す） */
+/** Summarise churn verification. Honesty: show what was excluded and why. */
 function printChurnVerification(report: DowsingReport): void {
   const verified = report.files.filter((f) => f.churnVerification !== null);
   if (verified.length === 0) return;
@@ -238,18 +240,20 @@ function printChurnVerification(report: DowsingReport): void {
   }
   const inflated = raw - effective;
   console.log(
-    pc.bold(`\n🔍 Churn 検証（AST 比較, 上位 ${verified.length} ファイル）:`),
+    pc.bold(
+      `\n🔍 Churn verification (AST comparison, top ${verified.length} files):`,
+    ),
   );
   const parts = [
-    renameOnly > 0 ? `リネーム ${renameOnly}` : null,
-    formatOnly > 0 ? `整形のみ ${formatOnly}` : null,
-    identical > 0 ? `内容不変（移動等） ${identical}` : null,
+    renameOnly > 0 ? `${renameOnly} rename-only` : null,
+    formatOnly > 0 ? `${formatOnly} formatting-only` : null,
+    identical > 0 ? `${identical} identical (moved, etc.)` : null,
   ].filter((p): p is string => p !== null);
   console.log(
-    `  ${raw} リビジョン中 ${pc.bold(String(effective))} が実質的な変更` +
+    `  ${pc.bold(String(effective))} of ${raw} revisions were real changes` +
       (inflated > 0
-        ? pc.dim(`（${inflated} は偽 churn: ${parts.join(" / ")}）`)
-        : pc.dim("（偽 churn なし）")),
+        ? pc.dim(` (${inflated} inflated: ${parts.join(" / ")})`)
+        : pc.dim(" (no inflated churn)")),
   );
   const worst = verified
     .filter((f) => (f.churnVerification?.rawCommits ?? 0) >= 5)
@@ -264,13 +268,15 @@ function printChurnVerification(report: DowsingReport): void {
     if (v === null || v.effectiveRatio >= 0.95) continue;
     console.log(
       pc.dim(
-        `  ⚠ ${f.path}: churn の ${Math.round((1 - v.effectiveRatio) * 100)}% は意味を変えない変更`,
+        `  ⚠ ${f.path}: ${Math.round((1 - v.effectiveRatio) * 100)}% of its churn does not change meaning`,
       ),
     );
   }
   if (unknown > 0) {
     console.log(
-      pc.dim(`  （${unknown} リビジョンは判定不能。実変更として数えています）`),
+      pc.dim(
+        `  (${unknown} revisions could not be classified and are counted as real changes)`,
+      ),
     );
   }
 }
@@ -365,7 +371,9 @@ export async function runAnalyze(
     hotspotTable(report, top).printTable();
   } else {
     console.log(
-      pc.dim("\nhotspot なし（git 履歴がないか、期間内の変更がありません）"),
+      pc.dim(
+        "\nNo hotspots (no git history, or nothing changed in the window)",
+      ),
     );
   }
 
@@ -377,7 +385,7 @@ export async function runAnalyze(
   if (hidden.length > 0) {
     console.log(
       pc.bold(
-        `\n🔗 Hidden coupling — 依存関係がないのに同時に変更されるパッケージ (${hidden.length}):`,
+        `\n🔗 Hidden coupling — packages that change together with no dependency (${hidden.length}):`,
       ),
     );
     couplingTable(hidden.slice(0, 5)).printTable();
@@ -385,7 +393,9 @@ export async function runAnalyze(
 
   console.log(pc.dim(`report: ${outPath}`));
   console.log(
-    pc.dim(`スコアの式・除外基準はすべて公開・設定可能です: ${METRICS_URL}`),
+    pc.dim(
+      `Every formula and exclusion rule is published and configurable: ${METRICS_URL}`,
+    ),
   );
 }
 
@@ -441,7 +451,7 @@ export async function runReport(
   console.log(`\n${pc.bold("report:")} ${outPath}`);
   console.log(
     pc.dim(
-      "単一 HTML・外部依存なし。そのまま共有できます（データも埋め込み済み）",
+      "A single HTML file with no external dependencies — data embedded, ready to share",
     ),
   );
 }
@@ -462,7 +472,7 @@ export async function runCoupling(
 
   if (report.coupling === null) {
     console.error(
-      pc.yellow("git 履歴がないため change coupling を計算できません"),
+      pc.yellow("No git history, so change coupling cannot be computed"),
     );
     return;
   }
@@ -498,17 +508,17 @@ export async function runCoupling(
   if (packages.length === 0) {
     console.log(
       pc.dim(
-        `  該当なし（--min-degree ${Math.round(
+        `  Nothing matched. Widen the search by lowering --min-degree ${Math.round(
           report.coupling.filters.minDegree * 100,
-        )} を下げる、--since を伸ばす、などで範囲を広げられます）`,
+        )} or extending --since.`,
       ),
     );
   } else {
     couplingTable(packages.slice(0, top)).printTable();
     console.log(
       pc.dim(
-        "hidden = 依存グラフに辺がないのに共変更（構造に現れない結合）。" +
-          "type-only = 型でしか繋がっていない。",
+        "hidden = co-changed with no edge in the dependency graph (coupling the structure does not show). " +
+          "type-only = connected through types only.",
       ),
     );
   }
@@ -538,13 +548,13 @@ export async function runCoupling(
   console.log(
     pc.dim(
       `filters: minRevisions=${f.minRevisions} minShared=${f.minShared} minDegree=${f.minDegree} | ` +
-        `${report.coupling.excludedLargeChangesets} 件の巨大 changeset(>${f.maxChangesetSize} files)を除外`,
+        `${report.coupling.excludedLargeChangesets} large changesets (>${f.maxChangesetSize} files) excluded`,
     ),
   );
   console.log(
     pc.dim(
-      "閾値は仮説です（docs/04-metrics.md）。活発なパッケージ同士は分母が大きく degree が下がるため、" +
-        "--min-degree を下げると見落としを拾えます。",
+      "Thresholds are hypotheses. Busy packages have large denominators, which drags degree down, " +
+        "so lowering --min-degree surfaces pairs you would otherwise miss.",
     ),
   );
 }

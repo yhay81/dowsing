@@ -17,52 +17,52 @@ program
     "Behavioral code analysis for TypeScript monorepos — hotspot / coupling / risk",
   )
   .version(TOOL_VERSION)
-  // エージェントの反射は `--help` なので、専用フラグを別に用意せず
-  // `--help` の時点で必要な情報が揃っているようにする（agent-help.ts）。
+  // An agent reaches for `--help`, so rather than inventing a dedicated flag we
+  // make sure everything it needs is already there (see agent-help.ts).
   .addHelpText("after", AGENT_NOTES);
 
 const sinceOption = [
   "--since <date>",
-  'git 履歴の開始（既定: "12 months ago"）',
+  'Start of the git window (default: "12 months ago")',
 ] as const;
-const untilOption = ["--until <date>", "git 履歴の終了"] as const;
+const untilOption = ["--until <date>", "End of the git window"] as const;
 const complexityOption = [
   "--complexity <type>",
-  "複雑度プロキシ: loc|cyclomatic|cognitive（既定: loc）",
+  "Complexity proxy: loc|cyclomatic|cognitive (default: loc)",
 ] as const;
 const minDegreeOption = [
   "--min-degree <n>",
-  "coupling の最小結合度（0-1 または % 表記。既定: 0.3）",
+  "Minimum coupling degree (0-1, or a percentage. Default: 0.3)",
 ] as const;
 const minSharedOption = [
   "--min-shared <n>",
-  "coupling の最小共有コミット数（既定: 5）",
+  "Minimum shared commits for coupling (default: 5)",
 ] as const;
 const verifyChurnOption = [
   "--verify-churn [n]",
-  "hotspot 上位 N 件の churn を AST 比較で検証し、リネーム・整形だけの偽 churn を見分ける（既定: 20）",
+  "Verify the churn of the top N hotspots by AST comparison, separating real edits from renames and reformatting (default: 20)",
 ] as const;
 const calibrateOption = [
   "--calibrate [percentile]",
-  "health の閾値をこのリポジトリ自身の分布から決める（既定: 95）。絶対評価が相対評価に変わる点に注意",
+  "Derive health thresholds from this repository's own distribution (default: 95). Note that this turns an absolute score into a relative one",
 ] as const;
 const configOption = [
   "--config <path>",
-  "設定ファイル（省略時は dowsing.config.ts / .mts / .mjs / .js を探す）",
+  "Config file (searches dowsing.config.ts / .mts / .mjs / .js when omitted)",
 ] as const;
 const noCacheOption = [
   "--no-cache",
-  "解析結果のキャッシュを使わない（.dowsing/cache）",
+  "Do not use the analysis cache (.dowsing/cache)",
 ] as const;
 const refreshOption = [
   "--refresh",
-  "キャッシュを無視して測り直し、結果で上書きする",
+  "Ignore the cache, re-analyse, and overwrite it",
 ] as const;
 
 program
   .command("analyze")
-  .description("ワークスペースを解析して dowsing.json を生成し、要約を表示する")
-  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .description("Analyse the workspace, write dowsing.json, and print a summary")
+  .argument("[dir]", "Directory to analyse", ".")
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
@@ -70,9 +70,12 @@ program
   .option(...minSharedOption)
   .option(...calibrateOption)
   .option(...verifyChurnOption)
-  .option("--top <n>", "表示する hotspot 件数", "10")
-  .option("--out <path>", "dowsing.json の出力先（既定: .dowsing/dowsing.json)")
-  .option("--json", "dowsing.json を標準出力へ（ファイルは書かない）", false)
+  .option("--top <n>", "Number of hotspots to display", "10")
+  .option(
+    "--out <path>",
+    "Where to write dowsing.json (default: .dowsing/dowsing.json)",
+  )
+  .option("--json", "Write dowsing.json to stdout (no file is written)", false)
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
@@ -80,14 +83,14 @@ program
 
 program
   .command("hotspots")
-  .description("hotspot ランキングだけを素早く表示する")
-  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .description("Print just the hotspot ranking")
+  .argument("[dir]", "Directory to analyse", ".")
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
   .option(...verifyChurnOption)
-  .option("--top <n>", "表示件数", "15")
-  .option("--json", "JSON を標準出力へ", false)
+  .option("--top <n>", "Number of rows to display", "15")
+  .option("--json", "Write JSON to stdout", false)
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
@@ -96,40 +99,40 @@ program
 program
   .command("coupling")
   .description(
-    "change coupling を表示する（--hidden で依存関係のない共変更＝隠れた結合のみ）",
+    "Show change coupling (--hidden keeps only pairs with no dependency between them)",
   )
-  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .argument("[dir]", "Directory to analyse", ".")
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
   .option(...minDegreeOption)
   .option(...minSharedOption)
-  .option("--top <n>", "表示件数", "20")
-  .option("--hidden", "隠れた結合のみ表示", false)
-  .option("--files", "ファイル粒度の coupling も表示", false)
-  .option("--json", "JSON を標準出力へ", false)
+  .option("--top <n>", "Number of rows to display", "20")
+  .option("--hidden", "Show hidden coupling only", false)
+  .option("--files", "Also show file-level coupling", false)
+  .option("--json", "Write JSON to stdout", false)
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
   .addHelpText(
     "after",
     `
-例:
-  $ dowsing coupling --hidden               # 依存のない共変更だけを見る
-  $ dowsing coupling --hidden --min-degree 15   # 閾値を下げて見落としを拾う`,
+Examples:
+  $ dowsing coupling --hidden                   # co-changes with no dependency
+  $ dowsing coupling --hidden --min-degree 15   # lower the threshold to catch more`,
   )
   .action(runCoupling);
 
 program
   .command("knowledge")
   .description(
-    "ownership / bus factor を表示する（パッケージ単位で知識がどこに集中しているか）",
+    "Show ownership and bus factor — where knowledge is concentrated, per package",
   )
-  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .argument("[dir]", "Directory to analyse", ".")
   .option(...sinceOption)
   .option(...untilOption)
-  .option("--top <n>", "表示件数", "15")
-  .option("--json", "JSON を標準出力へ", false)
+  .option("--top <n>", "Number of rows to display", "15")
+  .option("--json", "Write JSON to stdout", false)
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
@@ -138,43 +141,43 @@ program
 program
   .command("health")
   .description(
-    "Code Health と smell の内訳を表示する（式・閾値・重みはすべて公開）",
+    "Show Code Health and its smell breakdown (every formula, threshold, and weight is published)",
   )
-  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .argument("[dir]", "Directory to analyse", ".")
   .option(...sinceOption)
   .option(...calibrateOption)
-  .option("--top <n>", "表示件数", "10")
-  .option("--file <path>", "特定ファイルの内訳だけを表示")
-  .option("--json", "JSON を標準出力へ", false)
+  .option("--top <n>", "Number of rows to display", "10")
+  .option("--file <path>", "Show the breakdown for a single file")
+  .option("--json", "Write JSON to stdout", false)
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
   .addHelpText(
     "after",
     `
-例:
-  $ dowsing health                        # パッケージ別 + 最悪ファイルの内訳
-  $ dowsing health --file src/foo.ts      # 1 ファイルの減点内訳を詳しく`,
+Examples:
+  $ dowsing health                     # per package, plus the worst files
+  $ dowsing health --file src/foo.ts   # full deduction breakdown for one file`,
   )
   .action(runHealth);
 
 program
   .command("why")
   .description(
-    "2 つの対象が「なぜ」一緒に変わるのかを説明する（共変更するファイルの組・代表コミット）",
+    "Explain WHY two targets change together — the file pairs and representative commits",
   )
-  .argument("<a>", "パッケージ名 / ファイルパス / ディレクトリ")
-  .argument("<b>", "パッケージ名 / ファイルパス / ディレクトリ")
-  .option("--cwd <path>", "解析対象ディレクトリ", ".")
+  .argument("<a>", "Package name, file path, or directory")
+  .argument("<b>", "Package name, file path, or directory")
+  .option("--cwd <path>", "Directory to analyse", ".")
   .option(...sinceOption)
   .option(...untilOption)
-  .option("--top <n>", "表示するファイル件数", "10")
-  .option("--commits <n>", "表示する代表コミット件数", "10")
-  .option("--json", "JSON を標準出力へ", false)
+  .option("--top <n>", "Number of file pairs to display", "10")
+  .option("--commits <n>", "Number of representative commits to display", "10")
+  .option("--json", "Write JSON to stdout", false)
   .addHelpText(
     "after",
     `
-例:
+Examples:
   $ dowsing why @acme/admin-web @acme/customer-web
   $ dowsing why packages/ui src/api --since "6 months ago"`,
   )
@@ -182,12 +185,12 @@ program
 
 program
   .command("report")
-  .description("自己完結の単一 HTML レポートを生成する（共有可能）")
-  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .description("Generate a single self-contained HTML report you can share")
+  .argument("[dir]", "Directory to analyse", ".")
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
-  .option("--out <path>", "出力先（既定: .dowsing/report.html）")
+  .option("--out <path>", "Output path (default: .dowsing/report.html)")
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
@@ -196,22 +199,27 @@ program
 program
   .command("init")
   .description(
-    "このリポジトリで作業するエージェント向けに AGENTS.md へ dowsing の使い方を追記する",
+    "Append a dowsing section to AGENTS.md, for the agents that work in this repository",
   )
-  .option("--cwd <path>", "対象ディレクトリ", ".")
-  .option("--file <path>", "追記先（既定: AGENTS.md）")
-  .option("--dry-run", "書き込まずに内容を表示する", false)
+  .option("--cwd <path>", "Target directory", ".")
+  .option("--file <path>", "File to append to (default: AGENTS.md)")
+  .option(
+    "--dry-run",
+    "Print what would be written instead of writing it",
+    false,
+  )
   .addHelpText(
     "after",
     `
-skill は「dowsing を知っている人」のホストにしか入りませんが、AGENTS.md は
-リポジトリに乗って伝播し、そこで動くあらゆるホストのエージェントが読みます。
+A Skill only reaches the host of someone who already knows about dowsing.
+AGENTS.md travels with the repository instead, and is read by every agent that
+works in it, whatever the host.
 
-何度実行しても増えません（dowsing のセクションだけを更新します）。
+Running it again updates the dowsing section rather than adding a second one.
 
-例:
+Examples:
   $ dowsing init
-  $ dowsing init --dry-run          # 何が書かれるか先に見る
+  $ dowsing init --dry-run       # see what it would write first
   $ dowsing init --file CLAUDE.md`,
   )
   .action(runInit);
@@ -219,28 +227,32 @@ skill は「dowsing を知っている人」のホストにしか入りません
 program
   .command("check")
   .description(
-    "品質ゲート。指定した閾値に違反があれば非ゼロ終了する（CI 向け）",
+    "Quality gate for CI. Exits non-zero when a threshold you named is violated",
   )
-  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .argument("[dir]", "Directory to analyse", ".")
   .option(...sinceOption)
   .option(...complexityOption)
-  .option("--min-file-health <n>", "ファイル health の下限")
-  .option("--min-package-health <n>", "パッケージ health の下限")
-  .option("--max-hotspot <n>", "hotspot スコアの上限（0-1）")
-  .option("--min-bus-factor <n>", "パッケージ bus factor の下限")
-  .option("--max-hidden-coupling <n>", "隠れた結合の件数上限")
-  .option("--sarif <path>", "SARIF を出力（GitHub Code Scanning 用）")
-  .option("--json", "JSON を標準出力へ", false)
+  .option("--min-file-health <n>", "Floor for file health")
+  .option("--min-package-health <n>", "Floor for package health")
+  .option("--max-hotspot <n>", "Ceiling for hotspot score (0-1)")
+  .option("--min-bus-factor <n>", "Floor for package bus factor")
+  .option(
+    "--max-hidden-coupling <n>",
+    "Ceiling on the number of hidden couplings",
+  )
+  .option("--sarif <path>", "Write SARIF (for GitHub Code Scanning)")
+  .option("--json", "Write JSON to stdout", false)
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
   .addHelpText(
     "after",
     `
-既定では何も検査しません。閾値を明示的に指定したものだけを見ます。
-導入時はまず現状を測り、達成可能な値から少しずつ締めることを推奨します。
+Nothing is checked by default — only thresholds you name explicitly. When
+adopting this, measure where you are first, then start from a level you can
+actually pass and tighten it as things improve.
 
-例:
+Examples:
   $ dowsing check --min-file-health 3
   $ dowsing check --min-bus-factor 2 --sarif dowsing.sarif`,
   )
@@ -249,33 +261,37 @@ program
 program
   .command("diff")
   .description(
-    "base からの変更を評価する（PR 向け）。触れた場所のリスクと、複雑度が実際にどう動いたかを実測する",
+    "Assess the changes since base (for PRs): the risk of what was touched, and how complexity actually moved",
   )
-  .argument("<base>", "比較元（ブランチ名 / コミット / origin/main など）")
-  .option("--cwd <path>", "解析対象ディレクトリ", ".")
-  .option("--head <ref>", "比較先（既定: HEAD）")
+  .argument(
+    "<base>",
+    "Base to compare against (branch, commit, origin/main, …)",
+  )
+  .option("--cwd <path>", "Directory to analyse", ".")
+  .option("--head <ref>", "Comparison target (default: HEAD)")
   .option(...sinceOption)
-  .option("--markdown", "PR コメント用の Markdown を標準出力へ", false)
-  .option("--out <path>", "Markdown をファイルへ出力")
-  .option("--json", "JSON を標準出力へ", false)
+  .option("--markdown", "Write PR-comment Markdown to stdout", false)
+  .option("--out <path>", "Write the Markdown to a file")
+  .option("--json", "Write JSON to stdout", false)
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
   .addHelpText(
     "after",
     `
-複雑度は base と head の両方を測り直して比較します。誰が変更したかは問いません
-（リファクタが「効いた」かどうかを、予測ではなく実測で示すための数字です）。
+Complexity is re-measured at both base and head, so it does not matter who made
+the change. The point is to show whether a refactor helped as a measurement
+rather than a prediction.
 
-例:
+Examples:
   $ dowsing diff origin/main
-  $ dowsing diff origin/main --markdown        # PR コメント用`,
+  $ dowsing diff origin/main --markdown        # for a PR comment`,
   )
   .action(runDiff);
 
-// 設定ファイルの不備などは「何を直せばいいか」が message に入っている。
-// スタックトレースを浴びせても人もエージェントも読む場所が増えるだけなので、
-// 想定内の失敗は 1 行で出して終了コードで伝える。
+// For expected failures (a malformed config file, say) the message already says
+// what to fix. A stack trace only adds noise for both humans and agents, so
+// report those in one line and let the exit code carry the rest.
 try {
   await program.parseAsync();
 } catch (error) {

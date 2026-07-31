@@ -11,7 +11,7 @@ export interface WhyCommandOptions {
   json?: boolean;
 }
 
-/** 長いパスを見やすく切り詰める（先頭ディレクトリと末尾を残す） */
+/** Shorten a long path for display, keeping the leading directory and the tail. */
 function shorten(path: string, max = 52): string {
   if (path.length <= max) return path;
   const parts = path.split("/");
@@ -30,66 +30,66 @@ function printExplanation(result: ExplainResult, top: number): void {
   );
   console.log(
     pc.dim(
-      `結合度 ${Math.round(result.degree * 100)}% — ${result.sharedCommits} 回同時に変更` +
-        `（それぞれ ${result.revisionsA} / ${result.revisionsB} リビジョン）`,
+      `degree ${Math.round(result.degree * 100)}% — changed together ${result.sharedCommits} times` +
+        ` (${result.revisionsA} / ${result.revisionsB} revisions respectively)`,
     ),
   );
 
   if (result.sharedCommits === 0) {
     console.log(
       pc.yellow(
-        "\n共変更が見つかりません。対象名（パッケージ名 / パス）と --since を確認してください。",
+        "\nNo co-changes found. Check the target names (package name or path) and --since.",
       ),
     );
     return;
   }
 
-  console.log(pc.bold("\n■ 最も一緒に変わるファイルの組"));
+  console.log(pc.bold("\n■ File pairs that change together most often"));
   if (result.filePairs.length === 0) {
-    console.log(pc.dim("  （組は検出されませんでした）"));
+    console.log(pc.dim("  (no pairs detected)"));
   } else {
     const pairTable = new Table({
       columns: [
         { name: "A", alignment: "left" },
         { name: "B", alignment: "left" },
-        { name: "共変更", alignment: "right" },
+        { name: "co-changes", alignment: "right" },
       ],
     });
     for (const p of result.filePairs.slice(0, top)) {
       pairTable.addRow({
         A: shorten(p.fileA),
         B: shorten(p.fileB),
-        共変更: p.shared,
+        "co-changes": p.shared,
       });
     }
     pairTable.printTable();
   }
 
-  console.log(pc.bold("\n■ 共変更に関与したファイル"));
+  console.log(pc.bold("\n■ Files involved in the co-changes"));
   const involvement = new Table({
     columns: [
-      { name: "側", alignment: "left" },
+      { name: "side", alignment: "left" },
       { name: "file", alignment: "left" },
       { name: "commits", alignment: "right" },
     ],
   });
   for (const f of result.topFilesA.slice(0, Math.ceil(top / 2))) {
     involvement.addRow({
-      側: "A",
+      side: "A",
       file: shorten(f.path, 60),
       commits: f.commits,
     });
   }
   for (const f of result.topFilesB.slice(0, Math.ceil(top / 2))) {
     involvement.addRow({
-      側: "B",
+      side: "B",
       file: shorten(f.path, 60),
       commits: f.commits,
     });
   }
   involvement.printTable();
 
-  console.log(pc.bold("\n■ 代表コミット（新しい順）"));
+  console.log(pc.bold("\n■ Representative commits (newest first)"));
   for (const c of result.commits) {
     const date = c.date.slice(0, 10);
     console.log(
@@ -101,8 +101,8 @@ function printExplanation(result: ExplainResult, top: number): void {
   }
   console.log(
     pc.dim(
-      "\n共通のパターンが見えるか確認してください。" +
-        "同じ変更が両側に手作業でコピーされているなら、抽出の候補です。",
+      "\nLook for a shared pattern. If the same change is being copied by hand to " +
+        "both sides, that is a candidate for extraction.",
     ),
   );
 }

@@ -1,25 +1,26 @@
 import type { DowsingReport } from "../model/schema.js";
 
 /**
- * 品質ゲート（docs/08-cli.md「終了コードと CI 連携」）。
+ * The CI quality gate.
  *
- * 設計方針: **既定では何も落とさない**。閾値を明示的に指定したものだけを検査する。
- * 導入直後に大量の違反で赤くなると、チームはゲートごと無効化してしまうため、
- * 「まず現状を測り、達成可能な閾値から少しずつ締める」運用を促す。
+ * Design rule: **nothing fails by default**. Only thresholds named explicitly are
+ * checked. A gate that turns the repository red on day one gets disabled wholesale,
+ * so the intended workflow is: measure where you are, start from a level you can
+ * pass, and tighten it as things improve.
  */
 
 export interface GateThresholds {
-  /** これを下回る health のパッケージがあれば失敗 */
+  /** Fail if any package has health below this. */
   minPackageHealth?: number;
-  /** これを下回る health のファイルがあれば失敗 */
+  /** Fail if any file has health below this. */
   minFileHealth?: number;
-  /** これを超える hotspot スコアのファイルがあれば失敗 */
+  /** Fail if any file has a hotspot score above this. */
   maxHotspotScore?: number;
-  /** これを下回る bus factor のパッケージがあれば失敗（ファイル数が少ないものは除く） */
+  /** Fail if any package has a bus factor below this (packages with few files are exempt). */
   minBusFactor?: number;
-  /** 隠れた結合がこの数を超えたら失敗 */
+  /** Fail if the number of hidden couplings exceeds this. */
   maxHiddenCoupling?: number;
-  /** bus factor 検査の対象にする最小ファイル数（既定 3） */
+  /** Minimum file count for a package to be subject to the bus factor check (default 3). */
   busFactorMinFiles?: number;
 }
 
@@ -34,7 +35,7 @@ export interface GateViolation {
 export interface GateResult {
   passed: boolean;
   violations: GateViolation[];
-  /** 検査したルール数（0 なら閾値が 1 つも指定されていない） */
+  /** Number of rules checked. Zero means no threshold was specified at all. */
   checkedRules: number;
 }
 
@@ -55,7 +56,7 @@ export function evaluateGate(
         target: pkg.package,
         actual: Number(pkg.health.toFixed(2)),
         threshold: limit,
-        message: `パッケージの Code Health が ${pkg.health.toFixed(1)} で下限 ${limit} を下回っています`,
+        message: `Package Code Health is ${pkg.health.toFixed(1)}, below the floor of ${limit}`,
       });
     }
   }
@@ -72,10 +73,10 @@ export function evaluateGate(
         actual: Number(file.health.score.toFixed(2)),
         threshold: limit,
         message:
-          `Code Health が ${file.health.score.toFixed(1)} で下限 ${limit} を下回っています` +
+          `Code Health is ${file.health.score.toFixed(1)}, below the floor of ${limit}` +
           (worst === undefined
             ? ""
-            : `（最大の要因: ${worst.kind} −${worst.penalty.toFixed(2)}）`),
+            : ` (largest contributor: ${worst.kind} −${worst.penalty.toFixed(2)})`),
       });
     }
   }
@@ -90,7 +91,7 @@ export function evaluateGate(
         target: file.path,
         actual: Number(file.hotspot.score.toFixed(3)),
         threshold: limit,
-        message: `hotspot スコアが ${file.hotspot.score.toFixed(2)} で上限 ${limit} を超えています（${file.hotspot.components.changeFrequency} commits × ${file.loc} LoC）`,
+        message: `Hotspot score is ${file.hotspot.score.toFixed(2)}, above the ceiling of ${limit} (${file.hotspot.components.changeFrequency} commits x ${file.loc} LoC)`,
       });
     }
   }
@@ -108,7 +109,7 @@ export function evaluateGate(
         target: pkg.package,
         actual: bus.busFactor,
         threshold: limit,
-        message: `bus factor が ${bus.busFactor} で下限 ${limit} を下回っています（${bus.files} files）`,
+        message: `Bus factor is ${bus.busFactor}, below the floor of ${limit} (${bus.files} files)`,
       });
     }
   }
@@ -124,7 +125,7 @@ export function evaluateGate(
         target: "workspace",
         actual: hidden.length,
         threshold: limit,
-        message: `隠れた結合が ${hidden.length} 件あり上限 ${limit} を超えています`,
+        message: `${hidden.length} hidden couplings, above the ceiling of ${limit}`,
       });
     }
   }

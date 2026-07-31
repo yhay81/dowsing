@@ -206,7 +206,7 @@ describe("renderHtmlReport", () => {
       meta: { ...baseReport.meta, git: null },
       coupling: null,
     });
-    expect(degraded).toContain("git 履歴なし");
-    expect(degraded).toContain("該当なし");
+    expect(degraded).toContain("No git history");
+    expect(degraded).toContain("Nothing matched");
   });
 });

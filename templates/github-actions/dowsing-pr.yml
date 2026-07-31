@@ -1,0 +1,42 @@
+# dowsing — post a risk assessment on each pull request
+#
+# ⚠️ fetch-depth: 0 is required.
+#    dowsing computes change frequency from git history, so with a shallow clone
+#    churn, hotspots, and coupling all break. It warns when it detects shallow
+#    history, but the numbers are not trustworthy at that point.
+#
+# dowsing reads only git history and TypeScript sources. The target repository's
+# node_modules is not needed, so there is no install step.
+
+name: dowsing
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  risk-assessment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the full history is required
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Assess PR risk
+        run: |
+          npx dowsing diff origin/${{ github.base_ref }} --markdown > dowsing-report.md
+          cat dowsing-report.md >> $GITHUB_STEP_SUMMARY
+
+      # This action does not publish a moving major tag, so pin the patch version
+      - name: Comment on PR
+        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        with:
+          header: dowsing
+          path: dowsing-report.md

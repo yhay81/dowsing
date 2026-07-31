@@ -5,11 +5,11 @@ import pc from "picocolors";
 import { analyzeToReport, type CommonOptions } from "./analyze.js";
 
 /**
- * 社会的分析と Code Health の表示（docs/04-metrics.md §E/§F）。
+ * Display for the social metrics and Code Health.
  *
- * 表示原則: スコアは必ず内訳とともに出す。
- * CodeScene のブラックボックスに対する差別化なので、
- * 「なぜその値か」を追えない表示にはしない。
+ * Display rule: a score is never shown without its breakdown. Being auditable is
+ * the whole point of the difference from a black-box score, so no output should
+ * leave "why is it this value?" unanswerable.
  */
 
 export interface KnowledgeCommandOptions extends CommonOptions {
@@ -31,7 +31,9 @@ export async function runKnowledge(
 
   if (report.meta.git === null) {
     console.error(
-      pc.yellow("git 履歴がないため ownership / bus factor を計算できません"),
+      pc.yellow(
+        "No git history, so ownership and bus factor cannot be computed",
+      ),
     );
     return;
   }
@@ -56,10 +58,10 @@ export async function runKnowledge(
     return;
   }
 
-  console.log(pc.bold("\n■ Bus factor（パッケージ単位・危険な順）"));
+  console.log(pc.bold("\n■ Bus factor (per package, most at risk first)"));
   console.log(
     pc.dim(
-      "何人が抜けるとそのパッケージの知識が失われるか。Avelino et al. の DOA + 貪欲法（docs/02-foundations.md §4.3）",
+      "How many people would have to leave before the knowledge of a package is lost. DOA (Avelino et al.) plus a greedy selection.",
     ),
   );
   const busTable = new Table({
@@ -95,7 +97,7 @@ export async function runKnowledge(
   }
   busTable.printTable();
 
-  console.log(pc.bold("\n■ 貢献者（追加行数順）"));
+  console.log(pc.bold("\n■ Contributors (by lines added)"));
   const authorTable = new Table({
     columns: [
       { name: "author", alignment: "left" },
@@ -114,7 +116,7 @@ export async function runKnowledge(
   }
   authorTable.printTable();
 
-  // off-boarding シミュレーション: 主要開発者が抜けたときの影響
+  // Off-boarding simulation: what happens if the main developer leaves
   const topAuthor = report.authors[0];
   if (topAuthor !== undefined) {
     const atRisk = withBus.filter(
@@ -124,9 +126,9 @@ export async function runKnowledge(
         p.busFactor.keyDevelopers[0]?.email === topAuthor.email,
     );
     if (atRisk.length > 0) {
-      console.log(pc.bold(`\n■ もし ${topAuthor.name} が抜けたら`));
+      console.log(pc.bold(`\n■ If ${topAuthor.name} left`));
       console.log(
-        `  ${atRisk.length} パッケージが著者不在になります: ${atRisk
+        `  ${atRisk.length} packages would be left without an author: ${atRisk
           .slice(0, 5)
           .map((p) => p.package)
           .join(", ")}`,
@@ -136,12 +138,12 @@ export async function runKnowledge(
 
   console.log(
     pc.dim(
-      "\n※ .mailmap による同一人物の統合と bot 除外を前提にしています（docs/09-pitfalls.md #6/#7）",
+      "\nNote: assumes identities are merged via .mailmap and bot commits are excluded.",
     ),
   );
   console.log(
     pc.dim(
-      "※ 個人の評価に使わないでください。チームのリスク把握のための指標です。",
+      "Note: do not use this to evaluate individuals. It is a measure of team risk.",
     ),
   );
 }
@@ -152,31 +154,29 @@ export interface HealthCommandOptions extends CommonOptions {
 }
 
 const SMELL_LABEL: Record<string, string> = {
-  "complex-method": "複雑な関数",
-  "high-cognitive-complexity": "認知的複雑度が高い",
-  "large-file": "ファイルが大きい",
-  "many-arguments": "引数が多い",
+  "complex-method": "complex function",
+  "high-cognitive-complexity": "high cognitive complexity",
+  "large-file": "large file",
+  "many-arguments": "many arguments",
 };
 
-/** 1 ファイルの health を内訳付きで表示する（分解可能性の実証） */
+/** Show one file's health with its full breakdown — the point being that it decomposes. */
 function printFileHealthDetail(file: DowsingReport["files"][number]): void {
   console.log(`\n${pc.bold(pc.cyan(file.path))}`);
   console.log(
     `  health: ${pc.bold(file.health.score.toFixed(1))} / 10` +
-      pc.dim(
-        `（LoC のみのベースライン: ${file.health.locBaselineScore.toFixed(1)}）`,
-      ),
+      pc.dim(`(LoC-only baseline: ${file.health.locBaselineScore.toFixed(1)})`),
   );
   if (file.health.smells.length === 0) {
-    console.log(pc.dim("  smell なし"));
+    console.log(pc.dim("  no smells"));
     return;
   }
-  console.log(pc.dim("  10.0 からの減点内訳:"));
+  console.log(pc.dim("  deductions from 10.0:"));
   for (const smell of file.health.smells) {
     console.log(
       `    ${pc.red(`-${smell.penalty.toFixed(2)}`)} ${SMELL_LABEL[smell.kind] ?? smell.kind}` +
         pc.dim(
-          ` (${smell.value} > 閾値 ${smell.threshold}, severity ${smell.severity.toFixed(2)})`,
+          ` (${smell.value} > threshold ${smell.threshold}, severity ${smell.severity.toFixed(2)})`,
         ),
     );
     console.log(pc.dim(`         ${smell.explanation}`));
@@ -216,18 +216,18 @@ export async function runHealth(
     return;
   }
 
-  // 特定ファイルの詳細
+  // Detail for a single file
   if (opts.file !== undefined) {
     const target = report.files.find((f) => f.path === opts.file);
     if (target === undefined) {
-      console.error(pc.yellow(`ファイルが見つかりません: ${opts.file}`));
+      console.error(pc.yellow(`File not found: ${opts.file}`));
       return;
     }
     printFileHealthDetail(target);
     return;
   }
 
-  console.log(pc.bold("\n■ Code Health（パッケージ単位・低い順）"));
+  console.log(pc.bold("\n■ Code Health (per package, lowest first)"));
   const pkgTable = new Table({
     columns: [
       { name: "package", alignment: "left" },
@@ -259,7 +259,7 @@ export async function runHealth(
   }
   pkgTable.printTable();
 
-  console.log(pc.bold("\n■ 最も health が低いファイル"));
+  console.log(pc.bold("\n■ Files with the lowest health"));
   const worst = report.files
     .slice()
     .sort((a, b) => a.health.score - b.health.score)
@@ -270,18 +270,18 @@ export async function runHealth(
   if (t !== undefined) {
     console.log(
       pc.dim(
-        `\n閾値: cyclomatic>${t.cyclomatic} / cognitive>${t.cognitive} / LoC>${t.fileLoc} / args>${t.arguments}`,
+        `\nThresholds: cyclomatic>${t.cyclomatic} / cognitive>${t.cognitive} / LoC>${t.fileLoc} / args>${t.arguments}`,
       ),
     );
   }
   console.log(
     pc.dim(
-      `式: health = 10 − Σ(weight × severity)、下限 1.0。すべて公開・設定可: ${METRICS_URL}`,
+      `Formula: health = 10 − Σ(weight × severity), floored at 1.0. All published and configurable: ${METRICS_URL}`,
     ),
   );
   console.log(
     pc.dim(
-      "※ 閾値と重みは仮説です。LoC ベースラインとの差分を見て、リポジトリに合わせて校正してください。",
+      "Note: thresholds and weights are hypotheses. Compare against the LoC baseline and calibrate them for your repository.",
     ),
   );
 }

@@ -1,0 +1,50 @@
+# dowsing — quality gate and Code Scanning integration
+#
+# ⚠️ fetch-depth: 0 is required. dowsing computes change frequency from git
+#    history, so a shallow clone breaks churn, hotspots, and coupling alike.
+#
+# Choosing thresholds: do not start strict.
+#   1. Run `dowsing check` with no thresholds first, to measure where you are
+#   2. Start just below that (a level the code you have today already passes)
+#   3. Tighten it as things improve
+# A gate that turns the repository red on day one gets disabled wholesale.
+#
+# dowsing reads only git history and TypeScript sources. The target repository's
+# node_modules is not needed, so there is no install step — and this works
+# unchanged whether the project uses pnpm, bun, npm, or yarn.
+
+name: dowsing check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write # required to upload SARIF
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Quality gate
+        run: |
+          npx dowsing check \
+            --min-file-health 2.5 \
+            --sarif dowsing.sarif
+
+      - name: Upload to Code Scanning
+        if: always() # we want the results even when the gate fails
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: dowsing.sarif
+          category: dowsing
