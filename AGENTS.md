@@ -7,14 +7,14 @@ tsdown / Oxlint / Oxfmt / タスクランナーが 1 つのスタックとして
 個別のツールを直接呼ばないでください。ドキュメントは `node_modules/vite-plus/docs`
 にローカルであります。
 
-パッケージマネージャは **bun** です。
+パッケージマネージャは **pnpm** です。
 
 ```bash
-bun install      # 依存を入れる（リモートの変更を取り込んだら毎回）
-bun run check    # 整形・リント・型チェック。--fix 相当は `vp check --fix`
-bun run build    # vp run -r build
-bun run test     # vp run -r test
-bun run docs     # ドキュメントサイトをローカルで見る
+pnpm install      # 依存を入れる（リモートの変更を取り込んだら毎回）
+pnpm run check    # 整形・リント・型チェック。--fix 相当は `vp check --fix`
+pnpm run build    # vp run -r build
+pnpm run test     # vp run -r test
+pnpm run docs     # ドキュメントサイトをローカルで見る
 ```
 
 ### 知っておくべきこと
@@ -26,7 +26,7 @@ bun run docs     # ドキュメントサイトをローカルで見る
   （Vite+ が版を固定しているので、直接依存すると二重に入ります）。
 - **型チェックは tsgolint**（`vp check`）。各パッケージに `tsc` を叩く script はありません。
 - **整形は oxfmt、`printWidth: 80`**。既存コードに合わせています。
-- 挙動を変える変更には **changeset** を添えてください（`bun run changeset`）。
+- 挙動を変える変更には **changeset** を添えてください（`pnpm run changeset`）。
   4 パッケージは fixed（連動）採番です。
 
 ## このプロジェクト特有の落とし穴
@@ -42,7 +42,7 @@ bun run docs     # ドキュメントサイトをローカルで見る
 
 ## 検証
 
-`bun run check` / `bun run build` / `bun run test` に加えて、**自分自身に対して実行**してください。
+`pnpm run check` / `pnpm run build` / `pnpm run test` に加えて、**自分自身に対して実行**してください。
 過去に実在のバグを 5 件、これで見つけています。
 
 ```bash

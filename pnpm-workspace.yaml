@@ -1,0 +1,35 @@
+packages:
+  - packages/*
+  - site
+
+# ネイティブバイナリの取得に postinstall が要るもの
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+catalog:
+  "@types/node": ^24.10.0
+  commander: ^15.0.0
+  console-table-printer: ^2.16.1
+  picocolors: ^1.1.1
+  tinyglobby: ^0.2.17
+  typescript: ^7.0.2
+  vitepress: ^2.0.0-alpha.18
+  wrangler: ^4.116.0
+  yaml: ^2.9.0
+  zod: ^4.4.3
+  vite: npm:@voidzero-dev/vite-plus-core@0.2.6
+  vite-plus: 0.2.6
+
+# pnpm 11 は公開直後のバージョンを既定で避ける（サプライチェーン対策）。
+# wrangler は Cloudflare の日次リリースに追随する必要があるので明示的に許可する。
+minimumReleaseAgeExclude:
+  - miniflare
+  - wrangler
+overrides:
+  vite: "catalog:"
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: "*"

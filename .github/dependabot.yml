@@ -27,5 +27,5 @@ updates:
           ["vite-plus", "typescript", "vitepress", "@changesets/*"]
     commit-message:
       prefix: "chore(deps)"
-    # 注: Dependabot の bun.lock 対応はワークスペースで取りこぼすことがある。
-    # lockfile が更新されない PR が来たら `bun install` を回して追従する
+    # 注: catalog: プロトコルは Dependabot が解釈しないことがある。
+    # lockfile が更新されない PR が来たら `pnpm install` を回して追従する

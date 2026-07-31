@@ -16,7 +16,7 @@
 **ゴール**: モノレポ雛形が動き、空の `dowse analyze` が通る。
 
 - pnpm workspace + Turborepo + tsdown + Vitest + changesets の構成（[06-stack.md](./06-stack.md)）。
-  ※ この構成は Phase 6 で **bun + Vite+** に統合した（後述「ツールチェーン統合」）。
+  ※ この構成は Phase 6 で **Vite+** に統合した（後述「ツールチェーン統合」）。
 - `packages/core` / `cli` / `mcp` / `agent` のスケルトン（`web` は後送り、[05-architecture.md](./05-architecture.md)）。
 - `dowse.json` の zod スキーマ。
 - `examples/` にテスト用サンプルモノレポ。
@@ -171,8 +171,9 @@ GitHub Pages は停止済み（同じ内容が 2 か所に出て食い違うの�
 
 ### ツールチェーン統合 ✅ 完了（2026-07-31）
 
-pnpm + Turborepo + tsdown + Vitest + oxlint の個別構成を、
-**bun + Vite+（`vp`）** に統合した。詳細と理由は [06-stack.md](./06-stack.md#dowse-自身のビルド構成)。
+Turborepo + tsdown + Vitest + oxlint の個別構成を **Vite+（`vp`）** に統合した。
+パッケージマネージャは一度 bun に移したが、Vite+ の既定であり標準の経路から
+外れない pnpm に戻している。詳細と理由は [06-stack.md](./06-stack.md#dowse-自身のビルド構成)。
 
 移行そのものが実バグを 3 件出した。いずれも「新しい観測手段を入れたから見えた」もの:
 

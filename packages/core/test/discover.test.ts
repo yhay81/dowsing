@@ -24,11 +24,9 @@ describe("discoverWorkspace", () => {
     expect(app?.private).toBe(true);
   });
 
-  it("dowse 自身（bun workspace + Vite+）を発見できる", async () => {
+  it("dowse 自身（pnpm workspace + Vite+）を発見できる", async () => {
     const ws = await discoverWorkspace(join(here, "../../.."));
-    // bun は npm/yarn と同じ package.json#workspaces を使うので、
-    // ロックファイルか packageManager でしか区別できない
-    expect(ws.manager).toBe("bun");
+    expect(ws.manager).toBe("pnpm");
     expect(ws.tools.vitePlus).toBe(true);
     expect(ws.tools.turborepo).toBe(false);
     expect(ws.packages.length).toBeGreaterThanOrEqual(4);

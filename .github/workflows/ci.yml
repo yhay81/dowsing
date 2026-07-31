@@ -22,7 +22,7 @@ jobs:
           # ドッグフーディングのために全履歴が要る（docs/09-pitfalls.md #8）
           fetch-depth: 0
 
-      # Vite+ が Node・パッケージマネージャ（bun）・ツールチェーンをまとめて用意する
+      # Vite+ が Node・パッケージマネージャ（pnpm）・ツールチェーンをまとめて用意する
       - uses: voidzero-dev/setup-vp@v1
         with:
           node-version-file: .node-version

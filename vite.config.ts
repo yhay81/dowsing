@@ -4,6 +4,12 @@ import { defineConfig } from "vite-plus";
 // タスクランナー）を束ねる。ルートには共有設定だけを置き、ビルド固有の設定は
 // 各パッケージの vite.config.ts に持たせる。
 export default defineConfig({
+  // pre-commit フック（.vite-hooks/pre-commit）から呼ばれる。
+  // ステージされたファイルだけを整形・修正する
+  staged: {
+    "*": "vp check --fix",
+  },
+
   lint: {
     plugins: ["typescript", "vitest"],
     // 型ありリントと型チェックを tsgolint（TypeScript Go）で回す。
