@@ -73,14 +73,17 @@ jobs:
 
       # 公開前に手で publint / attw を通したが、CI に無ければ次の変更で壊れる。
       # attw は ESM-only プロファイル。既定だと node10 と CJS require が赤くなるが、
-      # それは type: module の意図した帰結であって不具合ではない
+      # それは type: module の意図した帰結であって不具合ではない。
+      # pnpm は PATH に無い（Vite+ が内部で管理している）ので dlx は使えない。
+      # devDependency に固定してルートから叩く — 版が lockfile に載り、
+      # dependabot の更新対象にもなる
       - name: パッケージの公開形式を検証
         run: |
           for p in core agent mcp cli; do
-            (cd "packages/$p" && pnpm dlx publint@0.3.22 --strict)
+            node_modules/.bin/publint "packages/$p" --strict
           done
           for p in core agent mcp; do
-            (cd "packages/$p" && pnpm dlx @arethetypeswrong/cli@0.18.5 --pack --profile esm-only)
+            node_modules/.bin/attw --pack "packages/$p" --profile esm-only
           done
 
       # PR が触った場所のリスクをジョブサマリに出す。templates/github-actions/dowse-pr.yml
