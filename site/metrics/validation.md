@@ -1,92 +1,155 @@
 ---
-description: "Does hotspot ranking actually predict defects? Eight repositories, 202,604 commits, including the runs where it lost."
+description: "Does hotspot ranking actually predict defects? Six repositories scored, reproducible from a committed harness — including the variants that did not help."
 ---
 
 # Does it actually work?
 
-"Fix hotspots first and you get the best return" is a hypothesis. This page is the attempt to falsify it, run on public repositories you can check.
+"Fix hotspots first and you get the best return" is a hypothesis. This page is the
+attempt to falsify it, run on public repositories, from a harness you can run yourself.
+
+::: warning An earlier version of this page published different numbers
+Those came from an ad-hoc run that left nothing behind, and they do not reproduce.
+Most importantly, it claimed that plain lines of code beat the hotspot ranking in
+seven of eight repositories — under the harness below, that happens in two of six.
+Everything here now comes from
+[`benchmarks/defect-prediction`](https://github.com/yhay81/dowsing/tree/main/benchmarks/defect-prediction),
+which is committed, and which drives `dowsing analyze --json` rather than any
+private code path.
+:::
+
+```bash
+pnpm run build
+node benchmarks/defect-prediction/run.mjs
+```
 
 ## The setup
 
-Eight mature TypeScript repositories, **202,604 commits** in total.
+Eight mature TypeScript repositories. Split date 2025-08-01: train on the 12 months
+before it, score against the 12 months after.
 
-| Repository            | History | Files | Fixed files in the test window |
-| --------------------- | ------- | ----: | -----------------------------: |
-| vuejs/core            | 2018–   |   478 |                            185 |
-| jestjs/jest           | 2014–   |   931 |                            111 |
-| vitejs/vite           | 2020–   |   560 |                            220 |
-| microsoft/playwright  | 2019–   |  1398 |                            657 |
-| nrwl/nx               | 2017–   |  4712 |                           2200 |
-| angular/angular       | 2014–   |  5604 |                            371 |
-| nestjs/nest           | 2017–   |  1676 |                  21 (excluded) |
-| storybookjs/storybook | 2016–   |  3986 |                  22 (excluded) |
+The split matters. Measure both on the same period and the fixes themselves inflate
+the churn you are scoring with, so the metric predicts its own input.
 
-**Method.** Train on the 12 months before a split date (dowsing's default window), then measure against the 12 months after. The split matters: measure both on the same period and the fixes themselves inflate the churn you are scoring with, so the metric predicts its own input.
+A file counts as defective when a commit touching it in the test window has a
+conventional-commit `fix` type **and** references an issue.
 
-A file counts as defective if a commit touching it has a conventional-commit `fix:` prefix **and** references an issue. nest and storybook are excluded from scoring — both squash-merge without enforcing the convention, leaving fewer than 30 labelled fixes each. Excluding them is a limitation, not a result.
+| Repository            | Analysable files at split | Population | Base rate |
+| --------------------- | ------------------------: | ---------: | --------: |
+| vuejs/core            |                       476 |        219 |     83.6% |
+| jestjs/jest           |                       837 |        234 |     36.3% |
+| vitejs/vite           |                       475 |        239 |     65.7% |
+| microsoft/playwright  |                      1090 |        807 |     47.1% |
+| nrwl/nx               |                      3977 |       2552 |     56.2% |
+| angular/angular       |                      5020 |       2375 |     10.2% |
+| nestjs/nest           |                         — |          — |  excluded |
+| storybookjs/storybook |                         — |          — |  excluded |
 
-## Where it loses: overall ranking
+nest and storybook are excluded from scoring: both squash-merge without enforcing the
+convention, leaving 12 and 6 labelled files. That is a limitation of the label, not a
+result about those projects.
 
-Restricting the population to files touched during the test window (otherwise the metric just rediscovers which files exist), ranked by AUC:
+**Population** is files present at the split _and_ touched during the test window.
+Without the second condition the metric mostly rediscovers which files are alive.
 
-| Repository           | hotspot | churn |   LoC |
-| -------------------- | ------: | ----: | ----: |
-| vuejs/core           |   0.641 | 0.589 | 0.685 |
-| jestjs/jest          |   0.605 | 0.594 | 0.625 |
-| vitejs/vite          |   0.679 | 0.648 | 0.719 |
-| microsoft/playwright |   0.637 | 0.636 | 0.722 |
-| nrwl/nx              |   0.641 | 0.629 | 0.684 |
-| angular/angular      |   0.700 | 0.674 | 0.724 |
+## Overall ranking (AUC)
 
-**Lines of code alone beat hotspot in seven of eight repositories.** This is not a surprise to the defect-prediction literature, where file size shows up repeatedly as a baseline that is hard to beat. Widening the training window to twenty years did not change it. Loosening the labels did not change it.
+| Repository           | hotspot | churn |   LoC | cognitive |
+| -------------------- | ------: | ----: | ----: | --------: |
+| vuejs/core           |   0.624 | 0.577 | 0.684 |     0.562 |
+| jestjs/jest          |   0.623 | 0.606 | 0.610 |     0.547 |
+| vitejs/vite          |   0.726 | 0.694 | 0.734 |     0.703 |
+| microsoft/playwright |   0.694 | 0.692 | 0.659 |     0.647 |
+| nrwl/nx              |   0.679 | 0.667 | 0.651 |     0.667 |
+| angular/angular      |   0.769 | 0.715 | 0.750 |     0.670 |
+| **average**          |   0.686 | 0.659 | 0.681 |     0.633 |
 
-If you only ever look at a whole-repository ranking, `wc -l` is a competitive tool and dowsing is not obviously worth installing.
+Lines of code is a strong baseline — defect-prediction research reports file size as
+hard to beat, and it lands within 0.005 of the shipped ranking on average here. It wins
+outright on vue and vite. But it does not dominate: hotspot is ahead in four of six and
+on the average.
 
-## Where it wins: the top of the list
+Note also that hotspot's complexity proxy **is** lines of code by default. The columns
+differ by whether change frequency is multiplied in, not by whether size is considered.
 
-But AUC scores the entire ordering, and nobody uses the tool that way. The actual use is "show me the top 10 or 20." Base rates differ wildly between these repositories (0.4% to 41%), so the comparison is by lift — how many times the base rate the top 20 achieved.
+## The top of the list
 
-| Repository           | Base rate |  hotspot | churn |      LoC |
-| -------------------- | --------: | -------: | ----: | -------: |
-| vuejs/core           |     38.7% |     2.3x |  1.9x |     2.2x |
-| jestjs/jest          |     11.9% |     4.2x |  4.6x |     4.2x |
-| vitejs/vite          |     37.1% |     2.6x |  2.4x |     2.7x |
-| microsoft/playwright |     37.8% |     2.6x |  2.6x |     2.4x |
-| nrwl/nx              |     41.2% |     2.3x |  2.4x | **1.2x** |
-| angular/angular      |      5.7% |    10.4x | 10.4x |     5.2x |
-| **Average**          |           | **4.1x** |  4.1x |     3.0x |
+AUC scores the entire ordering, and nobody uses the tool that way. The actual use is
+"show me the top 10 or 20". Base rates vary between repositories, so the comparison is
+by lift — how many times the base rate the top 20 achieved.
 
-At the top of the ranking, hotspot clearly beats LoC (4.1x vs 3.0x). The gap is widest on nx (2.3x vs 1.2x — LoC is close to random there) and angular (10.4x vs 5.2x). Size pushes large-but-stable files to the top; multiplying by change frequency drops them.
+| Positive case                | hotspot | churn |  LoC | cognitive |
+| ---------------------------- | ------: | ----: | ---: | --------: |
+| Fixed at least once          |    2.39 |  2.25 | 1.76 |      2.10 |
+| **Fixed 3+ times** (chronic) |    6.63 |  6.43 | 4.48 |      6.14 |
+| **Fixed 5+ times**           |   14.43 | 14.11 | 6.05 |     12.52 |
 
-**The correlation is global, the value is local.** That is why the right measure here is precision@K, not AUC.
+This is where the gap opens. At the top of the list, hotspot is worth roughly 1.4x what
+size alone is for finding files that break once, and **2.4x** for finding the files that
+break repeatedly.
 
-## What complexity actually contributes
+Size does badly here for a specific reason: it pushes large-but-stable files to the top.
+Multiplying by change frequency drops them.
 
-On this data, churn alone matches hotspot exactly (4.1x vs 4.1x). Multiplying by complexity appears to add nothing — which would make the central formula pointless.
+**The correlation is global; the value is local.** The right measure for this tool is
+precision@K, not AUC.
 
-It turned out to be the definition of a defect. Changing what counts as a positive case:
+## What the complexity term contributes
 
-| Positive case                |   hotspot | churn |  LoC |
-| ---------------------------- | --------: | ----: | ---: |
-| Fixed at least once          |      4.1x |  4.1x | 3.0x |
-| **Fixed 3+ times** (chronic) | **14.4x** | 12.2x | 7.7x |
-| **Fixed 5+ times**           | **16.3x** | 15.5x | 8.4x |
+Change frequency alone is close behind hotspot everywhere (14.11 vs 14.43 for chronic
+files), so it is fair to ask what multiplying by complexity buys. The answer is
+consistent but small on this data, and it grows as the label gets stricter — 6% at "at
+least once", 3% at 3+, 2% at 5+.
 
-For chronically re-fixed files, hotspot beats churn in four of five repositories (vue +2.0, vite +1.4, playwright +0.4, angular +8.5; the loss is nx at −1.0).
+The reading it supports: **complexity does not predict whether a file will break so much
+as whether one fix will be enough.** A simple file gets fixed once and stays fixed.
 
-The reading: **complexity does not predict whether a file will break. It predicts whether one fix will be enough.** A simple file gets fixed once and stays fixed. A complex one gets fixed in the same place over and over. That is a specific, falsifiable claim about what `churn × complexity` is for, and it is the case where the tool earns its place.
+## Variants that did not work
+
+The obvious response to "size is a strong baseline" is to weight it differently. The
+harness scores those variants so the question is testable rather than arguable.
+
+| Variant                                     |   AUC | lift 3+ | Verdict                           |
+| ------------------------------------------- | ----: | ------: | --------------------------------- |
+| `hotspot` (shipped)                         | 0.686 |    6.63 | —                                 |
+| `freq^0.5 * size` (size weighted up)        | 0.686 |    6.57 | no better                         |
+| `freq * size^0.5` (frequency weighted up)   | 0.680 |    6.53 | better at "fixed once" only       |
+| `rank(churn) * rank(size)` without zero cut | 0.684 |    6.63 | no measurable cost                |
+| `freq * cognitive`                          | 0.656 |    6.49 | the `--complexity cognitive` path |
+| `freq * sqrt(cognitive * size)`             | 0.663 |    6.65 | slightly better than above        |
+
+Three things fell out of this:
+
+- **Re-weighting size does not help.** Both directions land within noise of the shipped
+  formula on six repositories.
+- **The hard zero for never-changed files costs nothing.** dowsing scores a file that
+  has never been touched as 0 regardless of how complex it is. That was expected to hurt
+  AUC by collapsing many files onto one value; it does not, measurably.
+- **When you pass `--complexity cognitive`, size drops out of the score entirely, and
+  putting it back helps.** `freq * sqrt(cognitive * size)` beats `freq * cognitive` on
+  AUC and on both chronic labels. Small, but consistent — and it is the one place where
+  the "use the thing that works" argument actually applies.
 
 ## What this means when you use it
 
-- **Read the top of the list, not the ranking.** The evidence supports "the top 10–20 are worth your attention," not "file #400 is safer than file #380."
-- **The target is chronic files.** If a hotspot has been fixed repeatedly and is still being fixed, that is where complexity is costing you. A file that broke once is not the argument for this tool.
-- **A whole-repository correlation is not why you would install this.** LoC gets you most of that for free. What it cannot do is find the files that keep coming back, or [packages that change together with no dependency between them](/guide/reading-results).
+- **Read the top of the list, not the ranking.** The evidence supports "the top 10–20
+  are worth your attention", not "file #400 is safer than file #380".
+- **The target is chronic files.** The advantage over both size and raw change frequency
+  is largest for files that get fixed again and again.
+- **`--complexity loc` (the default) is the validated path.** The cognitive and
+  cyclomatic proxies score lower here.
 
 ## Limits of this validation
 
-- Six repositories in the scored comparison, all popular OSS libraries and frameworks. Application codebases and private monorepos may behave differently.
-- `fix:` + an issue reference is a proxy for "a defect existed here." It misses defects fixed without the convention and counts fixes that were not defects.
-- One split date per repository. No cross-validation across multiple windows.
-- Nothing here measures whether _acting_ on the ranking improved anything. That requires measuring before and after a change, which is what [`dowsing diff`](/guide/closing-the-loop) is for.
+- Six repositories scored, all popular OSS libraries and frameworks. Application
+  codebases and private monorepos may behave differently.
+- **Base rates are high** — 83.6% on vue means lift is capped near 1.2 there, so the
+  lift numbers compress badly on repositories where nearly every touched file gets a fix.
+- `fix:` plus an issue reference is a proxy for "a defect existed here". It misses
+  defects fixed without the convention and counts fixes that were not defects.
+- One split date per repository. No cross-validation across windows.
+- Nothing here measures whether _acting_ on the ranking improved anything. That needs a
+  before-and-after measurement, which is what [`dowsing diff`](/guide/closing-the-loop) is for.
 
-Every threshold and weight in dowsing is a hypothesis, labelled as one. If you reproduce this and get a different answer, that is a useful result — [open an issue](https://github.com/yhay81/dowsing/issues).
+Every threshold and weight in dowsing is a hypothesis, labelled as one. If you run the
+harness and get a different answer, that is a useful result —
+[open an issue](https://github.com/yhay81/dowsing/issues).
