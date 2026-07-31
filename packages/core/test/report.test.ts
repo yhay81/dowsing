@@ -2,19 +2,19 @@ import { describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { buildReport } from "../src/report.js";
-import { yacsReportSchema } from "../src/model/schema.js";
+import { dowseReportSchema } from "../src/model/schema.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sampleRoot = join(here, "../../../examples/sample-monorepo");
 
 describe("buildReport", () => {
-  it("スキーマに適合した yacs.json を生成する（git なし縮退モード）", async () => {
+  it("スキーマに適合した dowse.json を生成する（git なし縮退モード）", async () => {
     const report = await buildReport(sampleRoot, {
       now: new Date("2026-07-31T00:00:00.000Z"),
       toolVersion: "0.0.0-test",
       skipGit: true,
     });
-    expect(yacsReportSchema.safeParse(report).success).toBe(true);
+    expect(dowseReportSchema.safeParse(report).success).toBe(true);
     expect(report.meta.git).toBeNull();
     expect(report.config.complexity).toBe("loc");
 
@@ -38,10 +38,10 @@ describe("buildReport", () => {
     ]);
   });
 
-  it("yacs 自身に対して git 込みで完走する（統合スモーク）", async () => {
+  it("dowse 自身に対して git 込みで完走する（統合スモーク）", async () => {
     const repoRoot = join(here, "../../..");
     const report = await buildReport(repoRoot, { since: "5 years ago" });
-    expect(yacsReportSchema.safeParse(report).success).toBe(true);
+    expect(dowseReportSchema.safeParse(report).success).toBe(true);
     expect(report.meta.git).not.toBeNull();
     expect(report.meta.git?.commitCount).toBeGreaterThanOrEqual(1);
     // このテストファイル自身が churn を持つはず

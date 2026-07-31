@@ -7,42 +7,42 @@
 1. **再現容易な土台（hotspot 等）を最速で出す**が、それは差別化でないと自覚する。
 2. **MCP / Claude Code プラグインを Phase 1 から出す** — 第一の消費者はエージェント。可視化 SPA は後回し。
 3. 早期に**パッケージグラフ**と**型情報**という差別化軸を1つずつ載せる。
-4. 土台が固まったら**閉ループ（`yacs fix`）**で「効いたことの実測」へ — 誰もやっていない領域。
+4. 土台が固まったら**閉ループ（`dowse fix`）**で「効いたことの実測」へ — 誰もやっていない領域。
 5. 各フェーズの最後に「CodeScene/repowise/fallow との差」を検証する。
 
 ## Phase 0: 足場（基盤整備）
-**ゴール**: モノレポ雛形が動き、空の `yacs analyze` が通る。
+**ゴール**: モノレポ雛形が動き、空の `dowse analyze` が通る。
 - pnpm workspace + Turborepo + tsdown + Vitest + changesets の構成（[06-stack.md](./06-stack.md)）。
 - `packages/core` / `cli` / `mcp` / `agent` のスケルトン（`web` は後送り、[05-architecture.md](./05-architecture.md)）。
-- `yacs.json` の zod スキーマ。
+- `dowse.json` の zod スキーマ。
 - `examples/` にテスト用サンプルモノレポ。
 - **競合 PoC**: repowise / fallow / @softarc/detective / code-complexity を実際の TS モノレポで動かし、出力・型情報の扱い・モノレポ精度を記録（[03-landscape.md](./03-landscape.md) の宿題）。
 - **dependency-cruiser PoC**: `cruise()` でパッケージグラフが取れるか検証。
 - **tsgo / `@typescript/api` PoC**: 型解析の主軸を ts-morph と tsgo（IPC 経由）のどちらに置くか、成熟度を判定（[06-stack.md](./06-stack.md)）。
 
-**完了条件**: `yacs analyze` がワークスペースを発見しパッケージ一覧を出す。
+**完了条件**: `dowse analyze` がワークスペースを発見しパッケージ一覧を出す。
 
 ## Phase 1: MVP — Hotspot + エージェント統合（土台 × 第一の出力面）
-**ゴール**: `npx yacs` で hotspot ランキングが出て、**Claude Code から MCP 経由で聞ける**。
+**ゴール**: `npx dowse` で hotspot ランキングが出て、**Claude Code から MCP 経由で聞ける**。
 - **git collector**: `git log --numstat -z` streaming パース。[09-pitfalls.md](./09-pitfalls.md) のチェックリスト（mailmap, bot除外, merge除外, リネーム検出, format除外, shallow警告）を**最初から**実装。
 - **AST collector（高速パス）**: oxc で LoC/cyclomatic/cognitive/関数境界。
 - **hotspot メトリクス**: churn × complexity、file→package 集約。
 - **CLI**: `analyze` / `hotspots`、テーブル出力、`--json`。
-- **MCP サーバ（`yacs mcp`）**: 「hotspot 上位を返す」「このファイルのメトリクス内訳」を tool 化。旧 Phase 6 から前倒し。
-- **Claude Code プラグイン / skill**: `/yacs` で「次に直すべき場所」を聞けるようにする。
+- **MCP サーバ（`dowse mcp`）**: 「hotspot 上位を返す」「このファイルのメトリクス内訳」を tool 化。旧 Phase 6 から前倒し。
+- **Claude Code プラグイン / skill**: `/dowse` で「次に直すべき場所」を聞けるようにする。
 - **ゴールデンテスト**: 固定 git ログ＋固定 AST → 既知の hotspot 出力（[02-foundations.md](./02-foundations.md) の式に対する検証）。
 
-**完了条件**: 実在の TS モノレポで hotspot 上位が妥当に出る。Claude Code のセッション内から yacs にリスクをクエリできる。
+**完了条件**: 実在の TS モノレポで hotspot 上位が妥当に出る。Claude Code のセッション内から dowse にリスクをクエリできる。
 
 **差別化チェック**: メトリクス自体は code-complexity と大差ない。エージェント統合の即時性で差をつけ、次フェーズで本丸へ。
 
 ## Phase 2: 差別化の核 — パッケージグラフ × 振る舞い ✅ 完了（2026-07-31）
-**ゴール**: 「リスク版 affected」と change coupling。yacs の看板。
+**ゴール**: 「リスク版 affected」と change coupling。dowse の看板。
 - **package graph collector**: workspace 設定（pnpm/npm/yarn/Nx/Turborepo）+ **oxc の import 情報**でパッケージ依存グラフ（宣言依存と実 import 依存を区別）。dependency-cruiser は PoC の結果、不採用（[06-stack.md](./06-stack.md)）。
 - **change coupling**: file/package 両粒度。Tornhill 方式（[04-metrics.md](./04-metrics.md)）。フィルタ実装。
 - **隠れた結合**: 依存グラフに辺がないのに共変更するパッケージ対を `hidden` として分類（`type-only` / `declared-only` / `obvious` と区別）。
 - **findings**: 複数指標が重なった「まず見るべき場所」を根拠付きで合成。
-- **CLI**: `coupling`（`--hidden` / `--files`）、`report`（単一 HTML）。MCP に `yacs_hidden_coupling` / `yacs_findings` を追加。
+- **CLI**: `coupling`（`--hidden` / `--files`）、`report`（単一 HTML）。MCP に `dowse_hidden_coupling` / `dowse_findings` を追加。
 
 **完了条件**: パッケージ依存グラフ上に hotspot/coupling が載り、CLI / HTML / MCP で参照できる。**これは Nx/Turborepo にも CodeScene にもない**。
 
@@ -63,7 +63,7 @@
 - **churn 検証**: 各リビジョンの内容を AST 比較し、`changed` / `rename-only` / `format-only` /
   `identical`（移動）/ `unknown` に分類。**unknown は実変更として数える**（偽陰性を避ける安全側の設計）。
 - **コスト制御**: `git show` の回数が膨大になるため hotspot 上位 N 件のみ（`--verify-churn`、既定 OFF）。
-- **CLI**: `analyze --verify-churn` / `hotspots --verify-churn`。MCP に `yacs_verify_churn` を追加。
+- **CLI**: `analyze --verify-churn` / `hotspots --verify-churn`。MCP に `dowse_verify_churn` を追加。
 
 **完了条件**: 「変更頻度のうち何回が実質的な変更か」を根拠付きで示せる。**CodeScene が明示的に認める弱点**を直接埋める。
 
@@ -79,7 +79,7 @@
 `@typescript/api` の公開、または**ファイル粒度**の隠れた結合が必要になった時点で再検討する。
 なお oxc は `isType` フラグを返すため、**型のみの依存と値の依存の区別はすでにできている**。
 
-## Phase 4: 閉ループ — 診断と修正の実行（`yacs fix`）✅ 完了（2026-07-31）
+## Phase 4: 閉ループ — 診断と修正の実行（`dowse fix`）✅ 完了（2026-07-31）
 **ゴール**: 計測 → LLM 診断 → エージェント修正 → 検証 → 改善幅の実測（[00-vision.md](./00-vision.md) 賭け 6）。
 - **実行基盤**: **Claude Code CLI へのサブプロセス委任**を採用（PoC の結果、[06-stack.md](./06-stack.md)）。
   Agent SDK ではなく CLI にした理由は、ユーザーが既に認証済みで API キーの追加設定が要らないこと、
@@ -87,13 +87,13 @@
   Claude Code がない環境向けに `ANTHROPIC_API_KEY` フォールバックを持つ。
 - **診断レイヤ**: hotspot 上位 N 件のみ。ファイル本文はプロンプトに埋め込まず**エージェント自身に読ませる**
   （プロンプトが肥大せず、大きいファイルも切り詰めなしで扱える）。決定的メトリクスと分離し「所見」と明示。
-- **実行レイヤ**: 診断を添えて修正を委任 → **yacs 側で** `tsc` / テストを実行して検証 → 効果を実測。
+- **実行レイヤ**: 診断を添えて修正を委任 → **dowse 側で** `tsc` / テストを実行して検証 → 効果を実測。
 - **安全弁**: 未コミット変更があれば実行拒否 / 専用ブランチに隔離 / 検証失敗・diff 上限超過は破棄 /
   dry-run 既定 / 検証スクリプトが 1 つも無い場合は「合格」と報告しない。
 
 **完了条件**: 「最 ROI の hotspot → 検証済みの修正 + 改善幅の数値」が 1 コマンドで出る。
 
-**ドッグフーディング結果**（yacs 自身の hotspot 1 位 `packages/cli/src/analyze.ts`, dry-run）:
+**ドッグフーディング結果**（dowse 自身の hotspot 1 位 `packages/cli/src/analyze.ts`, dry-run）:
 
 ```
 cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | $1.86
@@ -123,8 +123,24 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 
 ## Phase 6: 統合・配布
 **ゴール**: エコシステムに乗る。
-- **CI 統合**: `analyze --check`、`diff <base>..<head>`、SARIF、GitHub Actions テンプレート、PR コメント（「この PR は hotspot パッケージに触れている」）。
-- npm 公開（publint/attw 検証）、README、ドキュメントサイト。
+
+### CI 統合 ✅ 完了（2026-07-31）
+- **`dowse check`**: 品質ゲート。違反があれば非ゼロ終了。
+  **既定では何も検査しない**（閾値を明示指定したものだけを見る）。
+  導入直後に大量の違反で赤くなるとチームはゲートごと無効化してしまうため、
+  「まず現状を測り、達成可能な閾値から少しずつ締める」運用を促す設計。
+- **`dowse diff <base>`**: PR がリスクの高い場所に触れているかを評価。
+  `--markdown` で PR コメント用の出力。**変更の可否は判定しない** — 触れた場所のリスクと、
+  「共変更の相手なのに触れられていないパッケージ」を提示して確認を促すだけに留める
+  （相関を因果と偽らない、正直さの原則）。
+- **SARIF 2.1.0**: GitHub Code Scanning 連携。**全 smell を出すとノイズになり
+  「優先順位を付ける」という目的そのものを裏切る**ため、findings（複数指標が重なった箇所）と
+  閾値超えのみを出力する。解析条件（期間・除外件数・shallow か）も properties に残す。
+- **GitHub Actions テンプレート**（[templates/github-actions/](../templates/github-actions/)）:
+  `fetch-depth: 0` の必要性と、閾値の決め方（現状を測ってから締める）をコメントで明記。
+
+### 残作業
+- npm 公開（publint/attw 検証）、ドキュメントサイト。
 - **可視化 SPA（needs 実証時のみ）**: バックログから昇格判断。
 
 ## 優先順位の根拠
@@ -137,7 +153,7 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 ## 実装から得た教訓（各フェーズのドッグフーディングより）
 - **実データに当てるまでバグは見つからない**。Phase 1 では 22 万ファイル走査とスタックオーバーフロー、
   Phase 2 では degree の過大評価（単独変更コミットが分母から漏れる）が、どれも実リポジトリで初めて露見した。
-- **ドリルダウン機能は検証装置でもある**。`yacs why` は「なぜ結合しているか」を出すために作ったが、
+- **ドリルダウン機能は検証装置でもある**。`dowse why` は「なぜ結合しているか」を出すために作ったが、
   同じ数値を別経路で計算したことで coupling 本体のバグを暴いた。
 - **判定を実 diff で監査する**。偽 churn の分類は全件を実際の diff と突き合わせて確認した。
   「動いた」と「正しい」は別。
@@ -149,9 +165,13 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 - [ ] CodeScene / repowise / fallow と比べて何が優れ、何が劣るか
 - [ ] 計算式が docs で完全に追えるか（透明性原則）
 
-## 未決事項（ユーザー確認後に確定）
-- 正式名称（yacs の確定 or 改称）
-- ライセンス（MIT 推奨。repowise の AGPL に対する差別化）
-- 診断レイヤの LLM コスト設計（デフォルト N 件、モデル選択、BYOK 前提か）
-- `yacs fix` の実行基盤（Claude Code サブプロセス委任 vs Agent SDK 直接駆動）
-- 初期ターゲットにする実モノレポ（ドッグフーディング先）
+## 確定事項（2026-07-31）
+- **名称: `dowse`**。ダウジング（地下の水脈を探り当てる）から。
+  当初の仮称 `yacs`（Yet Another Crime Scene）は npm で使用済みだったこともあり改称した。
+  「表に見えないものを探り当てる」という、隠れた結合・偽 churn・知識の偏りを含む
+  ツール全体の性格を表す。
+- **ライセンス: MIT**。採用障壁を最小にする。競合 repowise の AGPL に対する差別化でもある。
+- **診断レイヤのコスト設計**: BYOK ではなく **Claude Code CLI 委任**（ユーザーの既存認証を使う）。
+  `--top N` で件数を制御し、実行ごとのコストを出力に表示する（Phase 4 で確定・実装済み）。
+- **`dowse fix` の実行基盤**: Claude Code CLI へのサブプロセス委任（Phase 4 で PoC の上確定）。
+- **ドッグフーディング先**: 3.9k コミット / 40 パッケージの実モノレポ。Phase 1 以降すべてのフェーズで使用。

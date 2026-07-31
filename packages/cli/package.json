@@ -1,11 +1,11 @@
 {
-  "name": "yacs",
+  "name": "dowse",
   "version": "0.0.0",
   "description": "Behavioral code analysis for TypeScript monorepos",
   "type": "module",
   "license": "MIT",
   "bin": {
-    "yacs": "./dist/bin.mjs"
+    "dowse": "./dist/bin.mjs"
   },
   "files": [
     "dist"
@@ -16,9 +16,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@yacs/agent": "workspace:*",
-    "@yacs/core": "workspace:*",
-    "@yacs/mcp": "workspace:*",
+    "@dowse/agent": "workspace:*",
+    "@dowse/core": "workspace:*",
+    "@dowse/mcp": "workspace:*",
     "commander": "catalog:",
     "console-table-printer": "catalog:",
     "picocolors": "catalog:"

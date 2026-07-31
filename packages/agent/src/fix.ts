@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { analyzeSource, type FileAstMetrics } from "@yacs/core";
+import { analyzeSource, type FileAstMetrics } from "@dowse/core";
 import type { Diagnosis } from "./diagnose.js";
 import { runClaudeCli } from "./executor.js";
 import {
@@ -188,7 +188,7 @@ export async function fixTarget(options: FixOptions): Promise<FixReport> {
   const baseCommit = await currentHead(options.rootDir);
 
   // 安全弁 2: 作業を専用ブランチへ隔離する
-  const branch = `${options.branchPrefix ?? "yacs/fix"}-${options.target
+  const branch = `${options.branchPrefix ?? "dowse/fix"}-${options.target
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 40)}-${baseCommit.slice(0, 7)}`;
@@ -269,7 +269,7 @@ export async function fixTarget(options: FixOptions): Promise<FixReport> {
     );
   }
 
-  // 安全弁 4: 型チェックとテストを yacs 側で実行して検証する
+  // 安全弁 4: 型チェックとテストを dowse 側で実行して検証する
   let verification: VerificationResult | null = null;
   if (options.skipVerification !== true) {
     verification = await verifyWorkspace({

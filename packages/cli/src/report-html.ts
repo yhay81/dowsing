@@ -1,4 +1,4 @@
-import type { YacsReport } from "@yacs/core";
+import type { DowseReport } from "@dowse/core";
 
 /**
  * 自己完結の単一 HTML レポート（docs/10-roadmap.md Phase 2）。
@@ -64,7 +64,7 @@ padding:12px 14px;margin-bottom:10px}
 .smell .detail{color:var(--muted);font-size:12px;margin-top:2px}
 `;
 
-export function renderHtmlReport(report: YacsReport): string {
+export function renderHtmlReport(report: DowseReport): string {
   const git = report.meta.git;
   const hidden = report.coupling?.packages.filter((p) => p.kind === "hidden") ?? [];
   const topFiles = report.files.filter((f) => f.hotspot.score > 0).slice(0, 25);
@@ -206,9 +206,9 @@ ${f.health.smells
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>yacs report — ${escapeHtml(report.meta.repoRoot.split("/").pop() ?? "")}</title>
+<title>dowse report — ${escapeHtml(report.meta.repoRoot.split("/").pop() ?? "")}</title>
 <style>${STYLE}</style></head><body><div class="wrap">
-<h1>yacs report</h1>
+<h1>dowse report</h1>
 <div class="sub"><code>${escapeHtml(report.meta.repoRoot)}</code><br>
 generated ${escapeHtml(report.meta.generatedAt)} · complexity proxy: <b>${escapeHtml(
     report.config.complexity,
@@ -277,6 +277,6 @@ minShared=${report.coupling.filters.minShared}, minDegree=${report.coupling.filt
 <br>閾値は仮説です。リポジトリごとに校正してください。
 </div>
 </div>
-<script type="application/json" id="yacs-data">${embedJson(report)}</script>
+<script type="application/json" id="dowse-data">${embedJson(report)}</script>
 </body></html>`;
 }

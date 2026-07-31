@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 
 /**
- * 検証はエージェント任せにせず yacs 側で直接実行する。
+ * 検証はエージェント任せにせず dowse 側で直接実行する。
  * 「直った」という自己申告ではなく、型チェックとテストの実行結果を根拠にする
  * （docs/05-architecture.md「検証: エージェント任せにせず、報告の正直さを担保」）。
  */

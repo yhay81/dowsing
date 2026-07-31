@@ -3,17 +3,17 @@
 > CLI ファースト。インストールから最初の洞察まで1コマンド。技術は commander v15（[06-stack.md](./06-stack.md)）。
 
 ## 設計原則
-- **ゼロコンフィグで動く**: `npx yacs` だけでカレントのモノレポを解析し、要約を出す。
-- **設定で深まる**: `yacs.config.ts` で閾値・除外・重みを上書き。
+- **ゼロコンフィグで動く**: `npx dowse` だけでカレントのモノレポを解析し、要約を出す。
+- **設定で深まる**: `dowse.config.ts` で閾値・除外・重みを上書き。
 - **合成可能**: `--json` で機械可読出力。Unix 哲学（パイプ可能）。
 - **正直な出力**: 除外したコミット数・サンプリングした旨・閾値が仮説である旨を表示。
 
 ## コマンド体系
 
 ```
-yacs <command> [options]
+dowse <command> [options]
 
-  analyze     モノレポを解析し yacs.json を生成、要約を表示（デフォルト）  ✅実装済
+  analyze     モノレポを解析し dowse.json を生成、要約を表示（デフォルト）  ✅実装済
   hotspots    hotspot ランキングだけを素早く表示                          ✅実装済
   coupling    change coupling / 隠れた結合を表示                          ✅実装済
   why <a> <b> 2 つの対象が「なぜ」一緒に変わるのかを説明                   ✅実装済
@@ -25,14 +25,14 @@ yacs <command> [options]
   diff        2リビジョン間の変化（health 低下・新規 hotspot）を表示       ※CI向け・後期
 ```
 
-## `yacs why` — 結合のドリルダウン
+## `dowse why` — 結合のドリルダウン
 
 `coupling` が「どこが結合しているか」を出すのに対し、`why` は**なぜ**を出す。
 degree の数値だけでは行動に移せないため、実際に共変更しているファイルの組・
 関与ファイル・代表コミットを提示して、結合の実体を確認できるようにする。
 
 ```console
-$ yacs why @acme/admin-web @acme/customer-web
+$ dowse why @acme/admin-web @acme/customer-web
 @acme/admin-web ↔ @acme/customer-web
 結合度 33% — 91 回同時に変更（それぞれ 228 / 328 リビジョン）
 
@@ -55,7 +55,7 @@ $ yacs why @acme/admin-web @acme/customer-web
 --package <glob>      対象パッケージを絞る（モノレポ）
 --complexity <type>   loc|cyclomatic|cognitive（既定: loc）
 --json                JSON を stdout に出力
---out <path>          yacs.json の出力先（既定: .yacs/yacs.json）
+--out <path>          dowse.json の出力先（既定: .dowse/dowse.json）
 --config <path>       設定ファイル
 --no-color            色を無効化
 --top <n>             ランキングの表示件数
@@ -64,8 +64,8 @@ $ yacs why @acme/admin-web @acme/customer-web
 ## 体験フロー（想定）
 
 ```console
-$ npx yacs
-yacs v0.1.0 — behavioral code analysis for TS monorepos
+$ npx dowse
+dowse v0.1.0 — behavioral code analysis for TS monorepos
 
   Discovering workspace... 14 packages, 1,203 files (.ts/.tsx)
   Reading git history (since 2025-06-15)... 3,841 commits
@@ -83,13 +83,13 @@ yacs v0.1.0 — behavioral code analysis for TS monorepos
   │ 3 │ packages/core/auth.ts    │   88pct │   2.8  │ declining │
   └───┴──────────────────────────┴─────────┴────────┴───────────┘
 
-  Next: `yacs serve` to explore, `yacs report` for a shareable HTML.
+  Next: `dowse serve` to explore, `dowse report` for a shareable HTML.
   All formulas: see docs/04-metrics.md
 ```
 
-## 設定ファイル（`yacs.config.ts`）
+## 設定ファイル（`dowse.config.ts`）
 ```ts
-import { defineConfig } from 'yacs'
+import { defineConfig } from 'dowse'
 
 export default defineConfig({
   since: '12 months ago',
@@ -110,22 +110,22 @@ export default defineConfig({
 ```
 
 ## 終了コードと CI 連携
-- `yacs analyze --check` で閾値違反時に非ゼロ終了（quality gate）。
+- `dowse analyze --check` で閾値違反時に非ゼロ終了（quality gate）。
 - `--format sarif` で GitHub Code Scanning へ（後期）。
-- `yacs diff <base>..<head> --check` で「新規 hotspot / health 低下」を PR でブロック（後期）。
+- `dowse diff <base>..<head> --check` で「新規 hotspot / health 低下」を PR でブロック（後期）。
 
-## MCP（`yacs mcp`）
+## MCP（`dowse mcp`）
 - stdio で MCP サーバ起動。公開する tool:
-  - `yacs_findings(top?)` — 合成インサイト（エージェントの起点）✅
-  - `yacs_hotspots(top?, package?)` — hotspot 上位 ✅
-  - `yacs_hidden_coupling(top?, includeObvious?)` — 依存グラフにない共変更 ✅
-  - `yacs_explain_coupling(a, b, ...)` — なぜ結合しているかのドリルダウン ✅
-  - `yacs_file_metrics(file)` — メトリクス内訳 ✅
-  - `yacs_refresh()` — 再解析 ✅
-  - `yacs_package_risk(package)` — health/bus factor（Phase 5）
+  - `dowse_findings(top?)` — 合成インサイト（エージェントの起点）✅
+  - `dowse_hotspots(top?, package?)` — hotspot 上位 ✅
+  - `dowse_hidden_coupling(top?, includeObvious?)` — 依存グラフにない共変更 ✅
+  - `dowse_explain_coupling(a, b, ...)` — なぜ結合しているかのドリルダウン ✅
+  - `dowse_file_metrics(file)` — メトリクス内訳 ✅
+  - `dowse_refresh()` — 再解析 ✅
+  - `dowse_package_risk(package)` — health/bus factor（Phase 5）
 - Claude Code / Codex 等がコードベースのリスクを対話的にクエリできる。**competitive parity（fallow/repowise が保有）**。
 
 ## ヘルプ・発見性
-- `yacs --help` は要約。各サブコマンドに例を必ず付ける。
+- `dowse --help` は要約。各サブコマンドに例を必ず付ける。
 - 初回実行時に「解析には git 履歴が必要」「shallow clone だと精度低下」を警告。
 - すべての指標表示に docs リンクを併記（透明性）。

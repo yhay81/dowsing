@@ -15,7 +15,7 @@ function git(args: string[]): string {
 }
 
 beforeAll(async () => {
-  repo = await mkdtemp(join(tmpdir(), "yacs-agent-test-"));
+  repo = await mkdtemp(join(tmpdir(), "dowse-agent-test-"));
   git(["init", "-b", "main"]);
   git(["config", "user.name", "T"]);
   git(["config", "user.email", "t@x.com"]);
@@ -86,7 +86,7 @@ describe("verifyWorkspace", () => {
   });
 
   it("検証コマンドが1つも無ければ passed にしない（安全側）", async () => {
-    const bare = await mkdtemp(join(tmpdir(), "yacs-bare-"));
+    const bare = await mkdtemp(join(tmpdir(), "dowse-bare-"));
     await writeFile(
       join(bare, "package.json"),
       JSON.stringify({ name: "bare", scripts: {} }),

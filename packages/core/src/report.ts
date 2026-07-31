@@ -32,8 +32,8 @@ import {
 } from "./metrics/health.js";
 import {
   SCHEMA_VERSION,
-  yacsReportSchema,
-  type YacsReport,
+  dowseReportSchema,
+  type DowseReport,
 } from "./model/schema.js";
 
 export interface BuildReportOptions {
@@ -61,13 +61,13 @@ export interface BuildReportOptions {
 
 /**
  * 解析パイプラインの入口（docs/05-architecture.md）:
- * Discover → Collect(git, AST) → Compute(churn, hotspot) → Emit(yacs.json)。
+ * Discover → Collect(git, AST) → Compute(churn, hotspot) → Emit(dowse.json)。
  * 出力は常に自スキーマで検証してから返す（透明性: 出力＝スキーマ）。
  */
 export async function buildReport(
   rootDir: string,
   options: BuildReportOptions = {},
-): Promise<YacsReport> {
+): Promise<DowseReport> {
   const log = options.log ?? ((): void => {});
   const complexity = options.complexity ?? "loc";
 
@@ -145,7 +145,7 @@ export async function buildReport(
   const resolvePackage = (path: string): string | null =>
     packageOf(workspace, path);
 
-  let coupling: YacsReport["coupling"] = null;
+  let coupling: DowseReport["coupling"] = null;
   let classified: ReturnType<typeof classifyPackageCoupling> = {
     edges: [],
     hidden: [],
@@ -235,7 +235,7 @@ export async function buildReport(
             complexityMinmax: 0,
           },
         },
-        churnVerification: ((): YacsReport["files"][number]["churnVerification"] => {
+        churnVerification: ((): DowseReport["files"][number]["churnVerification"] => {
           const v = verifications.get(f.path);
           if (v === undefined) return null;
           return {
@@ -245,7 +245,7 @@ export async function buildReport(
             breakdown: v.breakdown,
           };
         })(),
-        health: ((): YacsReport["files"][number]["health"] => {
+        health: ((): DowseReport["files"][number]["health"] => {
           const h = healths.get(f.path);
           if (h === undefined) {
             return { score: 10, smells: [], locBaselineScore: 10, baselineDelta: 0 };
@@ -257,7 +257,7 @@ export async function buildReport(
             baselineDelta: h.baselineDelta,
           };
         })(),
-        ownership: ((): YacsReport["files"][number]["ownership"] => {
+        ownership: ((): DowseReport["files"][number]["ownership"] => {
           const o = ownership?.files.get(f.path);
           if (o === undefined) return null;
           return {
@@ -274,7 +274,7 @@ export async function buildReport(
         b.hotspot.score - a.hotspot.score || a.path.localeCompare(b.path),
     );
 
-  const report: YacsReport = {
+  const report: DowseReport = {
     schemaVersion: SCHEMA_VERSION,
     meta: {
       generatedAt: (options.now ?? new Date()).toISOString(),
@@ -349,5 +349,5 @@ export async function buildReport(
       healthWeights: { ...DEFAULT_WEIGHTS, ...options.health?.weights },
     },
   };
-  return yacsReportSchema.parse(report);
+  return dowseReportSchema.parse(report);
 }

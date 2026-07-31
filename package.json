@@ -1,5 +1,5 @@
 {
-  "name": "yacs-monorepo",
+  "name": "dowse-monorepo",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.15.1",

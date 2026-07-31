@@ -1,4 +1,4 @@
-import type { YacsReport } from "@yacs/core";
+import type { DowseReport } from "@dowse/core";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
 import { analyzeToReport, type CommonOptions } from "./analyze.js";
@@ -151,7 +151,7 @@ const SMELL_LABEL: Record<string, string> = {
 };
 
 /** 1 ファイルの health を内訳付きで表示する（分解可能性の実証） */
-function printFileHealthDetail(file: YacsReport["files"][number]): void {
+function printFileHealthDetail(file: DowseReport["files"][number]): void {
   console.log(`\n${pc.bold(pc.cyan(file.path))}`);
   console.log(
     `  health: ${pc.bold(file.health.score.toFixed(1))} / 10` +

@@ -1,6 +1,8 @@
-# yacs
+# dowse
 
-> **Behavioral code analysis for TypeScript monorepos** — CodeScene が切り拓いた「振る舞いに基づくコード分析」を、TS/TSX モノレポに特化して、透明・OSS・DX 最優先で解き直すツール群。（名称は仮称）
+> **Behavioral code analysis for TypeScript monorepos** — CodeScene が切り拓いた「振る舞いに基づくコード分析」を、TS/TSX モノレポに特化して、透明・OSS・DX 最優先で解き直すツール群。
+
+名前はダウジング（地下の水脈を探り当てる）から。隠れた結合・偽の変更頻度・知識の偏りといった、**表からは見えないものを探り当てる**ツールです。
 
 ## これは何か
 
@@ -12,7 +14,7 @@ git の変更履歴とコード構造を掛け合わせ、「**頻繁に触る �
 - 📦 **モノレポ / パッケージグラフを第一級**に扱う（Nx/Turborepo の affected を「リスク版」に）
 - 🔍 **計算式を全公開**（CodeScene のブラックボックスに対する透明な Code Health）
 - 🤖 **エージェントが第一の消費者**（MCP サーバ・Claude Code プラグインを最初から同梱）
-- 🔁 **計測 → 診断 → 修正 → 効果実測の閉ループ**（`yacs fix` — 「効いた」を予測でなく実測で示す）
+- 🔁 **計測 → 診断 → 修正 → 効果実測の閉ループ**（`dowse fix` — 「効いた」を予測でなく実測で示す）
 - ⚡ **`npx` 一発・ゼロコンフィグ**で DX を最優先
 
 ## ステータス
@@ -20,14 +22,14 @@ git の変更履歴とコード構造を掛け合わせ、「**頻繁に触る �
 **Phase 0–4 実装済み**（3.9k コミット / 40 パッケージのモノレポでドッグフーディング済み）。
 
 ```bash
-npx yacs analyze              # hotspot・パッケージリスク・隠れた結合
-npx yacs coupling --hidden    # 依存関係がないのに一緒に変わるパッケージ
-npx yacs why <a> <b>          # なぜ一緒に変わるのか（ファイル単位で）
-npx yacs health               # Code Health と減点の完全な内訳
-npx yacs knowledge            # bus factor（パッケージ単位）と off-boarding 影響
-npx yacs analyze --verify-churn  # 変更頻度のうち何回が実質的な変更か
-npx yacs fix                  # 直させて検証し、改善幅を実測（既定 dry-run）
-npx yacs mcp                  # MCP サーバ（Claude Code から使う）
+npx dowse analyze              # hotspot・パッケージリスク・隠れた結合
+npx dowse coupling --hidden    # 依存関係がないのに一緒に変わるパッケージ
+npx dowse why <a> <b>          # なぜ一緒に変わるのか（ファイル単位で）
+npx dowse health               # Code Health と減点の完全な内訳
+npx dowse knowledge            # bus factor（パッケージ単位）と off-boarding 影響
+npx dowse analyze --verify-churn  # 変更頻度のうち何回が実質的な変更か
+npx dowse fix                  # 直させて検証し、改善幅を実測（既定 dry-run）
+npx dowse mcp                  # MCP サーバ（Claude Code から使う）
 ```
 
 まず読むべきもの:
@@ -39,6 +41,21 @@ npx yacs mcp                  # MCP サーバ（Claude Code から使う）
 
 TS/TSX のモノレポ（pnpm / npm / yarn workspaces, Nx, Turborepo）。単一パッケージでも動く。CLI ファースト、可視化はブラウザ or 静的 HTML。
 
+## CI 連携
+
+```bash
+dowse check --min-file-health 3 --sarif dowse.sarif  # 品質ゲート + Code Scanning
+dowse diff origin/main --markdown                    # PR コメント用のリスク評価
+```
+
+GitHub Actions のテンプレートを [templates/github-actions/](./templates/github-actions/) に同梱しています。
+
+> ⚠️ **`fetch-depth: 0` が必須です。** dowse は git 履歴から変更頻度を計算するため、
+> shallow clone では churn / hotspot / coupling がすべて壊れます。
+
+`check` は**既定では何も検査しません**。閾値を明示指定したものだけを見ます。
+導入時はまず現状を測り、達成可能な値から少しずつ締めてください。
+
 ## ライセンス
 
-未定（MIT を想定）。
+[MIT](./LICENSE)

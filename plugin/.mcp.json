@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "yacs": {
+    "dowse": {
       "command": "npx",
-      "args": ["-y", "yacs", "mcp"]
+      "args": ["-y", "dowse", "mcp"]
     }
   }
 }

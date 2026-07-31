@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * yacs.json の正規スキーマ。
+ * dowse.json の正規スキーマ。
  * docs/05-architecture.md のデータモデルを段階的に実装する。
  * Phase 1: meta + workspace + git + files + packages(hotspot)。
  * 後方互換のため schemaVersion を持つ（0 のあいだは互換保証なし）。
@@ -195,7 +195,7 @@ export const fileCouplingSchema = z.object(couplingPairShape);
 
 export const packageCouplingSchema = z.object({
   ...couplingPairShape,
-  /** hidden = 依存グラフに辺なし（yacs の差別化） */
+  /** hidden = 依存グラフに辺なし（dowse の差別化） */
   kind: z.enum(["hidden", "type-only", "declared-only", "obvious"]),
   dependencyDirection: z.enum(["a->b", "b->a", "both"]).nullable(),
 });
@@ -230,7 +230,7 @@ export const findingSchema = z.object({
   evidence: z.record(z.string(), z.union([z.string(), z.number()])),
 });
 
-export const yacsReportSchema = z.object({
+export const dowseReportSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   meta: metaSchema,
   workspace: workspaceSchema,
@@ -265,11 +265,11 @@ export const yacsReportSchema = z.object({
   // Phase 4 以降: diagnoses / fixReports（docs/05-architecture.md 参照）
 });
 
-export type YacsReport = z.infer<typeof yacsReportSchema>;
-export type YacsWorkspace = z.infer<typeof workspaceSchema>;
-export type YacsFileEntry = z.infer<typeof fileEntrySchema>;
-export type YacsPackageCoupling = z.infer<typeof packageCouplingSchema>;
-export type YacsFinding = z.infer<typeof findingSchema>;
-export type YacsFileHealth = z.infer<typeof fileHealthSchema>;
-export type YacsSmell = z.infer<typeof smellSchema>;
-export type YacsAuthor = z.infer<typeof authorSchema>;
+export type DowseReport = z.infer<typeof dowseReportSchema>;
+export type DowseWorkspace = z.infer<typeof workspaceSchema>;
+export type DowseFileEntry = z.infer<typeof fileEntrySchema>;
+export type DowsePackageCoupling = z.infer<typeof packageCouplingSchema>;
+export type DowseFinding = z.infer<typeof findingSchema>;
+export type DowseFileHealth = z.infer<typeof fileHealthSchema>;
+export type DowseSmell = z.infer<typeof smellSchema>;
+export type DowseAuthor = z.infer<typeof authorSchema>;

@@ -53,7 +53,7 @@ importers:
 
   packages/agent:
     dependencies:
-      '@yacs/core':
+      '@dowse/core':
         specifier: workspace:*
         version: link:../core
       zod:
@@ -75,13 +75,13 @@ importers:
 
   packages/cli:
     dependencies:
-      '@yacs/agent':
+      '@dowse/agent':
         specifier: workspace:*
         version: link:../agent
-      '@yacs/core':
+      '@dowse/core':
         specifier: workspace:*
         version: link:../core
-      '@yacs/mcp':
+      '@dowse/mcp':
         specifier: workspace:*
         version: link:../mcp
       commander:
@@ -137,12 +137,12 @@ importers:
 
   packages/mcp:
     dependencies:
+      '@dowse/core':
+        specifier: workspace:*
+        version: link:../core
       '@modelcontextprotocol/sdk':
         specifier: ^1.30.0
         version: 1.30.0(zod@4.4.3)
-      '@yacs/core':
-        specifier: workspace:*
-        version: link:../core
       zod:
         specifier: 'catalog:'
         version: 4.4.3

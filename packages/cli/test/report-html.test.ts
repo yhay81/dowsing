@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { YacsReport } from "@yacs/core";
+import type { DowseReport } from "@dowse/core";
 import { renderHtmlReport } from "../src/report-html.js";
 
-const baseReport: YacsReport = {
+const baseReport: DowseReport = {
   schemaVersion: 0,
   meta: {
     generatedAt: "2026-07-31T00:00:00.000Z",
@@ -166,11 +166,11 @@ describe("renderHtmlReport", () => {
   });
 
   it("埋め込みデータがそのままパースできる（</script> を壊さない）", () => {
-    const match = /<script type="application\/json" id="yacs-data">([\s\S]*?)<\/script>/.exec(
+    const match = /<script type="application\/json" id="dowse-data">([\s\S]*?)<\/script>/.exec(
       html,
     );
     expect(match).not.toBeNull();
-    const parsed = JSON.parse(match?.[1] ?? "") as YacsReport;
+    const parsed = JSON.parse(match?.[1] ?? "") as DowseReport;
     expect(parsed.files).toHaveLength(1);
     expect(parsed.findings[0]?.kind).toBe("hidden-coupling");
   });

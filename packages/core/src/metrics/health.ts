@@ -5,7 +5,7 @@ import type { FunctionMetric } from "../ast/metrics.js";
  * Code Health（透明版）— docs/04-metrics.md §E。
  *
  * CodeScene の Code Health は式・閾値・重みが非公開で、再現も検証も
- * カスタマイズもできない。yacs はこれを**全公開・完全分解可能**にする
+ * カスタマイズもできない。dowse はこれを**全公開・完全分解可能**にする
  * （docs/00-vision.md 賭け 3）。
  *
  *   health(f) = 10 − Σ_smell (weight × severity)   下限 1.0
