@@ -1,6 +1,6 @@
 {
   "name": "@dowse/agent",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "dowse layer 2/3 — LLM diagnosis and the measure→fix→verify closed loop (Phase 4)",
   "keywords": [
     "agent",

@@ -1,6 +1,6 @@
 {
   "name": "@dowse/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "dowse core analysis engine — workspace discovery, metrics, data model",
   "keywords": [
     "change-coupling",

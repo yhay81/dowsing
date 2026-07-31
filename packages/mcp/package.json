@@ -1,6 +1,6 @@
 {
   "name": "@dowse/mcp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "dowse MCP server — expose analysis results as tools for coding agents (Phase 1)",
   "keywords": [
     "code-analysis",
