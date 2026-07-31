@@ -24,6 +24,7 @@ import {
 } from "./metrics/bus-factor.js";
 import {
   aggregateHealthByPackage,
+  calibrateThresholds,
   computeFileHealth,
   DEFAULT_THRESHOLDS,
   DEFAULT_WEIGHTS,
@@ -114,9 +115,33 @@ export async function buildReport(
   const packages = aggregateHotspotsByPackage(files, hotspots, churn);
 
   // Code Health（git 履歴に依存しないので常に計算する）
+  //
+  // 校正を頼まれたらここで先に閾値を決める。ファイル単位ではなくリポジトリ全体の
+  // 分布が要るため、個々の computeFileHealth には解決済みの値を渡す。
+  // 明示指定された閾値は校正値より優先する（部分的な上書きを許すため）。
+  const calibrated =
+    options.health?.calibrate === undefined
+      ? undefined
+      : calibrateThresholds(files, options.health.calibrate);
+  const healthConfig: HealthConfig | undefined =
+    calibrated === undefined
+      ? options.health
+      : {
+          ...options.health,
+          thresholds: { ...calibrated, ...options.health?.thresholds },
+        };
+  if (calibrated !== undefined) {
+    log(
+      `Calibrating health thresholds (p${String(Math.round((options.health?.calibrate ?? 0) * 100))})... ` +
+        `cyclomatic>${String(healthConfig?.thresholds?.cyclomatic)} ` +
+        `cognitive>${String(healthConfig?.thresholds?.cognitive)} ` +
+        `loc>${String(healthConfig?.thresholds?.fileLoc)} ` +
+        `args>${String(healthConfig?.thresholds?.arguments)}`,
+    );
+  }
   const healths = new Map<string, FileHealth>();
   for (const file of files) {
-    healths.set(file.path, computeFileHealth(file, options.health));
+    healths.set(file.path, computeFileHealth(file, healthConfig));
   }
   const packageHealths = aggregateHealthByPackage(files, healths);
   const healthByPackage = new Map(packageHealths.map((p) => [p.package, p]));
@@ -353,9 +378,11 @@ export async function buildReport(
     config: {
       complexity,
       // 閾値と重みを出力に含める（透明性: スコアの再現に必要な情報をすべて残す）
+      // 校正した場合は校正後の値を出す。スコアの再現に必要なのは
+      // 「実際に使った閾値」であって既定値ではない
       healthThresholds: {
         ...DEFAULT_THRESHOLDS,
-        ...options.health?.thresholds,
+        ...healthConfig?.thresholds,
       },
       healthWeights: { ...DEFAULT_WEIGHTS, ...options.health?.weights },
     },

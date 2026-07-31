@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  calibrateThresholds,
   computeFileHealth,
   aggregateHealthByPackage,
   DEFAULT_THRESHOLDS,
@@ -188,5 +189,66 @@ describe("aggregateHealthByPackage", () => {
     const healths = new Map(files.map((f) => [f.path, computeFileHealth(f)]));
     const results = aggregateHealthByPackage(files, healths);
     expect(results[0]?.package).toBe("@x/bad");
+  });
+});
+
+describe("calibrateThresholds", () => {
+  /** cyclomatic が 1..n のファイルを n 個作る（1 ファイル 1 関数） */
+  function ramp(n: number, key: "cyclomatic" | "cognitive" | "params") {
+    return Array.from({ length: n }, (_, i) =>
+      file(`f${String(i)}.ts`, {
+        loc: i + 1,
+        functions: [fn(`fn${String(i)}`, { [key]: i + 1 })],
+      }),
+    );
+  }
+
+  it("ファイルごとの最悪関数を母集団にする（全関数を並べない）", () => {
+    // 自明な関数を大量に持つファイルが 1 つと、複雑な関数を持つファイルが 19。
+    // 全関数を母集団にすると自明な関数に引きずられて閾値が下限に張り付く。
+    const noisy = file("noisy.ts", {
+      functions: Array.from({ length: 500 }, (_, i) =>
+        fn(`t${String(i)}`, { cyclomatic: 1 }),
+      ),
+    });
+    const complex = Array.from({ length: 19 }, (_, i) =>
+      file(`c${String(i)}.ts`, { functions: [fn("c", { cyclomatic: 40 })] }),
+    );
+    const t = calibrateThresholds([noisy, ...complex], 0.5);
+    expect(t.cyclomatic).toBeGreaterThan(DEFAULT_THRESHOLDS.cyclomatic);
+  });
+
+  it("単純なリポジトリでも下限より下がらない", () => {
+    // p95 が 2 にしかならない分布。ここを閾値にするとゲートがノイズになる
+    const t = calibrateThresholds(ramp(100, "cyclomatic"), 0.02);
+    expect(t.cyclomatic).toBe(8);
+  });
+
+  it("複雑なリポジトリでも上限より上がらない", () => {
+    const huge = Array.from({ length: 20 }, (_, i) =>
+      file(`h${String(i)}.ts`, {
+        loc: 99999,
+        functions: [fn("h", { cyclomatic: 999, cognitive: 999, params: 99 })],
+      }),
+    );
+    const t = calibrateThresholds(huge, 0.95);
+    expect(t.cyclomatic).toBe(30);
+    expect(t.cognitive).toBe(45);
+    expect(t.fileLoc).toBe(1200);
+    expect(t.arguments).toBe(8);
+  });
+
+  it("関数が 1 つも無ければ既定値のまま", () => {
+    const t = calibrateThresholds([file("empty.ts", { loc: 10 })], 0.95);
+    expect(t.cyclomatic).toBe(DEFAULT_THRESHOLDS.cyclomatic);
+    expect(t.cognitive).toBe(DEFAULT_THRESHOLDS.cognitive);
+  });
+
+  it("百分位を上げるほど閾値は緩くなる", () => {
+    // 上限 45 に張り付かない範囲で比べる
+    const files = ramp(60, "cognitive");
+    const p50 = calibrateThresholds(files, 0.5).cognitive;
+    const p95 = calibrateThresholds(files, 0.95).cognitive;
+    expect(p95).toBeGreaterThan(p50);
   });
 });

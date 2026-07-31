@@ -52,6 +52,74 @@ export const DEFAULT_THRESHOLDS: SmellThresholds = {
 };
 
 /**
+ * 校正時に閾値が動ける範囲。
+ *
+ * 下限が要るのは、単純なリポジトリで p95 を取ると閾値が現実離れして低くなるため
+ * （実測: nestjs/nest は cyclomatic の p95 が 4）。分岐 5 個の関数を
+ * 「複雑」と呼び始めるとゲートがノイズになる。
+ *
+ * 上限が要るのは逆で、既に複雑なリポジトリで p95 を取ると閾値が青天井になり、
+ * 「全員が悪いなら誰も悪くない」になるため（実測: vuejs/core は cognitive の p95 が 52）。
+ * 既定値の 3 倍で止める。
+ */
+const CALIBRATION_BOUNDS: Record<keyof SmellThresholds, [number, number]> = {
+  cyclomatic: [8, 30],
+  cognitive: [12, 45],
+  fileLoc: [250, 1200],
+  arguments: [4, 8],
+};
+
+/** 昇順ソート済み配列から百分位を取る（線形補間はしない。閾値は整数で扱う） */
+function percentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return Number.NaN;
+  return (
+    sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0
+  );
+}
+
+/**
+ * リポジトリ自身の分布から閾値を導く（既定 p95）。
+ *
+ * **これは絶対評価を相対評価に変える**。校正すると常に上位 5% 前後が smell として
+ * 出るので、「コードベース全体が均一に劣化している」状態は見えなくなる。
+ * その代わり、既定値が合わないリポジトリ（実測では 8 件中 2 件）で
+ * 発火率が 0.3% や 22% に振れる問題が解消する。
+ *
+ * 既定は絶対評価のまま。校正はオプトインにしてある。
+ */
+export function calibrateThresholds(
+  files: readonly ScannedFile[],
+  percentileRank = 0.95,
+): SmellThresholds {
+  // 母集団は「ファイルごとの最悪関数」にする。smell はファイル単位で発火する
+  // （ファイル内に 1 つでも閾値超えの関数があれば付く）ので、全関数を並べて
+  // 百分位を取ると母集団がずれる。大半の関数は自明なので p95 でも極端に低くなり、
+  // 校正値が常に下限に張り付く。
+  const fnValues = (key: "cyclomatic" | "cognitive" | "params"): number[] =>
+    files
+      .map((f) => Math.max(0, ...f.functions.map((fn) => fn[key])))
+      .filter((v) => v > 0)
+      .sort((a, b) => a - b);
+  const raw: SmellThresholds = {
+    cyclomatic: percentile(fnValues("cyclomatic"), percentileRank),
+    cognitive: percentile(fnValues("cognitive"), percentileRank),
+    fileLoc: percentile(
+      files.map((f) => f.loc).sort((a, b) => a - b),
+      percentileRank,
+    ),
+    arguments: percentile(fnValues("params"), percentileRank),
+  };
+  const out = { ...DEFAULT_THRESHOLDS };
+  for (const key of Object.keys(out) as (keyof SmellThresholds)[]) {
+    const v = raw[key];
+    if (!Number.isFinite(v)) continue; // 関数が 1 つも無い等
+    const [lo, hi] = CALIBRATION_BOUNDS[key];
+    out[key] = Math.max(lo, Math.min(hi, Math.round(v)));
+  }
+  return out;
+}
+
+/**
  * 既定の重み。**これは仮説である**。
  * cognitive は「理解のしやすさ」の代理指標として最も裏付けがあるため重くし、
  * ファイル長は間接的な指標なので軽くしている。
@@ -92,6 +160,11 @@ export interface FileHealth {
 export interface HealthConfig {
   thresholds?: Partial<SmellThresholds>;
   weights?: Partial<SmellWeights>;
+  /**
+   * 閾値をリポジトリ自身の分布から導く（百分位, 0–1）。
+   * `thresholds` で明示された項目のほうが優先される。
+   */
+  calibrate?: number;
 }
 
 /**
