@@ -49,6 +49,8 @@ export interface RunResult {
   durationMs: number;
   /** 権限で拒否されたツール呼び出し数 */
   permissionDenials: number;
+  /** 失敗原因の切り分け用（error_max_turns など） */
+  stopReason: string | null;
 }
 
 interface ClaudeResultEntry {
@@ -60,6 +62,7 @@ interface ClaudeResultEntry {
   duration_ms?: number;
   result?: string;
   permission_denials?: unknown[];
+  stop_reason?: string;
 }
 
 /** 利用可能な実行基盤を検出する */
@@ -167,6 +170,8 @@ export function runClaudeCli(options: RunOptions): Promise<RunResult> {
         costUsd: final?.total_cost_usd ?? null,
         durationMs: final?.duration_ms ?? 0,
         permissionDenials: (final?.permission_denials ?? []).length,
+        // subtype は error_max_turns 等、失敗理由が入る
+        stopReason: final?.subtype ?? final?.stop_reason ?? null,
       });
     });
   });

@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { z } from "zod";
 import type { YacsReport } from "@yacs/core";
 import { extractJson, runClaudeCli, type RunResult } from "./executor.js";
@@ -49,8 +47,6 @@ export interface DiagnoseOptions {
   /** 診断する hotspot 上位件数（既定 3。コストが比例するので小さく） */
   top?: number;
   model?: string;
-  /** ファイル本文を渡す上限行数（既定 400） */
-  maxLines?: number;
   log?: (line: string) => void;
 }
 
@@ -64,11 +60,7 @@ const OUTPUT_CONTRACT = `
   "cautions": ["慎重に扱うべき箇所"]
 }`.trim();
 
-function buildPrompt(
-  file: YacsReport["files"][number],
-  source: string,
-  truncated: boolean,
-): string {
+function buildPrompt(file: YacsReport["files"][number]): string {
   const churn = file.churn;
   const verification = file.churnVerification;
   const metricLines = [
@@ -91,12 +83,7 @@ function buildPrompt(
 このファイルは「頻繁に変更される × 複雑」という理由で hotspot 上位に挙がりました:
 ${metricLines.join("\n")}
 
-以下がファイルの内容です${truncated ? "（長いため冒頭のみ）" : ""}:
-\`\`\`typescript
-${source}
-\`\`\`
-
-このファイルを実際に読んで、リファクタリングの価値と方法を評価してください。
+${file.path} を読んで、リファクタリングの価値と方法を評価してください。
 メトリクスの数値をそのまま言い換えるのではなく、**コードの中身**に基づいて判断すること。
 リファクタリングする価値が低いと判断したなら、その旨を whyRisky に正直に書いてください。
 
@@ -109,7 +96,6 @@ export async function diagnoseHotspots(
 ): Promise<{ diagnoses: DiagnosisRecord[]; totalCostUsd: number }> {
   const log = options.log ?? ((): void => {});
   const top = options.top ?? 3;
-  const maxLines = options.maxLines ?? 400;
   const model = options.model ?? "claude-opus-5";
 
   const targets = options.report.files
@@ -121,25 +107,17 @@ export async function diagnoseHotspots(
 
   for (const [index, file] of targets.entries()) {
     log(`診断中 (${index + 1}/${targets.length}): ${file.path}`);
-    let source: string;
-    try {
-      source = await readFile(join(options.rootDir, file.path), "utf8");
-    } catch {
-      log(`  ⚠ 読み込めませんでした: ${file.path}`);
-      continue;
-    }
-    const lines = source.split("\n");
-    const truncated = lines.length > maxLines;
-    const body = truncated ? lines.slice(0, maxLines).join("\n") : source;
 
     let run: RunResult;
     try {
+      // ファイル本文はプロンプトに埋め込まず、エージェント自身に読ませる。
+      // プロンプトが肥大せず、大きいファイルでも切り詰めなしで扱える。
       run = await runClaudeCli({
         cwd: options.rootDir,
-        prompt: buildPrompt(file, body, truncated),
+        prompt: buildPrompt(file),
         allowEdits: false,
         model,
-        maxTurns: 3,
+        maxTurns: 8,
       });
     } catch (error) {
       log(`  ⚠ 診断に失敗: ${error instanceof Error ? error.message : "unknown"}`);
@@ -147,15 +125,20 @@ export async function diagnoseHotspots(
     }
     totalCost += run.costUsd ?? 0;
     if (run.isError) {
-      log("  ⚠ エージェントがエラーを返しました");
+      log(`  ⚠ エージェントがエラーを返しました${run.stopReason === null ? "" : ` (${run.stopReason})`}`);
       continue;
     }
 
-    const parsed = diagnosisSchema
-      .omit({ path: true })
-      .safeParse(extractJson(run.text));
+    let extracted: unknown;
+    try {
+      extracted = extractJson(run.text);
+    } catch {
+      log(`  ⚠ 応答に JSON が含まれていませんでした: ${file.path}`);
+      continue;
+    }
+    const parsed = diagnosisSchema.omit({ path: true }).safeParse(extracted);
     if (!parsed.success) {
-      log(`  ⚠ 診断結果を解析できませんでした: ${file.path}`);
+      log(`  ⚠ 診断結果が期待した形式ではありません: ${file.path}`);
       continue;
     }
     diagnoses.push({
