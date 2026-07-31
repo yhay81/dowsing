@@ -41,7 +41,7 @@ npx dowse analyze
 
 📌 Top findings (where to look first):
   🔥 services/api/src/runtime.ts — 改动频繁且复杂（255 commits, 857 LoC）
-  🔗 @acme/admin-web ↔ @acme/doctor-web — 无依赖却一起改动了 91 次
+  🔗 @acme/admin-web ↔ @acme/customer-web — 无依赖却一起改动了 91 次
 ```
 
 完整结果同时写入 `.dowse/dowse.json`。
@@ -57,7 +57,7 @@ npx dowse analyze
 出现隐藏耦合时，去看背后到底是什么。
 
 ```bash
-npx dowse why @acme/admin-web @acme/doctor-web
+npx dowse why @acme/admin-web @acme/customer-web
 ```
 
 ```
@@ -66,7 +66,7 @@ npx dowse why @acme/admin-web @acme/doctor-web
   src/app/(authed)/page.tsx    ↔  src/app/(authed)/page.tsx      15
 
 ■ 代表性提交（从新到旧）
-  c23db79c 2026-07-09 给三个界面都加上会话过期后的重新登录引导 [A:3 B:6 files]
+  c23db79c 2026-07-09 给两个 Web 应用都加上会话过期后的重新登录引导 [A:3 B:6 files]
 ```
 
 两边有同名文件，同样的修改被手工复制。这是抽取到共享包的候选。
@@ -82,7 +82,7 @@ npx dowse analyze --verify-churn
 ```
 🔍 Churn 验证（AST 比对，前 20 个文件）:
   568 个版本中有 513 个是实质修改（55 个虚假：重命名 12 / 仅格式化 35 / 内容未变 8）
-  ⚠ doctor-call-panel.tsx: 42% 的 churn 并未改变语义
+  ⚠ customer-detail-panel.tsx: 42% 的 churn 并未改变语义
 ```
 
 它需要对每个版本执行 `git show`，因此是可选项，且只针对前 N 个文件。

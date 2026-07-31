@@ -49,7 +49,7 @@ Run it in a TypeScript monorepo with git history. You get a hotspot ranking, per
 └───┴────────────────────────────────┴───────┴────────┴────────┴─────────┘
 
 🔗 Hidden coupling — packages that change together with no dependency (1):
-│ @acme/admin-web │ @acme/doctor-web │ 33% │ 91 │ hidden ⚠ │
+│ @acme/admin-web │ @acme/customer-web │ 33% │ 91 │ hidden ⚠ │
 ```
 
 ## How it differs

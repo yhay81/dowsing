@@ -59,7 +59,7 @@ dowse coupling --hidden --min-degree 15
 ### A real problem: duplicated code
 
 ```
-@acme/admin-web ↔ @acme/doctor-web   33%, 91 times
+@acme/admin-web ↔ @acme/customer-web   33%, 91 times
   src/lib/server-api.ts ↔ src/lib/server-api.ts   13
   src/app/(authed)/page.tsx ↔ same path            15
 ```

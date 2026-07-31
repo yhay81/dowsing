@@ -59,7 +59,7 @@ dowse coupling --hidden --min-degree 15
 ### 問題があるケース: 重複コード
 
 ```
-@acme/admin-web ↔ @acme/doctor-web   33%, 91 回
+@acme/admin-web ↔ @acme/customer-web   33%, 91 回
   src/lib/server-api.ts ↔ src/lib/server-api.ts   13 回
   src/app/(authed)/page.tsx ↔ 同名ファイル          15 回
 ```

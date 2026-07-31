@@ -49,7 +49,7 @@ git 履歴のある TypeScript モノレポで実行すると、hotspot ラン�
 └───┴────────────────────────────────┴───────┴────────┴────────┴─────────┘
 
 🔗 Hidden coupling — 依存関係がないのに同時に変更されるパッケージ (1):
-│ @acme/admin-web │ @acme/doctor-web │ 33% │ 91 │ hidden ⚠ │
+│ @acme/admin-web │ @acme/customer-web │ 33% │ 91 │ hidden ⚠ │
 ```
 
 ## 何が違うのか

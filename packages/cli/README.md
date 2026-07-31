@@ -24,7 +24,7 @@ and hidden coupling. There is nothing to configure.
 └───┴────────────────────────────────┴───────┴────────┴────────┴─────────┘
 
 🔗 Hidden coupling — packages that change together with no dependency (1):
-│ @acme/admin-web │ @acme/doctor-web │ 33% │ 91 │ hidden ⚠ │
+│ @acme/admin-web │ @acme/customer-web │ 33% │ 91 │ hidden ⚠ │
 ```
 
 ## What it does that a linter does not

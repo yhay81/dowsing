@@ -84,7 +84,7 @@ dowse why <a> <b>
 每个对象可以是包名、文件路径或目录——按这个顺序解析（包名 → 精确路径 → 前缀匹配）。
 
 ```bash
-dowse why @acme/admin-web @acme/doctor-web
+dowse why @acme/admin-web @acme/customer-web
 dowse why packages/ui src/api --since "6 months ago"
 ```
 

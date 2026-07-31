@@ -64,7 +64,7 @@ Returns package pairs that are repeatedly changed together despite having no dep
 {
   "coupling": [
     {
-      "packages": ["@acme/admin-web", "@acme/doctor-web"],
+      "packages": ["@acme/admin-web", "@acme/customer-web"],
       "kind": "hidden",
       "degree": 0.33,
       "sharedCommits": 91,
