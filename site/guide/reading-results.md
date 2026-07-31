@@ -83,10 +83,10 @@ Do not conclude "they are coupled, so fix it" without running `dowse why <a> <b>
 
 Every health score is printed next to **the score you would get from lines of code alone**.
 
-| File                   | Health | LoC baseline | Reading                                                     |
-| ---------------------- | ------ | ------------ | ----------------------------------------------------------- |
-| `env-guard.ts` | 4.9    | 10.0         | **Short but dense.** Counting lines would miss it.          |
-| `big-but-simple.ts`    | 8.0    | 8.0          | No gap — the health score is just saying "this file is big" |
+| File                | Health | LoC baseline | Reading                                                     |
+| ------------------- | ------ | ------------ | ----------------------------------------------------------- |
+| `env-guard.ts`      | 4.9    | 10.0         | **Short but dense.** Counting lines would miss it.          |
+| `big-but-simple.ts` | 8.0    | 8.0          | No gap — the health score is just saying "this file is big" |
 
 When the gap is small, that health score is **file length in disguise**. Do not read more into it than "this file is large".
 
