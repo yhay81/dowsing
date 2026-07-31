@@ -42,5 +42,27 @@ jobs:
       - name: dowse で自分自身を解析する
         run: node packages/cli/dist/bin.mjs analyze --verify-churn
 
+      # `dowse check` は既定で何も検査しない。閾値を渡して初めてゲートになる。
+      # 値は 2026-07-31 時点の実測から決めた（推奨している「まず測ってから締める」
+      # の実演でもある）。改善したら締め直すこと。
+      #   最悪のファイル health   4.50  packages/core/src/ast/metrics.ts
+      #   最悪のパッケージ health 8.85  @dowse/agent
+      #   隠れた結合              0 件 / 3 対
+      # bus factor は 5 パッケージすべて 1 なので検査しない。単独開発リポジトリでは
+      # それが正しい測定結果であり、ゲートにすると恒久的に赤くなるだけで何も守れない。
       - name: 品質ゲート
-        run: node packages/cli/dist/bin.mjs check
+        run: |
+          node packages/cli/dist/bin.mjs check \
+            --min-file-health 4 \
+            --min-package-health 8.5 \
+            --max-hidden-coupling 0
+
+      # PR が触った場所のリスクをジョブサマリに出す。templates/github-actions/dowse-pr.yml
+      # と違って PR コメントは付けない（第三者 Action と pull-requests: write を
+      # 自分のリポジトリに増やさないため）。目的は diff の経路を CI で常に動かすこと。
+      # 判定はしない。落ちるのは上のゲートだけ
+      - name: PR のリスク評価
+        if: github.event_name == 'pull_request'
+        run: |
+          node packages/cli/dist/bin.mjs diff "origin/${{ github.base_ref }}" --markdown \
+            >> "$GITHUB_STEP_SUMMARY"
