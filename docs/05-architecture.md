@@ -17,7 +17,7 @@
 ## モノレポ構成（dowse 自身）
 
 ```
-dowse/  (bun workspace + Vite+)
+dowse/  (pnpm workspace + Vite+)
 ├── packages/
 │   ├── core/            # 解析エンジン（純粋ロジック、I/Oは注入）
 │   │   ├── git/         # git log streaming パース、churn、coupling

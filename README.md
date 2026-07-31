@@ -63,18 +63,18 @@ GitHub Actions のテンプレートを [templates/github-actions/](./templates/
 
 ## 開発
 
-ツールチェーンは [Vite+](https://viteplus.dev/)（`vp`）に統合し、パッケージマネージャは bun です。
+ツールチェーンは [Vite+](https://viteplus.dev/)（`vp`）に統合し、パッケージマネージャは pnpm です。
 
 ```bash
-bun install
-bun run check    # 整形・リント・型チェック（oxfmt / oxlint / tsgolint）
-bun run build
-bun run test
-bun run docs     # ドキュメントサイトをローカルで見る
+pnpm install
+pnpm run check    # 整形・リント・型チェック（oxfmt / oxlint / tsgolint）
+pnpm run build
+pnpm run test
+pnpm run docs     # ドキュメントサイトをローカルで見る
 ```
 
 バージョンは changesets で管理しています。4 パッケージは fixed（連動）で、
-挙動を変える変更には `bun run changeset` で changeset を添えてください。
+挙動を変える変更には `pnpm run changeset` で changeset を添えてください。
 方針の詳細は [docs/06-stack.md](./docs/06-stack.md#バージョニング方針) にあります。
 
 ## ライセンス

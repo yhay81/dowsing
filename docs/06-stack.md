@@ -137,14 +137,20 @@ Phase 2 の PoC（kotobuki: 40 パッケージ / 2,238 ファイル）での実�
 
 ## dowse 自身のビルド構成
 
-**2026-07 改定**: 個別に組み合わせていたツール群を **Vite+**（`vp`）に統合し、
-パッケージマネージャを **bun** に移した。Vite+ は Vite / Vitest / Rolldown /
-tsdown / Oxlint / Oxfmt / タスクランナーを 1 つのテスト済みスタックとして配布し、
-バージョンの噛み合わせを自前で管理しなくてよくなる（MIT・VoidZero）。
+**2026-07 改定**: 個別に組み合わせていたツール群を **Vite+**（`vp`）に統合した。
+Vite+ は Vite / Vitest / Rolldown / tsdown / Oxlint / Oxfmt / タスクランナーを
+1 つのテスト済みスタックとして配布し、バージョンの噛み合わせを自前で管理しなくて
+よくなる（MIT・VoidZero）。
+
+パッケージマネージャは一度 bun に移したが **pnpm に戻した**。Vite+ は 4 つとも
+サポートするが、**検出できないときに倒す既定が pnpm** であり、`vite` を
+`@voidzero-dev/vite-plus-core` に向けるエイリアスや catalog 連携も pnpm 前提の
+記述が最も手厚い（`vp migrate` が `pnpm-workspace.yaml` に `overrides` と
+`peerDependencyRules` を書く）。素の速さより、**標準の経路から外れないこと**を採った。
 
 | 役割             | 採用                                   | 理由                                                                         |
 | ---------------- | -------------------------------------- | ---------------------------------------------------------------------------- |
-| package manager  | **bun**（workspaces + catalog）        | インストールが桁違いに速い。catalog は pnpm と同じ一元管理ができる           |
+| package manager  | **pnpm**（catalog）                    | Vite+ の既定であり、標準の経路から外れない。catalog で版を一元管理           |
 | ツールチェーン   | **Vite+ (`vp`)**                       | 下記をまとめて面倒を見る。個別バージョンの整合を自分で取らなくてよい         |
 | task runner      | `vp run`（Vite Task）                  | 自動の入出力追跡でキャッシュが効く。Turborepo の `dependsOn` 相当も持つ      |
 | バンドラ         | `vp pack`（tsdown / Rolldown+Oxc）     | 設定は `vite.config.ts` の `pack` ブロックに集約                             |

@@ -1,24 +1,6 @@
 {
   "name": "dowse-monorepo",
   "private": true,
-  "workspaces": {
-    "packages": [
-      "packages/*",
-      "site"
-    ],
-    "catalog": {
-      "@types/node": "^24.10.0",
-      "commander": "^15.0.0",
-      "console-table-printer": "^2.16.1",
-      "picocolors": "^1.1.1",
-      "tinyglobby": "^0.2.17",
-      "typescript": "^7.0.2",
-      "vitepress": "^2.0.0-alpha.18",
-      "wrangler": "^4.116.0",
-      "yaml": "^2.9.0",
-      "zod": "^4.4.3"
-    }
-  },
   "type": "module",
   "scripts": {
     "build": "vp run -r build",
@@ -27,15 +9,17 @@
     "check": "vp run -r build && vp check",
     "docs": "vp run --filter @dowse/site dev",
     "changeset": "changeset",
-    "changeset:version": "vp exec changeset version && vp install --lockfile-only"
+    "changeset:version": "vp exec changeset version && vp install --lockfile-only",
+    "prepare": "vp config"
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.1",
     "typescript": "catalog:",
-    "vite-plus": "^0.2.6"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": "^22.18.0 || >=24.11.0"
   },
-  "packageManager": "bun@1.3.14"
+  "packageManager": "pnpm@11.18.0"
 }
