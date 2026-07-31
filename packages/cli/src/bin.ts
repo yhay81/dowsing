@@ -8,6 +8,7 @@ import {
   TOOL_VERSION,
 } from "./analyze.js";
 import { runWhy } from "./why.js";
+import { runDiagnose, runFix } from "./loop.js";
 
 const program = new Command();
 
@@ -119,6 +120,53 @@ program
   .option(...complexityOption)
   .option("--out <path>", "出力先（既定: .yacs/report.html）")
   .action(runReport);
+
+program
+  .command("diagnose")
+  .description(
+    "hotspot 上位を LLM で診断する（なぜ危険か・どう直すか・見積もり）。所見であり計測値ではない",
+  )
+  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .option(...sinceOption)
+  .option(...complexityOption)
+  .option("--top <n>", "診断する件数（コストが比例）", "3")
+  .option("--model <model>", "使用するモデル")
+  .option("--json", "JSON を標準出力へ", false)
+  .action(runDiagnose);
+
+program
+  .command("fix")
+  .description(
+    "hotspot を実際に修正させ、検証し、複雑度の改善幅を実測する（既定は dry-run）",
+  )
+  .argument("[target]", "対象ファイル（省略時は hotspot 上位から選ぶ）")
+  .option("--cwd <path>", "解析対象ディレクトリ", ".")
+  .option(...sinceOption)
+  .option(...complexityOption)
+  .option("--top <n>", "target 省略時に対象とする件数", "1")
+  .option("--apply", "検証を通過した変更を作業ブランチに残す（既定は破棄）", false)
+  .option("--max-diff-lines <n>", "許容する変更行数の上限", "400")
+  .option("--model <model>", "使用するモデル")
+  .option("--skip-diagnosis", "診断を省略して直接修正させる", false)
+  .option("--skip-verification", "型チェック・テストを省略（非推奨）", false)
+  .option("--typecheck-command <script>", "型チェックの package.json script 名")
+  .option("--test-command <script>", "テストの package.json script 名")
+  .option("--json", "JSON を標準出力へ", false)
+  .addHelpText(
+    "after",
+    `
+安全弁:
+  - 未コミットの変更があると実行しません
+  - 作業は専用ブランチに隔離されます
+  - 型チェックとテストは yacs 側で実行して検証します（エージェントの自己申告に依存しません）
+  - 検証に失敗した変更、上限を超える変更は破棄されます
+  - 既定は dry-run です。適用するには --apply を付けてください
+
+例:
+  $ yacs fix                          # 最上位の hotspot を dry-run で試す
+  $ yacs fix src/foo.ts --apply       # 特定ファイルを直して残す`,
+  )
+  .action(runFix);
 
 program
   .command("mcp")

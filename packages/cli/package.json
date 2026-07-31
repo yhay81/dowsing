@@ -16,6 +16,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@yacs/agent": "workspace:*",
     "@yacs/core": "workspace:*",
     "@yacs/mcp": "workspace:*",
     "commander": "catalog:",

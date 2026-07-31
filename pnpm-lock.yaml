@@ -56,6 +56,9 @@ importers:
       '@yacs/core':
         specifier: workspace:*
         version: link:../core
+      zod:
+        specifier: 'catalog:'
+        version: 4.4.3
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -66,9 +69,15 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.10(@types/node@24.13.3)(vite@8.1.5(@types/node@24.13.3)(yaml@2.9.0))
 
   packages/cli:
     dependencies:
+      '@yacs/agent':
+        specifier: workspace:*
+        version: link:../agent
       '@yacs/core':
         specifier: workspace:*
         version: link:../core
