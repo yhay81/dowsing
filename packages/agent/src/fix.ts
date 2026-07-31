@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { analyzeSource, type FileAstMetrics } from "@dowse/core";
 import type { Diagnosis } from "./diagnose.js";
-import { runClaudeCli } from "./executor.js";
+import { describeAgentError, runClaudeCli } from "./executor.js";
 import {
   abandonBranch,
   createWorkBranch,
@@ -236,7 +236,9 @@ export async function fixTarget(options: FixOptions): Promise<FixReport> {
   }
 
   if (run.isError) {
-    return finish("agent-error", "エージェントがエラーを返しました", {
+    // 理由は run.text にしか入らない（Claude Code は失敗時も
+    // subtype: "success" を返すことがある）。握り潰すと原因が追えない
+    return finish("agent-error", describeAgentError(run), {
       agentText: run.text,
       costUsd: run.costUsd,
       turns: run.turns,

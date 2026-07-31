@@ -210,3 +210,34 @@ describe("computePackageCoupling + classifyPackageCoupling", () => {
     ).toBe("type-only");
   });
 });
+
+describe("limit による打ち切り", () => {
+  /** n 個のファイルが毎回まとめて変わる = n*(n-1)/2 組が全部結合する */
+  function fullyCoupled(n: number, revisions = 6) {
+    const files = Array.from({ length: n }, (_, i) => `f${String(i)}.ts`);
+    return Array.from({ length: revisions }, (_, i) => commit(`c${i}`, files));
+  }
+
+  it("totalPairs は打ち切り前の件数を保持する", () => {
+    // 10 ファイル → 45 組。limit 5 で切っても「45 組あった」ことは残す。
+    // 「5 件見つかった」と「5 件で打ち切った」を区別できないと、
+    // 網羅したかのように読めてしまう
+    const result = computeFileCoupling(history(fullyCoupled(10)), { limit: 5 });
+    expect(result.pairs).toHaveLength(5);
+    expect(result.totalPairs).toBe(45);
+  });
+
+  it("打ち切りが起きなければ totalPairs と pairs.length は一致する", () => {
+    const result = computeFileCoupling(history(fullyCoupled(4)), {
+      limit: 500,
+    });
+    expect(result.totalPairs).toBe(6);
+    expect(result.pairs).toHaveLength(6);
+  });
+
+  it("打ち切っても残るのは degree の高い順（先頭が落ちない）", () => {
+    const result = computeFileCoupling(history(fullyCoupled(10)), { limit: 5 });
+    const degrees = result.pairs.map((p) => p.degree);
+    expect(degrees).toEqual([...degrees].sort((a, b) => b - a));
+  });
+});

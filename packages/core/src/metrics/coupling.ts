@@ -40,7 +40,15 @@ export interface CouplingPair {
 }
 
 export interface CouplingResult {
+  /** limit で打ち切ったあとのペア。全件が必要なら totalPairs と比べること */
   pairs: CouplingPair[];
+  /**
+   * フィルタを通過したペアの総数（limit で打ち切る前）。
+   * `pairs.length` と一致しないなら結果は上位のみで、それを利用側が示す義務がある。
+   * 「500 件見つかった」と「500 件で打ち切った」は全く違う情報なので、
+   * 黙って切ると網羅したかのように読めてしまう。
+   */
+  totalPairs: number;
   /** 要素 → 変更リビジョン数 */
   revisions: Map<string, number>;
   /** Sum of Coupling: 他要素との共変更総数 */
@@ -120,6 +128,7 @@ function computeCouplingFromChangesets(
 
   return {
     pairs: pairs.slice(0, filters.limit),
+    totalPairs: pairs.length,
     revisions,
     soc,
     excludedLargeChangesets,

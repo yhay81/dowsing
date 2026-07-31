@@ -284,7 +284,10 @@ export async function runFix(
     const result = await diagnoseHotspots({
       rootDir: dir,
       report,
-      top: targets.length,
+      // 対象は既に決まっているので件数ではなくパスを渡す。
+      // top だけ渡すと hotspot 上位が診断され、指定したファイルとは
+      // 別のファイルの所見を根拠に修正させることになる
+      paths: targets,
       ...(opts.model !== undefined ? { model: opts.model } : {}),
       log: (line) => console.error(pc.dim(`  ${line}`)),
     });

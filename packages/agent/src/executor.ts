@@ -196,3 +196,25 @@ export function extractJson(text: string): unknown {
   }
   throw new Error("応答の JSON を解析できませんでした");
 }
+
+/**
+ * エージェントのエラーを人間に読める 1 行にする。
+ *
+ * Claude Code は失敗時も `subtype: "success"` を返すことがあり、実際の理由は
+ * `result` テキストにしか入らない（例: 利用上限に達した場合）。stopReason だけを
+ * 出していたときは「エージェントがエラーを返しました (success)」となり、
+ * 原因究明の役に立たなかった。
+ */
+export function describeAgentError(run: RunResult): string {
+  const detail = run.text.trim().replace(/\s+/g, " ").slice(0, 300);
+  const reason =
+    run.stopReason === null || run.stopReason === "success"
+      ? null
+      : run.stopReason;
+  const parts = [
+    "エージェントがエラーを返しました",
+    reason === null ? null : `(${reason})`,
+    detail === "" ? null : `: ${detail}`,
+  ].filter((p) => p !== null);
+  return parts.join("");
+}

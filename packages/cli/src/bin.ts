@@ -37,6 +37,10 @@ const verifyChurnOption = [
   "--verify-churn [n]",
   "hotspot 上位 N 件の churn を AST 比較で検証し、リネーム・整形だけの偽 churn を見分ける（既定: 20）",
 ] as const;
+const calibrateOption = [
+  "--calibrate [percentile]",
+  "health の閾値をこのリポジトリ自身の分布から決める（既定: 95）。絶対評価が相対評価に変わる点に注意",
+] as const;
 
 program
   .command("analyze")
@@ -47,6 +51,7 @@ program
   .option(...complexityOption)
   .option(...minDegreeOption)
   .option(...minSharedOption)
+  .option(...calibrateOption)
   .option(...verifyChurnOption)
   .option("--top <n>", "表示する hotspot 件数", "10")
   .option("--out <path>", "dowse.json の出力先（既定: .dowse/dowse.json)")
@@ -108,6 +113,7 @@ program
   )
   .argument("[dir]", "解析対象ディレクトリ", ".")
   .option(...sinceOption)
+  .option(...calibrateOption)
   .option("--top <n>", "表示件数", "10")
   .option("--file <path>", "特定ファイルの内訳だけを表示")
   .option("--json", "JSON を標準出力へ", false)

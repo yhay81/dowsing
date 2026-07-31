@@ -16,6 +16,25 @@ export interface CommonOptions {
   minShared?: string;
   /** 偽 churn 検証の対象件数（hotspot 上位 N 件）。値なし指定なら true */
   verifyChurn?: string | boolean;
+  /** health 閾値の校正に使う百分位（0-100）。値なし指定なら true（= 95） */
+  calibrate?: string | boolean;
+}
+
+/**
+ * `--calibrate` を百分位（0–1）に直す。値なし指定は p95。
+ * 0–1 で渡された場合もそのまま受ける（`--calibrate 0.9` と `--calibrate 90` の両方）。
+ */
+function calibratePercentile(
+  value: string | boolean | undefined,
+): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === "boolean") return 0.95;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) {
+    console.error(pc.yellow(`unknown --calibrate "${value}" — using p95`));
+    return 0.95;
+  }
+  return n > 1 ? n / 100 : n;
 }
 
 function couplingFilters(opts: CommonOptions): {
@@ -61,6 +80,9 @@ export async function analyzeToReport(
               ? 20
               : Number(opts.verifyChurn),
         }
+      : {}),
+    ...(calibratePercentile(opts.calibrate) !== undefined
+      ? { health: { calibrate: calibratePercentile(opts.calibrate) } }
       : {}),
     ...(quiet
       ? {}
