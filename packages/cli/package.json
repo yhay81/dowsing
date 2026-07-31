@@ -2,7 +2,27 @@
   "name": "dowse",
   "version": "0.0.0",
   "description": "Behavioral code analysis for TypeScript monorepos",
+  "keywords": [
+    "change-coupling",
+    "code-analysis",
+    "code-health",
+    "code-quality",
+    "git",
+    "hotspot",
+    "mcp",
+    "monorepo",
+    "technical-debt",
+    "typescript"
+  ],
+  "homepage": "https://dowse.yhay81.com",
+  "bugs": "https://github.com/yhay81/dowse/issues",
   "license": "MIT",
+  "author": "Yusuke Hayashi <yusuke8h@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yhay81/dowse.git",
+    "directory": "packages/cli"
+  },
   "bin": {
     "dowse": "./dist/bin.mjs"
   },
@@ -21,5 +41,8 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
   }
 }

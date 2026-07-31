@@ -188,8 +188,10 @@ Turborepo + tsdown + Vitest + oxlint の個別構成を **Vite+（`vp`）** に�
 
 ### 残作業
 
-- npm 公開（publint/attw 検証）。リリース基盤（changesets の fixed 運用 +
-  Trusted Publishing）は整備済みで、あとは npmjs.com 側で
+- npm 公開。パッケージ側の準備は完了（publint 4 パッケージとも指摘なし、
+  attw は ESM-only プロファイルで green。node10 と CJS require の失敗は
+  ESM-only の意図した帰結）。リリース基盤（changesets の fixed 運用 +
+  Trusted Publishing）も整備済みで、あとは npmjs.com 側で
   trusted publisher を設定するだけ。
 - **可視化 SPA（needs 実証時のみ）**: バックログから昇格判断。
 
