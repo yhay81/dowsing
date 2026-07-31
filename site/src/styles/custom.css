@@ -1,0 +1,24 @@
+/* dowse のアクセント。地下の水脈を探り当てるという名前に合わせた青緑系 */
+:root {
+  --sl-color-accent-low: #10242b;
+  --sl-color-accent: #1f7a8c;
+  --sl-color-accent-high: #a8dadc;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #d7ecef;
+  --sl-color-accent: #12626f;
+  --sl-color-accent-high: #0a3038;
+}
+
+/* 比較表・閾値表が多いので、横スクロールを表の中に閉じ込める */
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* CLI の出力例は罫線が多く、既定サイズだと折り返しやすい */
+.sl-markdown-content pre {
+  font-size: 0.85rem;
+}

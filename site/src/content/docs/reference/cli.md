@@ -1,5 +1,7 @@
-# CLI コマンド
-
+---
+title: "CLI コマンド"
+description: "全コマンドとオプション"
+---
 ```bash
 npx dowse <command> [options]
 ```
@@ -63,7 +65,7 @@ dowse coupling [dir] --hidden
 | `--min-degree <n>` | 0.3 | 最小結合度 |
 | `--min-shared <n>` | 5 | 最小共有コミット数 |
 
-::: tip 閾値を下げて見落としを拾う
+:::tip[閾値を下げて見落としを拾う]
 活発なパッケージ同士は分母が大きく degree が下がります。`--min-degree 15` で拾えることがあります。
 :::
 
@@ -143,7 +145,7 @@ dowse diagnose [dir] --top 3
 | `--top <n>` | 3 | 診断する件数（**コストが比例します**） |
 | `--model <model>` | — | 使用するモデル |
 
-::: warning 所見であって計測値ではありません
+:::caution[所見であって計測値ではありません]
 決定的メトリクスと分離して扱ってください。
 :::
 
@@ -190,7 +192,7 @@ dowse check [dir] --min-file-health 3
 | `--max-hidden-coupling <n>` | 隠れた結合の件数上限 |
 | `--sarif <path>` | SARIF を出力（GitHub Code Scanning 用） |
 
-::: tip 既定では何も検査しません
+:::tip[既定では何も検査しません]
 閾値を明示指定したものだけを見ます。導入時はまず現状を測り、達成可能な値から始めてください。
 :::
 

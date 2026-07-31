@@ -1,5 +1,7 @@
-# MCP tools
-
+---
+title: "MCP tools"
+description: "エージェントへ公開している tool"
+---
 ```bash
 dowse mcp [dir]
 ```

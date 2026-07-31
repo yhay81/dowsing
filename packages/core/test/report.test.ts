@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { discoverWorkspace } from "../src/discover/workspace.js";
+import { scanWorkspaceFiles } from "../src/ast/scan.js";
 import { buildReport } from "../src/report.js";
 import { dowseReportSchema } from "../src/model/schema.js";
 
@@ -51,5 +56,38 @@ describe("buildReport", () => {
     expect(self?.churn?.commits).toBeGreaterThanOrEqual(1);
     // 何かしらの hotspot が正の score を持つ
     expect(report.files[0]?.hotspot.score).toBeGreaterThan(0);
+  }, 30000);
+});
+
+describe("scanWorkspaceFiles", () => {
+  it("削除済みで未コミットのファイルがあっても落ちない", async () => {
+    // 回帰テスト: `git ls-files` はインデックス上のパスを返すため、
+    // ファイルを消してコミットしていない状態だと存在しないパスが混ざる。
+    const repo = await mkdtemp(join(tmpdir(), "dowse-scan-test-"));
+    try {
+      const git = (args: string[]): void => {
+        execFileSync("git", args, { cwd: repo, stdio: "ignore" });
+      };
+      git(["init", "-b", "main"]);
+      git(["config", "user.name", "T"]);
+      git(["config", "user.email", "t@x.com"]);
+      await writeFile(
+        join(repo, "package.json"),
+        JSON.stringify({ name: "fixture" }),
+      );
+      await writeFile(join(repo, "kept.ts"), "export const a = 1;\n");
+      await writeFile(join(repo, "removed.ts"), "export const b = 2;\n");
+      git(["add", "-A"]);
+      git(["commit", "-m", "init"]);
+
+      // インデックスには残したままファイルだけ消す
+      await rm(join(repo, "removed.ts"));
+
+      const workspace = await discoverWorkspace(repo);
+      const files = await scanWorkspaceFiles(workspace);
+      expect(files.map((f) => f.path)).toEqual(["kept.ts"]);
+    } finally {
+      await rm(repo, { recursive: true, force: true });
+    }
   }, 30000);
 });

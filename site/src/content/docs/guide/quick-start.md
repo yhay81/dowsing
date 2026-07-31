@@ -1,12 +1,14 @@
-# クイックスタート
-
+---
+title: "クイックスタート"
+description: "npx dowse analyze から掘り下げまで"
+---
 ## 必要なもの
 
 - **Node.js 22 以上**
 - **git 履歴のあるリポジトリ** ―― 変更頻度を計算するために使います
 - TypeScript のコードベース（モノレポでも単一パッケージでも動きます）
 
-::: warning shallow clone では動きません
+:::caution[shallow clone では動きません]
 `git clone --depth 1` や CI の既定設定で履歴が浅いと、変更頻度・hotspot・coupling がすべて壊れます。dowse は起動時に検出して警告しますが、結果は信用できません。CI では `fetch-depth: 0` を指定してください。
 :::
 
@@ -42,7 +44,7 @@ npx dowse analyze
 
 結果は `.dowse/dowse.json` にも保存されます。
 
-::: tip 除外件数が表示される理由
+:::tip[除外件数が表示される理由]
 merge / bot / format-only コミットを除外したことを毎回明示します。silent に除外すると「全部見た結果」だと誤解されるためです。何を見て何を見なかったかが分からない数字は信用できません。
 :::
 
