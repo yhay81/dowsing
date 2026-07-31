@@ -90,7 +90,7 @@ Each target can be a package name, a file path, or a directory — resolved in t
 | `--commits <n>` | 10      | Number of representative commits |
 
 ```bash
-dowse why @acme/admin-web @acme/doctor-web
+dowse why @acme/admin-web @acme/customer-web
 dowse why packages/ui src/api --since "6 months ago"
 ```
 

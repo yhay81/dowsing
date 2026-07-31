@@ -41,7 +41,7 @@ npx dowse analyze
 
 📌 Top findings (where to look first):
   🔥 services/api/src/runtime.ts — 頻繁に変更され複雑（255 commits, 857 LoC）
-  🔗 @acme/admin-web ↔ @acme/doctor-web — 依存関係がないのに 91 回同時に変更されている
+  🔗 @acme/admin-web ↔ @acme/customer-web — 依存関係がないのに 91 回同時に変更されている
 ```
 
 結果は `.dowse/dowse.json` にも保存されます。
@@ -57,7 +57,7 @@ merge / bot / format-only コミットを除外したことを毎回明示しま
 隠れた結合が出たら、実体を確認します。
 
 ```bash
-npx dowse why @acme/admin-web @acme/doctor-web
+npx dowse why @acme/admin-web @acme/customer-web
 ```
 
 ```
@@ -66,7 +66,7 @@ npx dowse why @acme/admin-web @acme/doctor-web
   src/app/(authed)/page.tsx    ↔  src/app/(authed)/page.tsx      15
 
 ■ 代表コミット（新しい順）
-  c23db79c 2026-07-09 セッション失効時の再ログイン誘導を 3 面へ追加 [A:3 B:6 files]
+  c23db79c 2026-07-09 セッション失効時の再ログイン誘導を両方の Web アプリへ追加 [A:3 B:6 files]
 ```
 
 同名のファイルが両方にあり、同じ変更が手作業でコピーされていることが分かります。共通パッケージへの抽出候補です。
@@ -82,7 +82,7 @@ AST を比較して、リネーム・整形だけの変更を見分けます。
 ```
 🔍 Churn 検証（AST 比較, 上位 20 ファイル）:
   568 リビジョン中 513 が実質的な変更（55 は偽 churn: リネーム 12 / 整形のみ 35 / 内容不変 8）
-  ⚠ doctor-call-panel.tsx: churn の 42% は意味を変えない変更
+  ⚠ customer-detail-panel.tsx: churn の 42% は意味を変えない変更
 ```
 
 リビジョンごとに `git show` を実行するため、上位 N 件だけを対象にするオプトインです。

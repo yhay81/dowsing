@@ -41,7 +41,7 @@ Within seconds you get something like this — about 7 seconds for a monorepo of
 
 📌 Top findings (where to look first):
   🔥 services/api/src/runtime.ts — changed often and complex (255 commits, 857 LoC)
-  🔗 @acme/admin-web ↔ @acme/doctor-web — changed together 91 times with no dependency
+  🔗 @acme/admin-web ↔ @acme/customer-web — changed together 91 times with no dependency
 ```
 
 The full result is also written to `.dowse/dowse.json`.
@@ -57,7 +57,7 @@ Every run states that merge, bot, and format-only commits were removed. Excludin
 When hidden coupling shows up, look at what is actually behind it.
 
 ```bash
-npx dowse why @acme/admin-web @acme/doctor-web
+npx dowse why @acme/admin-web @acme/customer-web
 ```
 
 ```
@@ -66,7 +66,7 @@ npx dowse why @acme/admin-web @acme/doctor-web
   src/app/(authed)/page.tsx    ↔  src/app/(authed)/page.tsx      15
 
 ■ Representative commits (newest first)
-  c23db79c 2026-07-09 add re-login prompt on session expiry to all three surfaces [A:3 B:6 files]
+  c23db79c 2026-07-09 add re-login prompt on session expiry to both web apps [A:3 B:6 files]
 ```
 
 Identically named files on both sides, changed by hand in lockstep. A candidate for extraction into a shared package.
@@ -82,7 +82,7 @@ It compares ASTs to separate real edits from renames and reformatting.
 ```
 🔍 Churn verification (AST comparison, top 20 files):
   513 of 568 revisions were real changes (55 false: 12 renames / 35 format-only / 8 unchanged)
-  ⚠ doctor-call-panel.tsx: 42% of its churn did not change meaning
+  ⚠ customer-detail-panel.tsx: 42% of its churn did not change meaning
 ```
 
 This runs `git show` per revision, so it is opt-in and limited to the top N files.

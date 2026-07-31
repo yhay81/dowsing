@@ -33,8 +33,8 @@ degree の数値だけでは行動に移せないため、実際に共変更し�
 関与ファイル・代表コミットを提示して、結合の実体を確認できるようにする。
 
 ```console
-$ dowse why @acme/admin-web @acme/doctor-web
-@acme/admin-web ↔ @acme/doctor-web
+$ dowse why @acme/admin-web @acme/customer-web
+@acme/admin-web ↔ @acme/customer-web
 結合度 33% — 91 回同時に変更（それぞれ 228 / 328 リビジョン）
 
 ■ 最も一緒に変わるファイルの組
@@ -42,7 +42,7 @@ $ dowse why @acme/admin-web @acme/doctor-web
   src/app/(authed)/page.tsx ↔ src/app/(authed)/page.tsx 15
   ...
 ■ 代表コミット（新しい順）
-  c23db79c 2026-07-09 セッション失効時の再ログイン誘導を3面へ追加 [A:3 B:6 files]
+  c23db79c 2026-07-09 セッション失効時の再ログイン誘導を両方の Web アプリへ追加 [A:3 B:6 files]
 ```
 
 対象はパッケージ名・ファイルパス・ディレクトリのいずれでも指定できる

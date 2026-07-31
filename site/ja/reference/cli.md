@@ -90,7 +90,7 @@ dowse why <a> <b>
 | `--commits <n>` | 10   | 表示する代表コミット件数 |
 
 ```bash
-dowse why @acme/admin-web @acme/doctor-web
+dowse why @acme/admin-web @acme/customer-web
 dowse why packages/ui src/api --since "6 months ago"
 ```
 

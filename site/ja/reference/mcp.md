@@ -64,7 +64,7 @@ score が 0 のファイル（＝変更されていないファイル）は含�
 {
   "coupling": [
     {
-      "packages": ["@acme/admin-web", "@acme/doctor-web"],
+      "packages": ["@acme/admin-web", "@acme/customer-web"],
       "kind": "hidden",
       "degree": 0.33,
       "sharedCommits": 91,

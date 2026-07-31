@@ -49,7 +49,7 @@ npx dowse analyze
 └───┴────────────────────────────────┴───────┴────────┴────────┴─────────┘
 
 🔗 Hidden coupling — 没有依赖却总是一起改动的包 (1):
-│ @acme/admin-web │ @acme/doctor-web │ 33% │ 91 │ hidden ⚠ │
+│ @acme/admin-web │ @acme/customer-web │ 33% │ 91 │ hidden ⚠ │
 ```
 
 ## 有何不同

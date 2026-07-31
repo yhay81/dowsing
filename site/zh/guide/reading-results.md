@@ -59,7 +59,7 @@ dowse coupling --hidden --min-degree 15
 ### 确实有问题：重复代码
 
 ```
-@acme/admin-web ↔ @acme/doctor-web   33%, 91 次
+@acme/admin-web ↔ @acme/customer-web   33%, 91 次
   src/lib/server-api.ts ↔ src/lib/server-api.ts   13
   src/app/(authed)/page.tsx ↔ 同名路径             15
 ```
