@@ -5,44 +5,44 @@ description: "全部命令与选项"
 # CLI 命令
 
 ```bash
-npx dowse <command> [options]
+npx dowsing <command> [options]
 ```
 
 ## 通用选项
 
 大多数命令都可用。
 
-| 选项                  | 默认值          | 说明                                                    |
-| --------------------- | --------------- | ------------------------------------------------------- |
-| `--since <date>`      | `12 months ago` | git 时间窗口的起点。任何 git 能解析的表达式。           |
-| `--until <date>`      | —               | git 时间窗口的终点                                      |
-| `--complexity <type>` | `loc`           | 复杂度代理：`loc` \| `cyclomatic` \| `cognitive`        |
-| `--json`              | false           | 将 JSON 写到标准输出                                    |
-| `--config <path>`     | 自动探测        | 配置文件（`dowse.config.ts` / `.mts` / `.mjs` / `.js`） |
-| `--refresh`           | false           | 忽略缓存，重新分析                                      |
-| `--no-cache`          | —               | 既不读也不写缓存                                        |
+| 选项                  | 默认值          | 说明                                                      |
+| --------------------- | --------------- | --------------------------------------------------------- |
+| `--since <date>`      | `12 months ago` | git 时间窗口的起点。任何 git 能解析的表达式。             |
+| `--until <date>`      | —               | git 时间窗口的终点                                        |
+| `--complexity <type>` | `loc`           | 复杂度代理：`loc` \| `cyclomatic` \| `cognitive`          |
+| `--json`              | false           | 将 JSON 写到标准输出                                      |
+| `--config <path>`     | 自动探测        | 配置文件（`dowsing.config.ts` / `.mts` / `.mjs` / `.js`） |
+| `--refresh`           | false           | 忽略缓存，重新分析                                        |
+| `--no-cache`          | —               | 既不读也不写缓存                                          |
 
-分析结果缓存在 `.dowse/cache`，以 HEAD、工作区状态和以上选项为键。命中缓存时会在 stderr 说明。
+分析结果缓存在 `.dowsing/cache`，以 HEAD、工作区状态和以上选项为键。命中缓存时会在 stderr 说明。
 
-这一页的摘要可以用 `dowse --help` 得到（也包含前提、输出格式、退出码与缓存）。
+这一页的摘要可以用 `dowsing --help` 得到（也包含前提、输出格式、退出码与缓存）。
 
 ---
 
 ## analyze
 
-分析 workspace，写出 `.dowse/dowse.json`，并打印摘要。
+分析 workspace，写出 `.dowsing/dowsing.json`，并打印摘要。
 
 ```bash
-dowse analyze [dir]
+dowsing analyze [dir]
 ```
 
-| 选项                 | 默认值              | 说明                                        |
-| -------------------- | ------------------- | ------------------------------------------- |
-| `--top <n>`          | 10                  | 显示的 hotspot 数量                         |
-| `--out <path>`       | `.dowse/dowse.json` | 输出路径                                    |
-| `--verify-churn [n]` | 关闭                | 用 AST 验证前 N 个文件（默认 20）的改动频率 |
-| `--min-degree <n>`   | 0.3                 | 最小耦合度（也接受 `30` 这样的百分比写法）  |
-| `--min-shared <n>`   | 5                   | 耦合的最小共享提交数                        |
+| 选项                 | 默认值                  | 说明                                        |
+| -------------------- | ----------------------- | ------------------------------------------- |
+| `--top <n>`          | 10                      | 显示的 hotspot 数量                         |
+| `--out <path>`       | `.dowsing/dowsing.json` | 输出路径                                    |
+| `--verify-churn [n]` | 关闭                    | 用 AST 验证前 N 个文件（默认 20）的改动频率 |
+| `--min-degree <n>`   | 0.3                     | 最小耦合度（也接受 `30` 这样的百分比写法）  |
+| `--min-shared <n>`   | 5                       | 耦合的最小共享提交数                        |
 
 加上 `--json` 时报告输出到标准输出，不写文件。
 
@@ -53,7 +53,7 @@ dowse analyze [dir]
 只打印 hotspot 排名。
 
 ```bash
-dowse hotspots [dir] --top 15
+dowsing hotspots [dir] --top 15
 ```
 
 ---
@@ -63,7 +63,7 @@ dowse hotspots [dir] --top 15
 显示变更耦合。
 
 ```bash
-dowse coupling [dir] --hidden
+dowsing coupling [dir] --hidden
 ```
 
 | 选项               | 默认值 | 说明                             |
@@ -85,14 +85,14 @@ dowse coupling [dir] --hidden
 解释两个对象**为什么**一起改动。
 
 ```bash
-dowse why <a> <b>
+dowsing why <a> <b>
 ```
 
 每个对象可以是包名、文件路径或目录——按这个顺序解析（包名 → 精确路径 → 前缀匹配）。
 
 ```bash
-dowse why @acme/admin-web @acme/customer-web
-dowse why packages/ui src/api --since "6 months ago"
+dowsing why @acme/admin-web @acme/customer-web
+dowsing why packages/ui src/api --since "6 months ago"
 ```
 
 | 选项            | 默认值 | 说明             |
@@ -108,8 +108,8 @@ dowse why packages/ui src/api --since "6 months ago"
 显示 Code Health 与坏味道明细。
 
 ```bash
-dowse health [dir]
-dowse health --file src/foo.ts    # 单个文件的扣分明细
+dowsing health [dir]
+dowsing health --file src/foo.ts    # 单个文件的扣分明细
 ```
 
 | 选项            | 默认值 | 说明                 |
@@ -124,7 +124,7 @@ dowse health --file src/foo.ts    # 单个文件的扣分明细
 显示 ownership 与 bus factor。
 
 ```bash
-dowse knowledge [dir] --top 15
+dowsing knowledge [dir] --top 15
 ```
 
 按包给出 bus factor、贡献者列表，以及主要开发者离开后哪些文件会无人负责的模拟。
@@ -136,18 +136,18 @@ dowse knowledge [dir] --top 15
 生成自包含的单文件 HTML 报告。它不发起任何外部请求，数据已内嵌，可以直接分享。
 
 ```bash
-dowse report [dir] --out report.html
+dowsing report [dir] --out report.html
 ```
 
 ---
 
 ## init
 
-向 `AGENTS.md` 追加一节 dowse 说明，让在这个仓库里工作的代理——无论运行在哪个宿主上——都知道这个工具的存在。
+向 `AGENTS.md` 追加一节 dowsing 说明，让在这个仓库里工作的代理——无论运行在哪个宿主上——都知道这个工具的存在。
 
 ```bash
-dowse init
-dowse init --dry-run
+dowsing init
+dowsing init --dry-run
 ```
 
 | 选项            | 默认值      | 说明                   |
@@ -165,7 +165,7 @@ dowse init --dry-run
 质量门禁。有违规时退出码为 1。
 
 ```bash
-dowse check [dir] --min-file-health 3
+dowsing check [dir] --min-file-health 3
 ```
 
 | 选项                        | 说明                               |
@@ -188,8 +188,8 @@ dowse check [dir] --min-file-health 3
 评估自某个基线以来的改动是否踩到了高风险区域，并实测两个版本之间复杂度实际的变化。
 
 ```bash
-dowse diff <base>
-dowse diff origin/main --markdown
+dowsing diff <base>
+dowsing diff origin/main --markdown
 ```
 
 | 选项           | 默认值 | 说明                                   |
@@ -205,10 +205,10 @@ dowse diff origin/main --markdown
 
 ## 配置文件
 
-以上这些都可以固定在 `dowse.config.ts` 里，不必每次传。优先级是 **CLI 参数 > 配置文件 > 默认值**。
+以上这些都可以固定在 `dowsing.config.ts` 里，不必每次传。优先级是 **CLI 参数 > 配置文件 > 默认值**。
 
 ```ts
-import { defineConfig } from "dowse";
+import { defineConfig } from "dowsing";
 
 export default defineConfig({
   since: "12 months ago",
@@ -219,6 +219,6 @@ export default defineConfig({
 });
 ```
 
-查找顺序为 `dowse.config.ts` → `.mts` → `.mjs` → `.js`，也可以用 `--config <path>` 明确指定。TypeScript 可以直接读取（Node 22.18+ 会剥离类型），无需构建步骤。
+查找顺序为 `dowsing.config.ts` → `.mts` → `.mjs` → `.js`，也可以用 `--config <path>` 明确指定。TypeScript 可以直接读取（Node 22.18+ 会剥离类型），无需构建步骤。
 
 未知的键会直接报错，而不是被悄悄忽略——「以为设置了、其实没生效」的阈值比启动失败更有害。

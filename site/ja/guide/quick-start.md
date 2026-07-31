@@ -1,5 +1,5 @@
 ---
-description: "npx dowse analyze から掘り下げまで"
+description: "npx dowsing analyze から掘り下げまで"
 ---
 
 # クイックスタート
@@ -11,7 +11,7 @@ description: "npx dowse analyze から掘り下げまで"
 - TypeScript のコードベース（モノレポでも単一パッケージでも動きます）
 
 ::: warning shallow clone では動きません
-`git clone --depth 1` や CI の既定設定で履歴が浅いと、変更頻度・hotspot・coupling がすべて壊れます。dowse は起動時に検出して警告しますが、結果は信用できません。CI では `fetch-depth: 0` を指定してください。
+`git clone --depth 1` や CI の既定設定で履歴が浅いと、変更頻度・hotspot・coupling がすべて壊れます。dowsing は起動時に検出して警告しますが、結果は信用できません。CI では `fetch-depth: 0` を指定してください。
 :::
 
 ## まず動かす
@@ -19,7 +19,7 @@ description: "npx dowse analyze から掘り下げまで"
 インストールは不要です。
 
 ```bash
-npx dowse analyze
+npx dowsing analyze
 ```
 
 数秒で、次のような出力が得られます（2,238 ファイル / 3,920 コミットのモノレポで約 7 秒）。
@@ -44,7 +44,7 @@ npx dowse analyze
   🔗 @acme/admin-web ↔ @acme/customer-web — 依存関係がないのに 91 回同時に変更されている
 ```
 
-結果は `.dowse/dowse.json` にも保存されます。
+結果は `.dowsing/dowsing.json` にも保存されます。
 
 ::: tip 除外件数が表示される理由
 merge / bot / format-only コミットを除外したことを毎回明示します。silent に除外すると「全部見た結果」だと誤解されるためです。何を見て何を見なかったかが分からない数字は信用できません。
@@ -57,7 +57,7 @@ merge / bot / format-only コミットを除外したことを毎回明示しま
 隠れた結合が出たら、実体を確認します。
 
 ```bash
-npx dowse why @acme/admin-web @acme/customer-web
+npx dowsing why @acme/admin-web @acme/customer-web
 ```
 
 ```
@@ -74,7 +74,7 @@ npx dowse why @acme/admin-web @acme/customer-web
 ### その変更頻度は本物か
 
 ```bash
-npx dowse analyze --verify-churn
+npx dowsing analyze --verify-churn
 ```
 
 AST を比較して、リネーム・整形だけの変更を見分けます。
@@ -90,7 +90,7 @@ AST を比較して、リネーム・整形だけの変更を見分けます。
 ### なぜ複雑なのか
 
 ```bash
-npx dowse health --file src/foo.ts
+npx dowsing health --file src/foo.ts
 ```
 
 ```
@@ -107,7 +107,7 @@ LoC ベースラインが 10.0 なのに health が 4.9 ―― 短いけれど�
 ### 知識がどこに集中しているか
 
 ```bash
-npx dowse knowledge
+npx dowsing knowledge
 ```
 
 パッケージ単位の bus factor と、主要開発者が抜けたときの影響が出ます。
@@ -117,21 +117,21 @@ npx dowse knowledge
 登録するものはありません。エージェントは CLI を叩けるので、インターフェースは 1 コマンドで伝わります。
 
 ```bash
-npx dowse --help
+npx dowsing --help
 ```
 
 任意の Agent Skill を入れておくと、いつ使うべきか・数値をどう読むかをエージェントが知ることができます。
 
 ```bash
-gh skill install yhay81/dowse dowse --agent claude-code --scope user
+gh skill install yhay81/dowsing dowsing --agent claude-code --scope user
 ```
 
-以降、セッション内で「このリポジトリで次に直すべきところは？」と聞けば、dowse の解析結果に基づいて答えます。詳しくは [エージェント統合](./agents) を参照してください。
+以降、セッション内で「このリポジトリで次に直すべきところは？」と聞けば、dowsing の解析結果に基づいて答えます。詳しくは [エージェント統合](./agents) を参照してください。
 
 ## リファクタが効いたか確かめる
 
 ```bash
-npx dowse diff origin/main
+npx dowsing diff origin/main
 ```
 
 変更されたファイルを両方のリビジョンで測り直し、複雑度が実際にどう動いたかを返します。

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://dowse.yhay81.com/sitemap.xml
+Sitemap: https://dowsing.yhay81.com/sitemap.xml

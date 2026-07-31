@@ -7,7 +7,7 @@ import { runInit } from "../src/init.js";
 const dirs: string[] = [];
 
 async function fixture(files: Record<string, string> = {}): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "dowse-init-"));
+  const dir = await mkdtemp(join(tmpdir(), "dowsing-init-"));
   dirs.push(dir);
   for (const [name, content] of Object.entries(files)) {
     await writeFile(join(dir, name), content);
@@ -28,8 +28,8 @@ describe("runInit", () => {
     const dir = await fixture();
     await runInit({ cwd: dir });
     const content = await agentsMd(dir);
-    expect(content).toContain("dowse");
-    expect(content).toContain("npx -y dowse hotspots --json");
+    expect(content).toContain("dowsing");
+    expect(content).toContain("npx -y dowsing hotspots --json");
   });
 
   it("既存の AGENTS.md には追記し、元の内容を壊さない", async () => {
@@ -38,7 +38,7 @@ describe("runInit", () => {
     const content = await agentsMd(dir);
     expect(content).toContain("# 既存");
     expect(content).toContain("テストは vitest。");
-    expect(content).toContain("npx -y dowse hotspots --json");
+    expect(content).toContain("npx -y dowsing hotspots --json");
   });
 
   it("何度実行しても増えない（セクションを更新するだけ）", async () => {
@@ -47,8 +47,8 @@ describe("runInit", () => {
     await runInit({ cwd: dir });
     await runInit({ cwd: dir });
     const content = await agentsMd(dir);
-    expect(content.match(/<!-- dowse -->/g)).toHaveLength(2);
-    expect(content.match(/npx -y dowse hotspots --json/g)).toHaveLength(1);
+    expect(content.match(/<!-- dowsing -->/g)).toHaveLength(2);
+    expect(content.match(/npx -y dowsing hotspots --json/g)).toHaveLength(1);
   });
 
   it("セクションの外を編集していても、そこは触らない", async () => {
@@ -72,7 +72,7 @@ describe("runInit", () => {
     const dir = await fixture();
     await runInit({ cwd: dir, file: "CLAUDE.md" });
     const content = await readFile(join(dir, "CLAUDE.md"), "utf8");
-    expect(content).toContain("npx -y dowse hotspots --json");
+    expect(content).toContain("npx -y dowsing hotspots --json");
     await expect(agentsMd(dir)).rejects.toThrow(/ENOENT/);
   });
 });

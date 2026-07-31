@@ -7,7 +7,7 @@ description: "Quality gates, PR comments, and Code Scanning"
 ## First: `fetch-depth: 0`
 
 ::: danger Forget this and everything breaks
-dowse computes change frequency from git history. CI checkouts are shallow by default, so you have to ask for the full history explicitly. dowse warns when it detects a shallow clone, but the numbers it prints are not trustworthy.
+dowsing computes change frequency from git history. CI checkouts are shallow by default, so you have to ask for the full history explicitly. dowsing warns when it detects a shallow clone, but the numbers it prints are not trustworthy.
 :::
 
 ```yaml
@@ -16,12 +16,12 @@ dowse computes change frequency from git history. CI checkouts are shallow by de
     fetch-depth: 0
 ```
 
-dowse reads only your git history and your TypeScript sources. It does **not** need the repository's `node_modules`, so you can skip the install step entirely.
+dowsing reads only your git history and your TypeScript sources. It does **not** need the repository's `node_modules`, so you can skip the install step entirely.
 
 ## Quality gate
 
 ```bash
-dowse check --min-file-health 3
+dowsing check --min-file-health 3
 ```
 
 Exits with code 1 if anything is in violation.
@@ -31,7 +31,7 @@ Exits with code 1 if anything is in violation.
 Only the thresholds you name explicitly are enforced.
 
 ```bash
-dowse check          # → checks nothing, always succeeds
+dowsing check          # → checks nothing, always succeeds
 ```
 
 That is deliberate. **A gate that turns the repository red on day one does not get fixed — it gets disabled.** Measure where you are, start at a level that passes today, and tighten as things improve.
@@ -60,13 +60,13 @@ Violations come with the reason attached.
 ## Risk assessment for a PR
 
 ```bash
-dowse diff origin/main --markdown
+dowsing diff origin/main --markdown
 ```
 
 Reports, in Markdown, **what kind of risky ground this PR touched**.
 
 ```markdown
-## dowse — risk assessment
+## dowsing — risk assessment
 
 `origin/main...HEAD`: 21 files changed, 16 analysed across 4 packages
 
@@ -84,38 +84,38 @@ Reports, in Markdown, **what kind of risky ground this PR touched**.
 ```
 
 ::: tip It does not judge whether the change is correct
-dowse is not a linter. It never says "this change is wrong". It surfaces the risk of the ground you stepped on and asks you to confirm. Even when a usual co-change partner was left untouched, it adds "this does not necessarily need changing" — because correlation is not causation.
+dowsing is not a linter. It never says "this change is wrong". It surfaces the risk of the ground you stepped on and asks you to confirm. Even when a usual co-change partner was left untouched, it adds "this does not necessarily need changing" — because correlation is not causation.
 :::
 
 ## GitHub Code Scanning (SARIF)
 
 ```bash
-dowse check --sarif dowse.sarif
+dowsing check --sarif dowsing.sarif
 ```
 
 ```yaml
 - uses: github/codeql-action/upload-sarif@v4
   with:
-    sarif_file: dowse.sarif
-    category: dowse
+    sarif_file: dowsing.sarif
+    category: dowsing
 ```
 
 ### It deliberately does not emit everything
 
 SARIF output is limited to **findings — places where several indicators overlap — and threshold violations**.
 
-Listing every smell as an alert produces thousands of entries and betrays the entire point of the tool, which is to give you a priority order. dowse is not a replacement for a static-analysis linter.
+Listing every smell as an alert produces thousands of entries and betrays the entire point of the tool, which is to give you a priority order. dowsing is not a replacement for a static-analysis linter.
 
 The analysis conditions (time window, exclusion counts, whether the clone was shallow) are kept in `properties`, so you can always tell what the result was based on.
 
 ## Templates
 
-Two are provided in [templates/github-actions/](https://github.com/yhay81/dowse/tree/main/templates/github-actions).
+Two are provided in [templates/github-actions/](https://github.com/yhay81/dowsing/tree/main/templates/github-actions).
 
-| File              | Purpose                        |
-| ----------------- | ------------------------------ |
-| `dowse-pr.yml`    | Comment risk assessment on PRs |
-| `dowse-check.yml` | Quality gate + Code Scanning   |
+| File                | Purpose                        |
+| ------------------- | ------------------------------ |
+| `dowsing-pr.yml`    | Comment risk assessment on PRs |
+| `dowsing-check.yml` | Quality gate + Code Scanning   |
 
 Copy them as-is. They also document how to choose thresholds.
 

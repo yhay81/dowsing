@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # dowse は git 履歴から変更頻度を出すので、自分自身を解析する
+          # dowsing は git 履歴から変更頻度を出すので、自分自身を解析する
           # ドッグフーディングのために全履歴が要る（docs/09-pitfalls.md #8）
           fetch-depth: 0
 
@@ -41,14 +41,14 @@ jobs:
       - run: vp run -r test
 
       # 自分自身を解析する。過去にこれで実在のクラッシュを2件見つけている
-      - name: dowse で自分自身を解析する
+      - name: dowsing で自分自身を解析する
         run: node packages/cli/dist/bin.mjs analyze --verify-churn
 
-      # `dowse check` は既定で何も検査しない。閾値を渡して初めてゲートになる。
+      # `dowsing check` は既定で何も検査しない。閾値を渡して初めてゲートになる。
       # 値は 2026-07-31 時点の実測から決めた（推奨している「まず測ってから締める」
       # の実演でもある）。改善したら締め直すこと。
       #   最悪のファイル health   4.50  packages/core/src/ast/metrics.ts
-      #   最悪のパッケージ health 9.07  @dowse/core
+      #   最悪のパッケージ health 9.07  dowsing
       #   隠れた結合              0 件
       # bus factor は全パッケージ 1 なので検査しない。単独開発リポジトリでは
       # それが正しい測定結果であり、ゲートにすると恒久的に赤くなるだけで何も守れない。
@@ -58,7 +58,7 @@ jobs:
             --min-file-health 4 \
             --min-package-health 8.5 \
             --max-hidden-coupling 0 \
-            --sarif dowse.sarif
+            --sarif dowsing.sarif
 
       # SARIF の生成経路は「テンプレートに書いてあるが自分では動かしていない」
       # 状態だった。生成は上のゲートで毎回走る。
@@ -66,7 +66,7 @@ jobs:
       # **Code Scanning には上げない。** このリポジトリは private で、private では
       # SARIF の取り込みに GitHub Advanced Security（有料）が要るため
       # 「Code scanning is not enabled for this repository」で落ちる。
-      # 公開リポジトリなら templates/github-actions/dowse-check.yml のとおり
+      # 公開リポジトリなら templates/github-actions/dowsing-check.yml のとおり
       # upload-sarif がそのまま使える（利用者側はそちらが正しい経路）。
       #
       # 成果物として残せば、生成が壊れたことには気づけるし中身も確認できる。
@@ -75,8 +75,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: dowse-sarif
-          path: dowse.sarif
+          name: dowsing-sarif
+          path: dowsing.sarif
           if-no-files-found: error
 
       # 公開前に手で publint / attw を通したが、CI に無ければ次の変更で壊れる。
@@ -90,12 +90,10 @@ jobs:
       # （attw は元から npm pack を使うので指定不要）
       - name: パッケージの公開形式を検証
         run: |
-          for p in core cli; do
-            node_modules/.bin/publint "packages/$p" --strict --pack npm
-          done
-          node_modules/.bin/attw --pack packages/core --profile esm-only
+          node_modules/.bin/publint packages/cli --strict --pack npm
+          node_modules/.bin/attw --pack packages/cli --profile esm-only
 
-      # PR が触った場所のリスクをジョブサマリに出す。templates/github-actions/dowse-pr.yml
+      # PR が触った場所のリスクをジョブサマリに出す。templates/github-actions/dowsing-pr.yml
       # と違って PR コメントは付けない（第三者 Action と pull-requests: write を
       # 自分のリポジトリに増やさないため）。目的は diff の経路を CI で常に動かすこと。
       # 判定はしない。落ちるのは上のゲートだけ

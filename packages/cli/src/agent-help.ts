@@ -18,12 +18,12 @@ export const AGENT_NOTES = `
   モデル呼び出しも使いません。解析がソースを書き換えることはありません。
 
 出力:
-  report を除く全コマンドに --json があります。dowse.json のスキーマは
+  report を除く全コマンドに --json があります。dowsing.json のスキーマは
   docs/05-architecture.md、式と閾値は docs/04-metrics.md にすべて公開しています。
   出力には必ず解析条件（対象期間・除外したコミット数）が入ります。
 
 キャッシュ:
-  解析結果は .dowse/cache に、HEAD・作業ツリーの状態・オプションをキーにして
+  解析結果は .dowsing/cache に、HEAD・作業ツリーの状態・オプションをキーにして
   残ります。同じキーなら再解析しないので、続けて何度叩いても構いません。
   キャッシュを使った場合は stderr にその旨を表示します。--refresh で測り直し、
   --no-cache で無効化。
@@ -34,6 +34,6 @@ export const AGENT_NOTES = `
 数値の読み方:
   hotspot score = rank(変更頻度) × rank(複雑度)、0-1。
   複雑でも score 0 のファイルは誰も触っていないので、リファクタの対象としては
-  優先度が低い。dowse はコードを直しません。直したあとに効いたかどうかは
-  \`dowse diff <base>\` が前後の複雑度を測り直して示します。
+  優先度が低い。dowsing はコードを直しません。直したあとに効いたかどうかは
+  \`dowsing diff <base>\` が前後の複雑度を測り直して示します。
 `;

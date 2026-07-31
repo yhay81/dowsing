@@ -177,7 +177,7 @@ process metrics（commit数, churn, ownership, エントロピー等）が code 
 
 バグ修正コミットを正規表現＋issue 照合で特定 → 修正 diff の行を blame で遡り欠陥導入コミットを特定。**最重要ヒューリスティック: バグ報告日より後の変更は除外**。
 
-> 注: 初期の dowse は欠陥ラベル（SZZ）に依存しない指標を優先する。SZZ は issue tracker 連携が前提で精度が出にくく、後期フェーズ向け。
+> 注: 初期の dowsing は欠陥ラベル（SZZ）に依存しない指標を優先する。SZZ は issue tracker 連携が前提で精度が出にくく、後期フェーズ向け。
 
 ---
 

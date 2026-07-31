@@ -1,11 +1,11 @@
 {
-  "name": "dowse",
+  "name": "dowsing",
   "version": "0.1.0",
   "description": "Behavioral code analysis for TypeScript monorepos — where to refactor first, and whether it helped.",
   "author": {
     "name": "yhay81"
   },
-  "repository": "https://github.com/yhay81/dowse",
+  "repository": "https://github.com/yhay81/dowsing",
   "license": "MIT",
   "keywords": [
     "agent-skills",

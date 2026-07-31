@@ -4,7 +4,7 @@ description: "Every formula, threshold, and weight"
 
 # Every formula
 
-Nothing about how dowse scores your code is hidden. This page is the complete list. For where each number comes from, see [Why these metrics](./foundations).
+Nothing about how dowsing scores your code is hidden. This page is the complete list. For where each number comes from, see [Why these metrics](./foundations).
 
 ::: tip Every threshold is a hypothesis
 They are grounded in the literature, but none of them is guaranteed to fit your repository. All are configurable.
@@ -149,10 +149,10 @@ author(d,f) ⇔ DOA_N > 0.75 and DOA ≥ 3.293
 
 Greedily remove the author who owns the most files, repeatedly. The bus factor is the number removed at the point where **fewer than 50%** of files still have an author.
 
-**dowse computes this per package.** Existing tools report it for the whole repository or per file, neither of which tells you _which part of the codebase_ becomes unmaintainable.
+**dowsing computes this per package.** Existing tools report it for the whole repository or per file, neither of which tells you _which part of the codebase_ becomes unmaintainable.
 
 ::: danger Prerequisites
-Identity merging via `.mailmap` and bot removal must happen **first**. If one person commits under several addresses, the bus factor is overestimated — the package looks safer than it is. dowse does both while collecting the git history.
+Identity merging via `.mailmap` and bot removal must happen **first**. If one person commits under several addresses, the bus factor is overestimated — the package looks safer than it is. dowsing does both while collecting the git history.
 :::
 
 ## What is excluded

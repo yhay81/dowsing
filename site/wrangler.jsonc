@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "dowse-docs",
+  "name": "dowsing-docs",
   "compatibility_date": "2026-07-31",
 
   // サーバ側のコードは無い。静的アセットだけを配信する Worker。
@@ -17,7 +17,7 @@
 
   "routes": [
     {
-      "pattern": "dowse.yhay81.com",
+      "pattern": "dowsing.yhay81.com",
       "custom_domain": true,
     },
   ],

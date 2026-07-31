@@ -1,7 +1,11 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import type { ComplexityProxy, DowseConfig, DowseReport } from "@dowse/core";
-import { buildReportCached, loadConfig, METRICS_URL } from "@dowse/core";
+import type {
+  ComplexityProxy,
+  DowsingConfig,
+  DowsingReport,
+} from "./core/index.js";
+import { buildReportCached, loadConfig, METRICS_URL } from "./core/index.js";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
 import { TOOL_VERSION } from "./version.js";
@@ -22,7 +26,7 @@ export interface CommonOptions {
   cache?: boolean;
   /** キャッシュを無視して測り直す */
   refresh?: boolean;
-  /** 設定ファイルのパス（省略時は dowse.config.ts などを探す） */
+  /** 設定ファイルのパス（省略時は dowsing.config.ts などを探す） */
   config?: string;
 }
 
@@ -57,7 +61,7 @@ function calibratePercentile(
 
 function couplingFilters(
   opts: CommonOptions,
-  config: DowseConfig,
+  config: DowsingConfig,
 ): {
   minDegree?: number;
   minShared?: number;
@@ -105,7 +109,7 @@ export async function resolveConfig(
   dir: string,
   opts: CommonOptions,
   quiet: boolean,
-): Promise<DowseConfig> {
+): Promise<DowsingConfig> {
   const { config, path } = await loadConfig(
     dir,
     opts.config === undefined ? undefined : opts.config,
@@ -125,8 +129,8 @@ export async function analyzeToReport(
   dir: string,
   opts: CommonOptions,
   quiet: boolean,
-  config?: DowseConfig,
-): Promise<DowseReport> {
+  config?: DowsingConfig,
+): Promise<DowsingReport> {
   const resolved = config ?? (await resolveConfig(dir, opts, quiet));
   const cacheOptions = {
     noCache: opts.cache === false,
@@ -175,7 +179,7 @@ function pct(v: number): string {
   return `${Math.round(v * 100)}pct`;
 }
 
-function hotspotTable(report: DowseReport, top: number): Table {
+function hotspotTable(report: DowsingReport, top: number): Table {
   const verified = report.files.some((f) => f.churnVerification !== null);
   const columns = [
     { name: "#", alignment: "right" as const },
@@ -212,7 +216,7 @@ function hotspotTable(report: DowseReport, top: number): Table {
 }
 
 /** 偽 churn の検証結果を要約する（正直さ: 何をどう除外したかを示す） */
-function printChurnVerification(report: DowseReport): void {
+function printChurnVerification(report: DowsingReport): void {
   const verified = report.files.filter((f) => f.churnVerification !== null);
   if (verified.length === 0) return;
 
@@ -279,7 +283,7 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 function couplingTable(
-  rows: NonNullable<DowseReport["coupling"]>["packages"],
+  rows: NonNullable<DowsingReport["coupling"]>["packages"],
 ): Table {
   const table = new Table({
     columns: [
@@ -305,7 +309,7 @@ function couplingTable(
   return table;
 }
 
-function printFindings(report: DowseReport, limit: number): void {
+function printFindings(report: DowsingReport, limit: number): void {
   if (report.findings.length === 0) return;
   console.log(pc.bold("\n📌 Top findings (where to look first):"));
   for (const f of report.findings.slice(0, limit)) {
@@ -336,7 +340,7 @@ export async function runAnalyze(
     return;
   }
 
-  const outPath = resolve(dir, opts.out ?? join(".dowse", "dowse.json"));
+  const outPath = resolve(dir, opts.out ?? join(".dowsing", "dowsing.json"));
   await mkdir(dirname(outPath), { recursive: true });
   await writeFile(outPath, `${JSON.stringify(report, null, 2)}\n`);
 
@@ -347,7 +351,7 @@ export async function runAnalyze(
     workspace.tools.vitePlus ? "Vite+" : null,
   ].filter((t): t is string => t !== null);
   console.log(
-    `\n${pc.bold("dowse")} — workspace: ${pc.cyan(workspace.manager)}` +
+    `\n${pc.bold("dowsing")} — workspace: ${pc.cyan(workspace.manager)}` +
       (tools.length > 0 ? ` (${tools.join(", ")})` : "") +
       ` / packages: ${pc.bold(String(workspace.packages.length))}` +
       ` / files: ${pc.bold(String(report.files.length))}`,
@@ -431,7 +435,7 @@ export async function runReport(
 ): Promise<void> {
   const { renderHtmlReport } = await import("./report-html.js");
   const report = await analyzeToReport(dir, opts, false);
-  const outPath = resolve(dir, opts.out ?? join(".dowse", "report.html"));
+  const outPath = resolve(dir, opts.out ?? join(".dowsing", "report.html"));
   await mkdir(dirname(outPath), { recursive: true });
   await writeFile(outPath, renderHtmlReport(report));
   console.log(`\n${pc.bold("report:")} ${outPath}`);

@@ -49,7 +49,7 @@ degree(A,B) = 2·|A∩B| / (|A|+|B|)
 如果默认阈值下什么都没出现，就把它调低。
 
 ```bash
-dowse coupling --hidden --min-degree 15
+dowsing coupling --hidden --min-degree 15
 ```
 
 ## 隐藏耦合有两副面孔
@@ -76,7 +76,7 @@ dowse coupling --hidden --min-degree 15
 这是「新增 API 时同时新增审计事件名」的约定——设计上完全合理。无需修改。
 
 ::: warning 一定要看背后是什么
-不要在没有运行 `dowse why <a> <b>` 的情况下就断定「它们耦合了，所以要修」。在数字上，上面两个例子是同一种「隐藏耦合」。
+不要在没有运行 `dowsing why <a> <b>` 的情况下就断定「它们耦合了，所以要修」。在数字上，上面两个例子是同一种「隐藏耦合」。
 :::
 
 ## Code Health 与 LoC 基线
@@ -109,7 +109,7 @@ bus factor 为 1 并不意味着「这个人是瓶颈」。它意味着**这个�
 用这些数字给开发者排名是明确不建议的。这是一个让团队理解结构性风险的指标。Tornhill 也给出同样的警告。
 :::
 
-这个计算还依赖于 `.mailmap` 合并身份、以及 bot 提交被排除。如果一个人用多个邮箱提交，dowse 会**高估** bus factor——包看起来比实际更安全。
+这个计算还依赖于 `.mailmap` 合并身份、以及 bot 提交被排除。如果一个人用多个邮箱提交，dowsing 会**高估** bus factor——包看起来比实际更安全。
 
 ## 被排除了什么
 

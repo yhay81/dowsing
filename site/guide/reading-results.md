@@ -49,7 +49,7 @@ degree(A,B) = 2·|A∩B| / (|A|+|B|)
 If nothing appears at the default threshold, lower it.
 
 ```bash
-dowse coupling --hidden --min-degree 15
+dowsing coupling --hidden --min-degree 15
 ```
 
 ## Hidden coupling has two faces
@@ -76,7 +76,7 @@ Identically named files on both sides, with the same edit copied by hand. A cand
 This was the convention "when you add an API, add its audit event name" — reasonable by design. Nothing to fix.
 
 ::: warning Always look at what is behind it
-Do not conclude "they are coupled, so fix it" without running `dowse why <a> <b>`. Numerically, those two examples are the same "hidden coupling".
+Do not conclude "they are coupled, so fix it" without running `dowsing why <a> <b>`. Numerically, those two examples are the same "hidden coupling".
 :::
 
 ## Code Health and the LoC baseline
@@ -109,7 +109,7 @@ Bus factor 1 does not mean "this person is a bottleneck". It means **the knowled
 Ranking developers by these numbers is explicitly discouraged. This is an indicator for a team to understand structural risk. Tornhill gives the same warning.
 :::
 
-The calculation also depends on `.mailmap` merging identities and on bot commits being excluded. If one person commits under several addresses, dowse will **overestimate** the bus factor — the package will look safer than it is.
+The calculation also depends on `.mailmap` merging identities and on bot commits being excluded. If one person commits under several addresses, dowsing will **overestimate** the bus factor — the package will look safer than it is.
 
 ## What has been excluded
 

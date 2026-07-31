@@ -34,7 +34,7 @@ interface Labels {
 /** 言語ごとの URL 接頭辞（既定言語は空） */
 function nav(p: string, l: Labels): DefaultTheme.NavItem[] {
   return [
-    { text: l.guide, link: `${p}/guide/what-is-dowse` },
+    { text: l.guide, link: `${p}/guide/what-is-dowsing` },
     { text: l.metrics, link: `${p}/metrics/` },
     { text: l.reference, link: `${p}/reference/cli` },
   ];
@@ -45,7 +45,7 @@ function sidebar(p: string, l: Labels): DefaultTheme.SidebarItem[] {
     {
       text: l.guide,
       items: [
-        { text: l.whatIsDowse, link: `${p}/guide/what-is-dowse` },
+        { text: l.whatIsDowse, link: `${p}/guide/what-is-dowsing` },
         { text: l.quickStart, link: `${p}/guide/quick-start` },
         { text: l.readingResults, link: `${p}/guide/reading-results` },
       ],
@@ -98,7 +98,7 @@ const en: Labels = {
   advanced: "Going further",
   metrics: "Metrics",
   reference: "Reference",
-  whatIsDowse: "What is dowse?",
+  whatIsDowse: "What is dowsing?",
   quickStart: "Quick start",
   readingResults: "Reading the results",
   agents: "Coding agents",
@@ -108,7 +108,7 @@ const en: Labels = {
   foundations: "Why these metrics",
   dataQuality: "Trusting the data",
   cli: "CLI commands",
-  schema: "dowse.json schema",
+  schema: "dowsing.json schema",
   outline: "On this page",
   prev: "Previous",
   next: "Next",
@@ -125,7 +125,7 @@ const ja: Labels = {
   advanced: "使いこなす",
   metrics: "メトリクス",
   reference: "リファレンス",
-  whatIsDowse: "dowse とは",
+  whatIsDowse: "dowsing とは",
   quickStart: "クイックスタート",
   readingResults: "結果の読み方",
   agents: "エージェント統合",
@@ -135,7 +135,7 @@ const ja: Labels = {
   foundations: "なぜこの指標か",
   dataQuality: "数字を信じてよいか",
   cli: "CLI コマンド",
-  schema: "dowse.json スキーマ",
+  schema: "dowsing.json スキーマ",
   outline: "このページの内容",
   prev: "前へ",
   next: "次へ",
@@ -152,7 +152,7 @@ const zh: Labels = {
   advanced: "进阶",
   metrics: "指标",
   reference: "参考",
-  whatIsDowse: "dowse 是什么",
+  whatIsDowse: "dowsing 是什么",
   quickStart: "快速开始",
   readingResults: "如何解读结果",
   agents: "编码代理集成",
@@ -162,7 +162,7 @@ const zh: Labels = {
   foundations: "为什么是这些指标",
   dataQuality: "这些数字可信吗",
   cli: "CLI 命令",
-  schema: "dowse.json 结构",
+  schema: "dowsing.json 结构",
   outline: "本页目录",
   prev: "上一页",
   next: "下一页",
@@ -175,15 +175,15 @@ const zh: Labels = {
 };
 
 export default defineConfig({
-  title: "dowse",
-  // Cloudflare Workers で dowse.yhay81.com のルートに配信する（base は既定の "/"）
+  title: "dowsing",
+  // Cloudflare Workers で dowsing.yhay81.com のルートに配信する（base は既定の "/"）
   cleanUrls: true,
   // public/ は素材をそのまま配る場所。install-agent.md はエージェントに
   // 「読んで従う」ための手順書なので、HTML に変換せず .md のまま配信する
   srcExclude: ["public/**"],
   lastUpdated: true,
 
-  sitemap: { hostname: "https://dowse.yhay81.com/" },
+  sitemap: { hostname: "https://dowsing.yhay81.com/" },
 
   head: [
     ["meta", { name: "theme-color", content: "#3b6ea5" }],
@@ -192,10 +192,10 @@ export default defineConfig({
       "meta",
       {
         property: "og:title",
-        content: "dowse — behavioral code analysis for TypeScript monorepos",
+        content: "dowsing — behavioral code analysis for TypeScript monorepos",
       },
     ],
-    ["meta", { property: "og:url", content: "https://dowse.yhay81.com/" }],
+    ["meta", { property: "og:url", content: "https://dowsing.yhay81.com/" }],
   ],
 
   locales: {
@@ -223,7 +223,9 @@ export default defineConfig({
   },
 
   themeConfig: {
-    socialLinks: [{ icon: "github", link: "https://github.com/yhay81/dowse" }],
+    socialLinks: [
+      { icon: "github", link: "https://github.com/yhay81/dowsing" },
+    ],
     search: {
       provider: "local",
       options: {

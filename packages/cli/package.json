@@ -1,5 +1,5 @@
 {
-  "name": "dowse",
+  "name": "dowsing",
   "version": "0.1.0",
   "description": "Behavioral code analysis for TypeScript monorepos",
   "keywords": [
@@ -13,17 +13,17 @@
     "technical-debt",
     "typescript"
   ],
-  "homepage": "https://dowse.yhay81.com",
-  "bugs": "https://github.com/yhay81/dowse/issues",
+  "homepage": "https://dowsing.yhay81.com",
+  "bugs": "https://github.com/yhay81/dowsing/issues",
   "license": "MIT",
   "author": "Yusuke Hayashi <yusuke8h@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yhay81/dowse.git",
+    "url": "git+https://github.com/yhay81/dowsing.git",
     "directory": "packages/cli"
   },
   "bin": {
-    "dowse": "./dist/bin.mjs"
+    "dowsing": "./dist/bin.mjs"
   },
   "files": [
     "dist"
@@ -37,10 +37,13 @@
     }
   },
   "dependencies": {
-    "@dowse/core": "workspace:*",
     "commander": "catalog:",
     "console-table-printer": "catalog:",
-    "picocolors": "catalog:"
+    "oxc-parser": "^0.142.0",
+    "picocolors": "catalog:",
+    "tinyglobby": "catalog:",
+    "yaml": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

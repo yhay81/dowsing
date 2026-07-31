@@ -7,7 +7,7 @@ description: "质量门禁、PR 评论与 Code Scanning"
 ## 首要前提：`fetch-depth: 0`
 
 ::: danger 忘了这个，一切都会坏掉
-dowse 从 git 历史计算改动频率。CI 的检出默认是浅克隆，所以你必须显式要求完整历史。dowse 检测到浅克隆时会警告，但它打印的数字不可信。
+dowsing 从 git 历史计算改动频率。CI 的检出默认是浅克隆，所以你必须显式要求完整历史。dowsing 检测到浅克隆时会警告，但它打印的数字不可信。
 :::
 
 ```yaml
@@ -16,12 +16,12 @@ dowse 从 git 历史计算改动频率。CI 的检出默认是浅克隆，所以
     fetch-depth: 0
 ```
 
-dowse 只读取你的 git 历史与 TypeScript 源码。它**不需要**仓库的 `node_modules`，所以安装依赖这一步可以完全跳过。
+dowsing 只读取你的 git 历史与 TypeScript 源码。它**不需要**仓库的 `node_modules`，所以安装依赖这一步可以完全跳过。
 
 ## 质量门禁
 
 ```bash
-dowse check --min-file-health 3
+dowsing check --min-file-health 3
 ```
 
 有违规时以退出码 1 结束。
@@ -31,7 +31,7 @@ dowse check --min-file-health 3
 只有你显式指定的阈值才会被执行。
 
 ```bash
-dowse check          # → 什么都不检查，总是成功
+dowsing check          # → 什么都不检查，总是成功
 ```
 
 这是刻意的。**第一天就把仓库变红的门禁不会被修复——它会被关掉。** 先测量现状，从今天能通过的水平起步，随着改善逐步收紧。
@@ -60,13 +60,13 @@ dowse check          # → 什么都不检查，总是成功
 ## PR 的风险评估
 
 ```bash
-dowse diff origin/main --markdown
+dowsing diff origin/main --markdown
 ```
 
 以 Markdown 报告这个 PR **踩到了什么样的高风险区域**。
 
 ```markdown
-## dowse — 风险评估
+## dowsing — 风险评估
 
 `origin/main...HEAD`: 21 个文件变更，其中 16 个被分析，涉及 4 个包
 
@@ -84,38 +84,38 @@ dowse diff origin/main --markdown
 ```
 
 ::: tip 它不判断修改是否正确
-dowse 不是 linter。它从不说「这个修改是错的」。它呈现你踩到的地方的风险，请你确认。即便某个常见的共变更伙伴这次没被触及，它也会补上「这不一定需要修改」——因为相关不等于因果。
+dowsing 不是 linter。它从不说「这个修改是错的」。它呈现你踩到的地方的风险，请你确认。即便某个常见的共变更伙伴这次没被触及，它也会补上「这不一定需要修改」——因为相关不等于因果。
 :::
 
 ## GitHub Code Scanning (SARIF)
 
 ```bash
-dowse check --sarif dowse.sarif
+dowsing check --sarif dowsing.sarif
 ```
 
 ```yaml
 - uses: github/codeql-action/upload-sarif@v4
   with:
-    sarif_file: dowse.sarif
-    category: dowse
+    sarif_file: dowsing.sarif
+    category: dowsing
 ```
 
 ### 它刻意不输出全部
 
 SARIF 输出仅限于 **findings（多个指标重叠之处）与阈值违规**。
 
-把每一个坏味道都列成告警会产生数千条，并且背叛这个工具存在的全部意义——给你一个优先级。dowse 不是静态分析 linter 的替代品。
+把每一个坏味道都列成告警会产生数千条，并且背叛这个工具存在的全部意义——给你一个优先级。dowsing 不是静态分析 linter 的替代品。
 
 分析条件（时间窗口、排除计数、是否浅克隆）保留在 `properties` 中，所以你随时可以知道结果基于什么。
 
 ## 模板
 
-[templates/github-actions/](https://github.com/yhay81/dowse/tree/main/templates/github-actions) 提供了两个。
+[templates/github-actions/](https://github.com/yhay81/dowsing/tree/main/templates/github-actions) 提供了两个。
 
-| 文件              | 用途                     |
-| ----------------- | ------------------------ |
-| `dowse-pr.yml`    | 在 PR 上评论风险评估     |
-| `dowse-check.yml` | 质量门禁 + Code Scanning |
+| 文件                | 用途                     |
+| ------------------- | ------------------------ |
+| `dowsing-pr.yml`    | 在 PR 上评论风险评估     |
+| `dowsing-check.yml` | 质量门禁 + Code Scanning |
 
 可以直接复制使用。里面也写了如何选择阈值。
 

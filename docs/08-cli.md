@@ -4,17 +4,17 @@
 
 ## 設計原則
 
-- **ゼロコンフィグで動く**: `npx dowse` だけでカレントのモノレポを解析し、要約を出す。
-- **設定で深まる**: `dowse.config.ts` で期間・閾値・重み・品質ゲートを上書き。
+- **ゼロコンフィグで動く**: `npx dowsing` だけでカレントのモノレポを解析し、要約を出す。
+- **設定で深まる**: `dowsing.config.ts` で期間・閾値・重み・品質ゲートを上書き。
 - **合成可能**: `--json` で機械可読出力。Unix 哲学（パイプ可能）。
 - **正直な出力**: 除外したコミット数・サンプリングした旨・閾値が仮説である旨を表示。
 
 ## コマンド体系
 
 ```
-dowse <command> [options]
+dowsing <command> [options]
 
-  analyze     モノレポを解析し dowse.json を生成、要約を表示（デフォルト）  ✅実装済
+  analyze     モノレポを解析し dowsing.json を生成、要約を表示（デフォルト）  ✅実装済
   hotspots    hotspot ランキングだけを素早く表示                          ✅実装済
   coupling    change coupling / 隠れた結合を表示                          ✅実装済
   why <a> <b> 2 つの対象が「なぜ」一緒に変わるのかを説明                   ✅実装済
@@ -26,14 +26,14 @@ dowse <command> [options]
   serve       解析 → ローカルサーバ起動 → ブラウザで可視化                ※バックログ
 ```
 
-## `dowse why` — 結合のドリルダウン
+## `dowsing why` — 結合のドリルダウン
 
 `coupling` が「どこが結合しているか」を出すのに対し、`why` は**なぜ**を出す。
 degree の数値だけでは行動に移せないため、実際に共変更しているファイルの組・
 関与ファイル・代表コミットを提示して、結合の実体を確認できるようにする。
 
 ```console
-$ dowse why @acme/admin-web @acme/customer-web
+$ dowsing why @acme/admin-web @acme/customer-web
 @acme/admin-web ↔ @acme/customer-web
 結合度 33% — 91 回同時に変更（それぞれ 228 / 328 リビジョン）
 
@@ -57,8 +57,8 @@ $ dowse why @acme/admin-web @acme/customer-web
 --package <glob>      対象パッケージを絞る（モノレポ）
 --complexity <type>   loc|cyclomatic|cognitive（既定: loc）
 --json                JSON を stdout に出力
---out <path>          dowse.json の出力先（既定: .dowse/dowse.json）
---config <path>       設定ファイル（省略時は dowse.config.ts などを探す）
+--out <path>          dowsing.json の出力先（既定: .dowsing/dowsing.json）
+--config <path>       設定ファイル（省略時は dowsing.config.ts などを探す）
 --no-color            色を無効化
 --top <n>             ランキングの表示件数
 --refresh             キャッシュを無視して測り直す
@@ -68,8 +68,8 @@ $ dowse why @acme/admin-web @acme/customer-web
 ## 体験フロー（想定）
 
 ```console
-$ npx dowse
-dowse v0.1.0 — behavioral code analysis for TS monorepos
+$ npx dowsing
+dowsing v0.1.0 — behavioral code analysis for TS monorepos
 
   Discovering workspace... 14 packages, 1,203 files (.ts/.tsx)
   Reading git history (since 2025-06-15)... 3,841 commits
@@ -87,11 +87,11 @@ dowse v0.1.0 — behavioral code analysis for TS monorepos
   │ 3 │ packages/core/auth.ts    │   88pct │   2.8  │ declining │
   └───┴──────────────────────────┴─────────┴────────┴───────────┘
 
-  Next: `dowse serve` to explore, `dowse report` for a shareable HTML.
+  Next: `dowsing serve` to explore, `dowsing report` for a shareable HTML.
   All formulas: see docs/04-metrics.md
 ```
 
-## 設定ファイル（`dowse.config.ts`）
+## 設定ファイル（`dowsing.config.ts`）
 
 **CLI フラグ > 設定ファイル > 既定値**の順で効く。明示指定が常に勝つので、
 設定ファイルがあることで CLI の意味が変わらない。
@@ -101,7 +101,7 @@ dowse v0.1.0 — behavioral code analysis for TS monorepos
 「先週と違う答え」が理由なく出てくる。
 
 ```ts
-import { defineConfig } from "dowse";
+import { defineConfig } from "dowsing";
 
 export default defineConfig({
   since: "12 months ago",
@@ -117,7 +117,7 @@ export default defineConfig({
     weights: { "high-cognitive-complexity": 3.0, "complex-method": 2.5 },
   },
   check: {
-    // dowse check の品質ゲート。指定したものだけが検査される
+    // dowsing check の品質ゲート。指定したものだけが検査される
     minFileHealth: 4,
     minPackageHealth: 8.5,
     maxHiddenCoupling: 0,
@@ -125,14 +125,14 @@ export default defineConfig({
 });
 ```
 
-- 探索順は `dowse.config.ts` → `.mts` → `.mjs` → `.js`。`--config <path>` で明示もできる。
+- 探索順は `dowsing.config.ts` → `.mts` → `.mjs` → `.js`。`--config <path>` で明示もできる。
 - **TS はそのまま読める**（Node 22.18+ / 24+ の型ストリップ）。トランスパイル手順は要らない。
 - **知らないキーは弾く**。打ち間違えた閾値が黙って無視され、設定したつもりで効いていない
   状態が一番危ないため、読めない・形が違う設定は既定値に落とさずエラーにする。
 
 ## キャッシュ
 
-解析結果は `.dowse/cache` に残す。キーは **HEAD + 作業ツリーの状態 + 解析オプション**で、
+解析結果は `.dowsing/cache` に残す。キーは **HEAD + 作業ツリーの状態 + 解析オプション**で、
 同じキーなら再解析しない（`buildReport` は決定的なので結果は必ず一致する）。
 
 - エージェントは 1 セッションで `hotspots` → `coupling` → `why` と続けて叩く。
@@ -143,21 +143,21 @@ export default defineConfig({
 
 ## 終了コードと CI 連携
 
-- `dowse check` は指定した閾値に違反があれば非ゼロ終了（quality gate）。既定では何も検査しない。
+- `dowsing check` は指定した閾値に違反があれば非ゼロ終了（quality gate）。既定では何も検査しない。
 - `--sarif <path>` で GitHub Code Scanning へ。
-- `dowse diff <base>` で PR が触れた場所のリスクと、**複雑度の前後差分**を出す。
+- `dowsing diff <base>` で PR が触れた場所のリスクと、**複雑度の前後差分**を出す。
   変更の可否は判定しない。
 
 ## エージェント連携（`--help`）
 
-- `dowse --help` がインターフェースの正本。commander が出すコマンド・オプションの後段に、
+- `dowsing --help` がインターフェースの正本。commander が出すコマンド・オプションの後段に、
   前提（git 履歴・shallow）・出力形式・終了コード・キャッシュ・数値の読み方を足している。
   `--agent-help` のような専用フラグは作らない（慣習ではなく、エージェントの反射は `--help`）。
-- 数値の解釈は [Agent Skill](../skills/dowse/SKILL.md) 側に置く。
+- 数値の解釈は [Agent Skill](../skills/dowsing/SKILL.md) 側に置く。
 - **MCP サーバは持たない**（2026-07-31 に削除。理由は [06-stack.md](./06-stack.md#エージェント統合--cli--agent-skillmcp-は不採用2026-07-31-決定)）。
 
 ## ヘルプ・発見性
 
-- `dowse --help` は要約。各サブコマンドに例を必ず付ける。
+- `dowsing --help` は要約。各サブコマンドに例を必ず付ける。
 - 初回実行時に「解析には git 履歴が必要」「shallow clone だと精度低下」を警告。
 - すべての指標表示に docs リンクを併記（透明性）。

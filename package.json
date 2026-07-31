@@ -1,13 +1,13 @@
 {
-  "name": "dowse-monorepo",
+  "name": "dowsing-monorepo",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vp run -r build",
     "test": "vp run -r test",
-    "typecheck": "vp run -r build && vp check --no-fmt --no-lint",
-    "check": "vp run -r build && vp check",
-    "docs": "vp run --filter @dowse/site dev",
+    "typecheck": "vp check --no-fmt --no-lint",
+    "check": "vp check",
+    "docs": "vp run --filter @dowsing/site dev",
     "changeset": "changeset",
     "changeset:version": "vp exec changeset version && vp install --lockfile-only",
     "prepare": "vp config"

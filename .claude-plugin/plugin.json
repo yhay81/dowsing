@@ -1,11 +1,11 @@
 {
-  "name": "dowse",
+  "name": "dowsing",
   "description": "Behavioral code analysis for TypeScript monorepos — ask where to refactor first (hotspot / churn × complexity)",
   "version": "0.1.0",
   "author": { "name": "Yusuke Hayashi" },
-  "repository": "https://github.com/yhay81/dowse",
+  "repository": "https://github.com/yhay81/dowsing",
   "license": "MIT",
-  "homepage": "https://dowse.yhay81.com",
+  "homepage": "https://dowsing.yhay81.com",
   "keywords": [
     "agent-skills",
     "code-analysis",

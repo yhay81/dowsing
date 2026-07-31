@@ -6,10 +6,10 @@ description: "Measuring whether a refactor actually helped"
 
 A hotspot ranking is a **prediction**: "fix this and you get the most back". Until you fix something and measure how far the complexity actually moved, the claim is untested.
 
-`dowse diff` closes that gap.
+`dowsing diff` closes that gap.
 
 ```bash
-dowse diff origin/main
+dowsing diff origin/main
 ```
 
 ```
@@ -21,20 +21,20 @@ Negative numbers are improvements. When nothing improved, that is reported as it
 
 ## How it works
 
-For every changed file, dowse reads the source **at both revisions** — straight from git, not from your working tree — parses each one, and subtracts.
+For every changed file, dowsing reads the source **at both revisions** — straight from git, not from your working tree — parses each one, and subtracts.
 
 That has a useful consequence: it does not care who made the change. A hand-written commit, an agent's refactor, an automated codemod, or a PR in CI all measure the same way. There is nothing to opt into and no model to call.
 
-## dowse does not do the fixing
+## dowsing does not do the fixing
 
-Earlier versions had a `dowse fix` that delegated the edit to Claude Code, verified it, and measured the delta. It worked — but the usual call path is _agent → dowse_, and having dowse launch another agent inside that call inverts the relationship. The outer agent has the conversation, the review loop, and the user; it is in a far better position to make the change.
+Earlier versions had a `dowsing fix` that delegated the edit to Claude Code, verified it, and measured the delta. It worked — but the usual call path is _agent → dowsing_, and having dowsing launch another agent inside that call inverts the relationship. The outer agent has the conversation, the review loop, and the user; it is in a far better position to make the change.
 
-So the fixing was removed and the measuring was kept. In exchange, measuring got cheaper and more frequent: it now runs on every PR instead of only on changes dowse itself caused.
+So the fixing was removed and the measuring was kept. In exchange, measuring got cheaper and more frequent: it now runs on every PR instead of only on changes dowsing itself caused.
 
 ## In a pull request
 
 ```bash
-dowse diff origin/main --markdown
+dowsing diff origin/main --markdown
 ```
 
 The Markdown output carries the risk of what the PR touched **and** the complexity delta, ready to post as a comment.
@@ -45,10 +45,10 @@ The Markdown output carries the risk of what the PR touched **and** the complexi
 | cyclomatic |   96 |   74 |   -22 |
 | LoC        |  620 |  509 |  -111 |
 
-A ready-made workflow lives in [templates/github-actions/](https://github.com/yhay81/dowse/tree/main/templates/github-actions). Remember `fetch-depth: 0` — with a shallow clone there is no history to measure against.
+A ready-made workflow lives in [templates/github-actions/](https://github.com/yhay81/dowsing/tree/main/templates/github-actions). Remember `fetch-depth: 0` — with a shallow clone there is no history to measure against.
 
 ## What it does not tell you
 
 - **It does not judge the change.** Complexity going up is not automatically bad: a genuine new feature adds branches. The number is context for a reviewer, not a gate.
 - **It only sees analysable files.** `.ts` / `.tsx` sources that are not generated or vendored.
-- **It is not a quality score.** For a threshold you can fail a build on, use [`dowse check`](./ci).
+- **It is not a quality score.** For a threshold you can fail a build on, use [`dowsing check`](./ci).

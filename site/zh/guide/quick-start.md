@@ -1,5 +1,5 @@
 ---
-description: "从 npx dowse analyze 到深入排查"
+description: "从 npx dowsing analyze 到深入排查"
 ---
 
 # 快速开始
@@ -11,7 +11,7 @@ description: "从 npx dowse analyze 到深入排查"
 - 一个 TypeScript 代码库（monorepo 或单包都可以）
 
 ::: warning 浅克隆下无法工作
-用 `git clone --depth 1`，或大多数 CI 的默认设置，历史会被截断，改动频率、hotspot 和耦合就全都是错的。dowse 会检测并警告，但它打印的数字不可信。在 CI 中请设置 `fetch-depth: 0`。
+用 `git clone --depth 1`，或大多数 CI 的默认设置，历史会被截断，改动频率、hotspot 和耦合就全都是错的。dowsing 会检测并警告，但它打印的数字不可信。在 CI 中请设置 `fetch-depth: 0`。
 :::
 
 ## 跑起来
@@ -19,7 +19,7 @@ description: "从 npx dowse analyze 到深入排查"
 无需安装。
 
 ```bash
-npx dowse analyze
+npx dowsing analyze
 ```
 
 几秒之内你会得到这样的输出——2,238 个文件、3,920 个提交的 monorepo 约需 7 秒。
@@ -44,7 +44,7 @@ npx dowse analyze
   🔗 @acme/admin-web ↔ @acme/customer-web — 无依赖却一起改动了 91 次
 ```
 
-完整结果同时写入 `.dowse/dowse.json`。
+完整结果同时写入 `.dowsing/dowsing.json`。
 
 ::: tip 为什么要打印排除了什么
 每次运行都会声明剔除了合并提交、bot 提交和纯格式化提交。悄悄排除会让你把输出读成「全部分析过了」——而一个你看不出范围的数字，是无法据以行动的。
@@ -57,7 +57,7 @@ npx dowse analyze
 出现隐藏耦合时，去看背后到底是什么。
 
 ```bash
-npx dowse why @acme/admin-web @acme/customer-web
+npx dowsing why @acme/admin-web @acme/customer-web
 ```
 
 ```
@@ -74,7 +74,7 @@ npx dowse why @acme/admin-web @acme/customer-web
 ### 那个改动频率是真的吗？
 
 ```bash
-npx dowse analyze --verify-churn
+npx dowsing analyze --verify-churn
 ```
 
 它比对 AST，把真实修改与重命名、格式化区分开。
@@ -90,7 +90,7 @@ npx dowse analyze --verify-churn
 ### 这个文件为什么复杂？
 
 ```bash
-npx dowse health --file src/foo.ts
+npx dowsing health --file src/foo.ts
 ```
 
 ```
@@ -107,7 +107,7 @@ LoC 基线是 10.0，health 却是 4.9——一个短小但密集的文件。只
 ### 知识集中在哪里？
 
 ```bash
-npx dowse knowledge
+npx dowsing knowledge
 ```
 
 按包给出 bus factor，以及主要开发者离开后会有多少文件无人负责。
@@ -117,13 +117,13 @@ npx dowse knowledge
 没有需要注册的东西。代理本来就能执行 CLI，而接口只有一条命令。
 
 ```bash
-npx dowse --help
+npx dowsing --help
 ```
 
 再装上可选的 Agent Skill，代理就知道什么时候该用它，以及怎么读这些数字：
 
 ```bash
-gh skill install yhay81/dowse dowse --agent claude-code --scope user
+gh skill install yhay81/dowsing dowsing --agent claude-code --scope user
 ```
 
 之后就可以在会话中直接问「这个仓库接下来该重构哪里？」，得到基于分析结果的回答。参见[编码代理集成](./agents)。
@@ -131,7 +131,7 @@ gh skill install yhay81/dowse dowse --agent claude-code --scope user
 ## 确认重构是否奏效
 
 ```bash
-npx dowse diff origin/main
+npx dowsing diff origin/main
 ```
 
 它会在两个版本上重新测量每个变更文件，报告复杂度实际的变化。

@@ -1,14 +1,14 @@
-# dowse — PR のリスク評価をコメントする
+# dowsing — PR のリスク評価をコメントする
 #
 # ⚠️ fetch-depth: 0 が必須です。
-#    dowse は git 履歴から変更頻度を計算するため、shallow clone では
+#    dowsing は git 履歴から変更頻度を計算するため、shallow clone では
 #    churn / hotspot / coupling がすべて壊れます（docs/09-pitfalls.md #8）。
 #    浅い履歴を検出した場合は警告を出しますが、結果は信用できません。
 #
-# dowse は git 履歴と TypeScript のソースだけを読みます。対象リポジトリの
+# dowsing は git 履歴と TypeScript のソースだけを読みます。対象リポジトリの
 # node_modules は要らないので、依存のインストールは不要です。
 
-name: dowse
+name: dowsing
 
 on:
   pull_request:
@@ -31,12 +31,12 @@ jobs:
 
       - name: Assess PR risk
         run: |
-          npx dowse diff origin/${{ github.base_ref }} --markdown > dowse-report.md
-          cat dowse-report.md >> $GITHUB_STEP_SUMMARY
+          npx dowsing diff origin/${{ github.base_ref }} --markdown > dowsing-report.md
+          cat dowsing-report.md >> $GITHUB_STEP_SUMMARY
 
       # 移動する major タグを打たないリポジトリなので、パッチまで固定する
       - name: Comment on PR
         uses: marocchino/sticky-pull-request-comment@v3.0.5
         with:
-          header: dowse
-          path: dowse-report.md
+          header: dowsing
+          path: dowsing-report.md
