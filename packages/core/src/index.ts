@@ -120,7 +120,7 @@ export {
 } from "./explain-target.js";
 export {
   SCHEMA_VERSION,
-  yacsReportSchema,
+  dowseReportSchema,
   workspaceSchema,
   workspacePackageSchema,
   metaSchema,
@@ -133,13 +133,29 @@ export {
   packageCouplingSchema,
   fileCouplingSchema,
   findingSchema,
-  type YacsReport,
-  type YacsWorkspace,
-  type YacsFileEntry,
-  type YacsPackageCoupling,
-  type YacsFinding,
-  type YacsFileHealth,
-  type YacsSmell,
-  type YacsAuthor,
+  type DowseReport,
+  type DowseWorkspace,
+  type DowseFileEntry,
+  type DowsePackageCoupling,
+  type DowseFinding,
+  type DowseFileHealth,
+  type DowseSmell,
+  type DowseAuthor,
 } from "./model/schema.js";
 export { buildReport, type BuildReportOptions } from "./report.js";
+export {
+  evaluateGate,
+  type GateThresholds,
+  type GateViolation,
+  type GateResult,
+} from "./ci/gate.js";
+export {
+  assessDiff,
+  changedFilesBetween,
+  renderDiffMarkdown,
+  type DiffAssessment,
+  type ChangedFileRisk,
+  type CoupledButUntouched,
+  type AssessDiffOptions,
+} from "./ci/diff.js";
+export { toSarif, type SarifOptions } from "./ci/sarif.js";

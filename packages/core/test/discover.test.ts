@@ -22,11 +22,11 @@ describe("discoverWorkspace", () => {
     expect(app?.private).toBe(true);
   });
 
-  it("yacs 自身（pnpm workspace）を発見できる", async () => {
+  it("dowse 自身（pnpm workspace）を発見できる", async () => {
     const ws = await discoverWorkspace(join(here, "../../.."));
     expect(ws.manager).toBe("pnpm");
     expect(ws.packages.length).toBeGreaterThanOrEqual(4);
-    expect(ws.packages.map((p) => p.name)).toContain("@yacs/core");
+    expect(ws.packages.map((p) => p.name)).toContain("@dowse/core");
   });
 
   it("ワークスペース定義がなければ単一パッケージとして扱う", async () => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { YacsReport } from "@yacs/core";
+import type { DowseReport } from "@dowse/core";
 import { extractJson, runClaudeCli, type RunResult } from "./executor.js";
 
 /**
@@ -43,7 +43,7 @@ export interface DiagnosisRecord extends Diagnosis {
 
 export interface DiagnoseOptions {
   rootDir: string;
-  report: YacsReport;
+  report: DowseReport;
   /** 診断する hotspot 上位件数（既定 3。コストが比例するので小さく） */
   top?: number;
   model?: string;
@@ -60,7 +60,7 @@ const OUTPUT_CONTRACT = `
   "cautions": ["慎重に扱うべき箇所"]
 }`.trim();
 
-function buildPrompt(file: YacsReport["files"][number]): string {
+function buildPrompt(file: DowseReport["files"][number]): string {
   const churn = file.churn;
   const verification = file.churnVerification;
   const metricLines = [

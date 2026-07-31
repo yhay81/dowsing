@@ -1,22 +1,22 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import type { ComplexityProxy, YacsReport } from "@yacs/core";
-import { buildReport, explainPair, verifyChurn } from "@yacs/core";
+import type { ComplexityProxy, DowseReport } from "@dowse/core";
+import { buildReport, explainPair, verifyChurn } from "@dowse/core";
 
 /**
- * @yacs/mcp — yacs の解析結果をコーディングエージェントへ公開する MCP サーバ。
+ * @dowse/mcp — dowse の解析結果をコーディングエージェントへ公開する MCP サーバ。
  * エージェントが第一の消費者（docs/00-vision.md 賭け 4）。
  *
  * tools:
- * - yacs_hotspots: hotspot 上位 N 件（「次にどこを直すべきか」）
- * - yacs_file_metrics: 特定ファイルのメトリクス内訳（式の透明性）
- * - yacs_refresh: 解析キャッシュを破棄して再解析
+ * - dowse_hotspots: hotspot 上位 N 件（「次にどこを直すべきか」）
+ * - dowse_file_metrics: 特定ファイルのメトリクス内訳（式の透明性）
+ * - dowse_refresh: 解析キャッシュを破棄して再解析
  */
 
-export const MCP_SERVER_NAME = "yacs" as const;
+export const MCP_SERVER_NAME = "dowse" as const;
 
-export interface YacsMcpOptions {
+export interface DowseMcpOptions {
   rootDir: string;
   since?: string;
   complexity?: ComplexityProxy;
@@ -32,7 +32,7 @@ function textResult(value: unknown): TextResult {
 }
 
 /** 正直さ原則: 除外件数・期間などの解析条件を毎回応答に添える */
-function analysisNote(report: YacsReport): Record<string, unknown> {
+function analysisNote(report: DowseReport): Record<string, unknown> {
   return {
     complexityProxy: report.config.complexity,
     git:
@@ -48,9 +48,9 @@ function analysisNote(report: YacsReport): Record<string, unknown> {
   };
 }
 
-export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
-  let cached: Promise<YacsReport> | null = null;
-  const getReport = (): Promise<YacsReport> => {
+export function createDowseMcpServer(options: DowseMcpOptions): McpServer {
+  let cached: Promise<DowseReport> | null = null;
+  const getReport = (): Promise<DowseReport> => {
     cached ??= buildReport(options.rootDir, {
       ...(options.since !== undefined ? { since: options.since } : {}),
       ...(options.complexity !== undefined
@@ -63,7 +63,7 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   const server = new McpServer({ name: MCP_SERVER_NAME, version: "0.0.0" });
 
   server.registerTool(
-    "yacs_hotspots",
+    "dowse_hotspots",
     {
       title: "Hotspot ranking",
       description:
@@ -93,7 +93,7 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
-    "yacs_file_metrics",
+    "dowse_file_metrics",
     {
       title: "File metrics breakdown",
       description:
@@ -120,7 +120,7 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
-    "yacs_hidden_coupling",
+    "dowse_hidden_coupling",
     {
       title: "Hidden coupling between packages",
       description:
@@ -160,14 +160,14 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
-    "yacs_explain_coupling",
+    "dowse_explain_coupling",
     {
       title: "Explain why two targets co-change",
       description:
         "2 つの対象（パッケージ名 / ファイルパス / ディレクトリ）が「なぜ」一緒に変更されるのかを説明する。" +
         "実際に共変更しているファイルの組・関与ファイル・代表コミットを返すので、" +
         "結合の実体（コピーされたコード、暗黙のプロトコル、共通パターン）を特定できる。" +
-        "yacs_hidden_coupling で見つけたペアの調査に使う。",
+        "dowse_hidden_coupling で見つけたペアの調査に使う。",
       inputSchema: {
         a: z.string().describe("パッケージ名 / ファイルパス / ディレクトリ"),
         b: z.string().describe("パッケージ名 / ファイルパス / ディレクトリ"),
@@ -192,7 +192,7 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
-    "yacs_verify_churn",
+    "dowse_verify_churn",
     {
       title: "Verify whether churn is real",
       description:
@@ -244,7 +244,7 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
-    "yacs_package_risk",
+    "dowse_package_risk",
     {
       title: "Package risk profile",
       description:
@@ -285,7 +285,7 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
-    "yacs_health_breakdown",
+    "dowse_health_breakdown",
     {
       title: "Code Health breakdown for a file",
       description:
@@ -320,7 +320,7 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
-    "yacs_findings",
+    "dowse_findings",
     {
       title: "Synthesized findings",
       description:
@@ -340,7 +340,7 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
-    "yacs_refresh",
+    "dowse_refresh",
     {
       title: "Refresh analysis",
       description: "解析キャッシュを破棄して次回のクエリで再解析する。",
@@ -356,9 +356,9 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   return server;
 }
 
-/** stdio transport で MCP サーバを起動する（`yacs mcp` から呼ばれる） */
-export async function startYacsMcpStdio(options: YacsMcpOptions): Promise<void> {
-  const server = createYacsMcpServer(options);
+/** stdio transport で MCP サーバを起動する（`dowse mcp` から呼ばれる） */
+export async function startDowseMcpStdio(options: DowseMcpOptions): Promise<void> {
+  const server = createDowseMcpServer(options);
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

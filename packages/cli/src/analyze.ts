@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import type { ComplexityProxy, YacsReport } from "@yacs/core";
-import { buildReport } from "@yacs/core";
+import type { ComplexityProxy, DowseReport } from "@dowse/core";
+import { buildReport } from "@dowse/core";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
 
@@ -47,7 +47,7 @@ export async function analyzeToReport(
   dir: string,
   opts: CommonOptions,
   quiet: boolean,
-): Promise<YacsReport> {
+): Promise<DowseReport> {
   return buildReport(dir, {
     toolVersion: TOOL_VERSION,
     ...(opts.since !== undefined ? { since: opts.since } : {}),
@@ -73,7 +73,7 @@ function pct(v: number): string {
   return `${Math.round(v * 100)}pct`;
 }
 
-function hotspotTable(report: YacsReport, top: number): Table {
+function hotspotTable(report: DowseReport, top: number): Table {
   const verified = report.files.some((f) => f.churnVerification !== null);
   const columns = [
     { name: "#", alignment: "right" as const },
@@ -115,7 +115,7 @@ function hotspotTable(report: YacsReport, top: number): Table {
 }
 
 /** 偽 churn の検証結果を要約する（正直さ: 何をどう除外したかを示す） */
-function printChurnVerification(report: YacsReport): void {
+function printChurnVerification(report: DowseReport): void {
   const verified = report.files.filter((f) => f.churnVerification !== null);
   if (verified.length === 0) return;
 
@@ -182,7 +182,7 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 function couplingTable(
-  rows: NonNullable<YacsReport["coupling"]>["packages"],
+  rows: NonNullable<DowseReport["coupling"]>["packages"],
 ): Table {
   const table = new Table({
     columns: [
@@ -208,7 +208,7 @@ function couplingTable(
   return table;
 }
 
-function printFindings(report: YacsReport, limit: number): void {
+function printFindings(report: DowseReport, limit: number): void {
   if (report.findings.length === 0) return;
   console.log(pc.bold("\n📌 Top findings (where to look first):"));
   for (const f of report.findings.slice(0, limit)) {
@@ -235,7 +235,7 @@ export async function runAnalyze(
     return;
   }
 
-  const outPath = resolve(dir, opts.out ?? join(".yacs", "yacs.json"));
+  const outPath = resolve(dir, opts.out ?? join(".dowse", "dowse.json"));
   await mkdir(dirname(outPath), { recursive: true });
   await writeFile(outPath, `${JSON.stringify(report, null, 2)}\n`);
 
@@ -245,7 +245,7 @@ export async function runAnalyze(
     workspace.tools.nx ? "Nx" : null,
   ].filter((t): t is string => t !== null);
   console.log(
-    `\n${pc.bold("yacs")} — workspace: ${pc.cyan(workspace.manager)}` +
+    `\n${pc.bold("dowse")} — workspace: ${pc.cyan(workspace.manager)}` +
       (tools.length > 0 ? ` (${tools.join(", ")})` : "") +
       ` / packages: ${pc.bold(String(workspace.packages.length))}` +
       ` / files: ${pc.bold(String(report.files.length))}`,
@@ -330,7 +330,7 @@ export async function runReport(
 ): Promise<void> {
   const { renderHtmlReport } = await import("./report-html.js");
   const report = await analyzeToReport(dir, opts, false);
-  const outPath = resolve(dir, opts.out ?? join(".yacs", "report.html"));
+  const outPath = resolve(dir, opts.out ?? join(".dowse", "report.html"));
   await mkdir(dirname(outPath), { recursive: true });
   await writeFile(outPath, renderHtmlReport(report));
   console.log(`\n${pc.bold("report:")} ${outPath}`);

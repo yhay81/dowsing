@@ -10,11 +10,12 @@ import {
 import { runWhy } from "./why.js";
 import { runDiagnose, runFix } from "./loop.js";
 import { runHealth, runKnowledge } from "./knowledge.js";
+import { runCheck, runDiff } from "./ci.js";
 
 const program = new Command();
 
 program
-  .name("yacs")
+  .name("dowse")
   .description(
     "Behavioral code analysis for TypeScript monorepos — hotspot / coupling / risk",
   )
@@ -41,7 +42,7 @@ const verifyChurnOption = [
 
 program
   .command("analyze")
-  .description("ワークスペースを解析して yacs.json を生成し、要約を表示する")
+  .description("ワークスペースを解析して dowse.json を生成し、要約を表示する")
   .argument("[dir]", "解析対象ディレクトリ", ".")
   .option(...sinceOption)
   .option(...untilOption)
@@ -50,8 +51,8 @@ program
   .option(...minSharedOption)
   .option(...verifyChurnOption)
   .option("--top <n>", "表示する hotspot 件数", "10")
-  .option("--out <path>", "yacs.json の出力先（既定: .yacs/yacs.json)")
-  .option("--json", "yacs.json を標準出力へ（ファイルは書かない）", false)
+  .option("--out <path>", "dowse.json の出力先（既定: .dowse/dowse.json)")
+  .option("--json", "dowse.json を標準出力へ（ファイルは書かない）", false)
   .action(runAnalyze);
 
 program
@@ -85,8 +86,8 @@ program
     "after",
     `
 例:
-  $ yacs coupling --hidden               # 依存のない共変更だけを見る
-  $ yacs coupling --hidden --min-degree 15   # 閾値を下げて見落としを拾う`,
+  $ dowse coupling --hidden               # 依存のない共変更だけを見る
+  $ dowse coupling --hidden --min-degree 15   # 閾値を下げて見落としを拾う`,
   )
   .action(runCoupling);
 
@@ -116,8 +117,8 @@ program
     "after",
     `
 例:
-  $ yacs health                        # パッケージ別 + 最悪ファイルの内訳
-  $ yacs health --file src/foo.ts      # 1 ファイルの減点内訳を詳しく`,
+  $ dowse health                        # パッケージ別 + 最悪ファイルの内訳
+  $ dowse health --file src/foo.ts      # 1 ファイルの減点内訳を詳しく`,
   )
   .action(runHealth);
 
@@ -138,8 +139,8 @@ program
     "after",
     `
 例:
-  $ yacs why @acme/admin-web @acme/doctor-web
-  $ yacs why packages/ui src/api --since "6 months ago"`,
+  $ dowse why @acme/admin-web @acme/doctor-web
+  $ dowse why packages/ui src/api --since "6 months ago"`,
   )
   .action(runWhy);
 
@@ -150,7 +151,7 @@ program
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
-  .option("--out <path>", "出力先（既定: .yacs/report.html）")
+  .option("--out <path>", "出力先（既定: .dowse/report.html）")
   .action(runReport);
 
 program
@@ -190,15 +191,63 @@ program
 安全弁:
   - 未コミットの変更があると実行しません
   - 作業は専用ブランチに隔離されます
-  - 型チェックとテストは yacs 側で実行して検証します（エージェントの自己申告に依存しません）
+  - 型チェックとテストは dowse 側で実行して検証します（エージェントの自己申告に依存しません）
   - 検証に失敗した変更、上限を超える変更は破棄されます
   - 既定は dry-run です。適用するには --apply を付けてください
 
 例:
-  $ yacs fix                          # 最上位の hotspot を dry-run で試す
-  $ yacs fix src/foo.ts --apply       # 特定ファイルを直して残す`,
+  $ dowse fix                          # 最上位の hotspot を dry-run で試す
+  $ dowse fix src/foo.ts --apply       # 特定ファイルを直して残す`,
   )
   .action(runFix);
+
+program
+  .command("check")
+  .description(
+    "品質ゲート。指定した閾値に違反があれば非ゼロ終了する（CI 向け）",
+  )
+  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .option(...sinceOption)
+  .option(...complexityOption)
+  .option("--min-file-health <n>", "ファイル health の下限")
+  .option("--min-package-health <n>", "パッケージ health の下限")
+  .option("--max-hotspot <n>", "hotspot スコアの上限（0-1）")
+  .option("--min-bus-factor <n>", "パッケージ bus factor の下限")
+  .option("--max-hidden-coupling <n>", "隠れた結合の件数上限")
+  .option("--sarif <path>", "SARIF を出力（GitHub Code Scanning 用）")
+  .option("--json", "JSON を標準出力へ", false)
+  .addHelpText(
+    "after",
+    `
+既定では何も検査しません。閾値を明示的に指定したものだけを見ます。
+導入時はまず現状を測り、達成可能な値から少しずつ締めることを推奨します。
+
+例:
+  $ dowse check --min-file-health 3
+  $ dowse check --min-bus-factor 2 --sarif dowse.sarif`,
+  )
+  .action(runCheck);
+
+program
+  .command("diff")
+  .description(
+    "base からの変更がリスクの高い場所に触れているかを評価する（PR 向け）",
+  )
+  .argument("<base>", "比較元（ブランチ名 / コミット / origin/main など）")
+  .option("--cwd <path>", "解析対象ディレクトリ", ".")
+  .option("--head <ref>", "比較先（既定: HEAD）")
+  .option(...sinceOption)
+  .option("--markdown", "PR コメント用の Markdown を標準出力へ", false)
+  .option("--out <path>", "Markdown をファイルへ出力")
+  .option("--json", "JSON を標準出力へ", false)
+  .addHelpText(
+    "after",
+    `
+例:
+  $ dowse diff origin/main
+  $ dowse diff origin/main --markdown        # PR コメント用`,
+  )
+  .action(runDiff);
 
 program
   .command("mcp")
@@ -207,8 +256,8 @@ program
   .option(...sinceOption)
   .option(...complexityOption)
   .action(async (dir: string, opts: { since?: string; complexity?: string }) => {
-    const { startYacsMcpStdio } = await import("@yacs/mcp");
-    await startYacsMcpStdio({
+    const { startDowseMcpStdio } = await import("@dowse/mcp");
+    await startDowseMcpStdio({
       rootDir: dir,
       ...(opts.since !== undefined ? { since: opts.since } : {}),
       ...(opts.complexity === "cyclomatic" || opts.complexity === "cognitive"

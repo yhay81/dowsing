@@ -1,7 +1,7 @@
 {
-  "name": "@yacs/mcp",
+  "name": "@dowse/mcp",
   "version": "0.0.0",
-  "description": "yacs MCP server — expose analysis results as tools for coding agents (Phase 1)",
+  "description": "dowse MCP server — expose analysis results as tools for coding agents (Phase 1)",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "@yacs/core": "workspace:*",
+    "@dowse/core": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

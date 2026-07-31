@@ -37,7 +37,7 @@ async function commit(
 }
 
 beforeAll(async () => {
-  repo = await mkdtemp(join(tmpdir(), "yacs-git-test-"));
+  repo = await mkdtemp(join(tmpdir(), "dowse-git-test-"));
   git(["init", "-b", "main"]);
   git(["config", "user.name", "Alice"]);
   git(["config", "user.email", "alice@example.com"]);

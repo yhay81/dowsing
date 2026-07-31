@@ -1,7 +1,7 @@
 {
-  "name": "@yacs/agent",
+  "name": "@dowse/agent",
   "version": "0.0.0",
-  "description": "yacs layer 2/3 — LLM diagnosis and the measure→fix→verify closed loop (Phase 4)",
+  "description": "dowse layer 2/3 — LLM diagnosis and the measure→fix→verify closed loop (Phase 4)",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -19,7 +19,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@yacs/core": "workspace:*",
+    "@dowse/core": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -1,0 +1,49 @@
+# dowse — 品質ゲートと Code Scanning 連携
+#
+# ⚠️ fetch-depth: 0 が必須（docs/09-pitfalls.md #8）。
+#
+# 閾値の決め方: 最初から厳しくしないこと。
+#   1. まず `dowse check` を閾値なしで動かし、現状を測る
+#   2. 現状をわずかに下回る値から始める（今あるコードが落ちない水準）
+#   3. 改善に合わせて少しずつ締める
+# 導入直後に大量の違反で赤くなると、チームはゲートごと無効化してしまいます。
+
+name: dowse check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write # SARIF アップロードに必要
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Quality gate
+        run: |
+          npx dowse check \
+            --min-file-health 2.5 \
+            --sarif dowse.sarif
+
+      - name: Upload to Code Scanning
+        if: always() # ゲート失敗時も結果は見たい
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: dowse.sarif
+          category: dowse

@@ -1,6 +1,6 @@
 import type { PackageHotspot } from "./hotspot.js";
 import type { PackageCouplingEdge } from "./hidden-coupling.js";
-import type { YacsFileEntry } from "../model/schema.js";
+import type { DowseFileEntry } from "../model/schema.js";
 
 /**
  * findings: 単独のメトリクスではなく、複数の指標が重なった箇所を「まず見るべき場所」として合成する
@@ -28,7 +28,7 @@ export interface Finding {
 }
 
 export interface BuildFindingsInput {
-  files: YacsFileEntry[];
+  files: DowseFileEntry[];
   packages: PackageHotspot[];
   packageCoupling: PackageCouplingEdge[];
   /** 宣言のみで import されていないワークスペース依存 */

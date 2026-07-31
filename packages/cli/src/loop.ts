@@ -5,7 +5,7 @@ import {
   inspectWorkingTree,
   type DiagnosisRecord,
   type FixReport,
-} from "@yacs/agent";
+} from "@dowse/agent";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
 import { analyzeToReport, type CommonOptions } from "./analyze.js";

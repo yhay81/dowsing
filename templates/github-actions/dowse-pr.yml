@@ -1,0 +1,42 @@
+# dowse — PR のリスク評価をコメントする
+#
+# ⚠️ fetch-depth: 0 が必須です。
+#    dowse は git 履歴から変更頻度を計算するため、shallow clone では
+#    churn / hotspot / coupling がすべて壊れます（docs/09-pitfalls.md #8）。
+#    浅い履歴を検出した場合は警告を出しますが、結果は信用できません。
+
+name: dowse
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  risk-assessment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 全履歴が必要
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Assess PR risk
+        run: |
+          npx dowse diff origin/${{ github.base_ref }} --markdown > dowse-report.md
+          cat dowse-report.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Comment on PR
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: dowse
+          path: dowse-report.md

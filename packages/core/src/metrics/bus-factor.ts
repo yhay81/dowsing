@@ -12,7 +12,7 @@ import type { FileOwnership, OwnershipResult } from "./ownership.js";
  *   DOA_N(d,f) = DOA(d,f) / max_d' DOA(d',f)
  *   author(d,f) ⇔ DOA_N > 0.75 かつ DOA ≥ 3.293
  *
- * **yacs 独自: これをパッケージ粒度で計算する**。
+ * **dowse 独自: これをパッケージ粒度で計算する**。
  * 既存ツールはリポジトリ全体かファイル単位しか出さないため、
  * 「このパッケージは bus factor 1」という実務的に効く粒度が得られない。
  */
@@ -147,7 +147,7 @@ export interface PackageBusFactor extends BusFactorResult {
   package: string;
 }
 
-/** パッケージ単位で bus factor を計算する（yacs の差別化ポイント） */
+/** パッケージ単位で bus factor を計算する（dowse の差別化ポイント） */
 export function computePackageBusFactors(
   ownership: OwnershipResult,
   packageOfPath: (path: string) => string | null,

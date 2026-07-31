@@ -1,7 +1,7 @@
 {
-  "name": "@yacs/core",
+  "name": "@dowse/core",
   "version": "0.0.0",
-  "description": "yacs core analysis engine — workspace discovery, metrics, data model",
+  "description": "dowse core analysis engine — workspace discovery, metrics, data model",
   "type": "module",
   "license": "MIT",
   "exports": {
