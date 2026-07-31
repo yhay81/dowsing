@@ -8,6 +8,11 @@ export default defineConfig({
     plugins: ["typescript", "vitest"],
     // 型ありリントと型チェックを tsgolint（TypeScript Go）で回す。
     // これまで各パッケージで tsc を個別に叩いていたのを置き換える。
+    //
+    // ⚠️ 実行前に `vp run -r build` が要る。パッケージ間の型は
+    // dist/index.d.mts 経由で解決されるので、dist が無いと @dowse/core からの
+    // import がすべて any になり、TS7006 が大量に出る。
+    // ルートの check / typecheck スクリプトはビルドを前置している。
     options: {
       typeAware: true,
       typeCheck: true,
