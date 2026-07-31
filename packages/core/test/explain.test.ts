@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { explainCoupling } from "../src/metrics/explain.js";
 import { resolveTarget } from "../src/explain-target.js";
 import type { GitCommit, GitHistory } from "../src/git/types.js";
@@ -47,7 +47,13 @@ describe("explainCoupling", () => {
   ];
 
   it("最も一緒に変わるファイルの組を頻度順に返す", () => {
-    const result = explainCoupling(history(commits), "apps/a", "apps/b", inA, inB);
+    const result = explainCoupling(
+      history(commits),
+      "apps/a",
+      "apps/b",
+      inA,
+      inB,
+    );
     expect(result.sharedCommits).toBe(3);
     expect(result.revisionsA).toBe(4);
     expect(result.revisionsB).toBe(4);
@@ -66,7 +72,13 @@ describe("explainCoupling", () => {
   });
 
   it("関与ファイルと代表コミットを返す", () => {
-    const result = explainCoupling(history(commits), "apps/a", "apps/b", inA, inB);
+    const result = explainCoupling(
+      history(commits),
+      "apps/a",
+      "apps/b",
+      inA,
+      inB,
+    );
     expect(result.topFilesA[0]).toEqual({ path: "apps/a/nav.tsx", commits: 3 });
     expect(result.topFilesB.map((f) => f.path)).toEqual([
       "apps/b/nav.tsx",
@@ -121,7 +133,12 @@ describe("resolveTarget", () => {
   });
 
   it("既知のファイルパスは完全一致で解決する", () => {
-    const t = resolveTarget("packages/ui/src/index.ts", packages, paths, packageOfPath);
+    const t = resolveTarget(
+      "packages/ui/src/index.ts",
+      packages,
+      paths,
+      packageOfPath,
+    );
     expect(t.kind).toBe("file");
     expect(t.match("packages/ui/src/index.ts")).toBe(true);
     expect(t.match("packages/ui/src/other.ts")).toBe(false);

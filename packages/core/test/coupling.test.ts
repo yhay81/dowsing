@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   computeFileCoupling,
   computePackageCoupling,
@@ -6,6 +6,9 @@ import {
 import { classifyPackageCoupling } from "../src/metrics/hidden-coupling.js";
 import type { GitHistory, GitCommit } from "../src/git/types.js";
 import type { PackageGraph } from "../src/graph/package-graph.js";
+
+const byName = (a: string | undefined, b: string | undefined): number =>
+  (a ?? "").localeCompare(b ?? "");
 
 function commit(hash: string, paths: string[]): GitCommit {
   return {
@@ -89,7 +92,9 @@ describe("computeFileCoupling", () => {
     const packageOfPath = (p: string): string | null =>
       p.startsWith("a/") ? "@x/a" : p.startsWith("b/") ? "@x/b" : null;
     const commits = [
-      ...Array.from({ length: 6 }, (_, i) => commit(`s${i}`, ["a/f.ts", "b/f.ts"])),
+      ...Array.from({ length: 6 }, (_, i) =>
+        commit(`s${i}`, ["a/f.ts", "b/f.ts"]),
+      ),
       ...Array.from({ length: 6 }, (_, i) => commit(`solo${i}`, ["a/g.ts"])),
     ];
     const result = computePackageCoupling(history(commits), packageOfPath, {
@@ -100,7 +105,10 @@ describe("computeFileCoupling", () => {
   });
 
   it("巨大 changeset は coupling から除外し件数を報告する", () => {
-    const big = commit("big", Array.from({ length: 60 }, (_, i) => `f${i}.ts`));
+    const big = commit(
+      "big",
+      Array.from({ length: 60 }, (_, i) => `f${i}.ts`),
+    );
     const commits = [
       big,
       ...Array.from({ length: 5 }, (_, i) => commit(`s${i}`, ["a.ts", "b.ts"])),
@@ -166,11 +174,18 @@ describe("computePackageCoupling + classifyPackageCoupling", () => {
 
     const hidden = classified.hidden;
     expect(hidden).toHaveLength(1);
-    expect([hidden[0]?.a, hidden[0]?.b].sort()).toEqual(["@x/api", "@x/ui"]);
+    // 順序は保証されないので比較前に整列する（要素は string）
+    expect([hidden[0]?.a, hidden[0]?.b].sort(byName)).toEqual([
+      "@x/api",
+      "@x/ui",
+    ]);
     expect(hidden[0]?.dependencyDirection).toBeNull();
 
     const obvious = classified.edges.find((e) => e.kind === "obvious");
-    expect([obvious?.a, obvious?.b].sort()).toEqual(["@x/api", "@x/core"]);
+    expect([obvious?.a, obvious?.b].sort(byName)).toEqual([
+      "@x/api",
+      "@x/core",
+    ]);
     expect(obvious?.dependencyDirection).toBe("a->b");
   });
 

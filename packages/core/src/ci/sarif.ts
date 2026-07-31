@@ -75,7 +75,9 @@ const RULES: Record<string, Omit<SarifRule, "id">> = {
     fullDescription: {
       text: "検出された smell の重み付き合計でスコアを算出しています。式・閾値・重みはすべて公開されており、内訳から再現できます。",
     },
-    help: { text: "docs/04-metrics.md §E。`dowse health --file <path>` で減点内訳を表示。" },
+    help: {
+      text: "docs/04-metrics.md §E。`dowse health --file <path>` で減点内訳を表示。",
+    },
     defaultConfiguration: { level: "warning" },
     properties: { tags: ["maintainability"] },
   },

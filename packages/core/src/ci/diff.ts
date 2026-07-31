@@ -66,10 +66,7 @@ export async function changedFilesBetween(
     if (line.trim() === "") continue;
     const [added, removed, path] = line.split("\t");
     if (path === undefined) continue;
-    result.set(
-      path,
-      (Number(added) || 0) + (Number(removed) || 0),
-    );
+    result.set(path, (Number(added) || 0) + (Number(removed) || 0));
   }
   return result;
 }
@@ -137,7 +134,8 @@ export async function assessDiff(
     risky,
     touchedPackages: [...touchedPackages].sort(),
     missingCoupled,
-    hotspotTouches: risky.filter((r) => r.hotspotScore >= hotspotThreshold).length,
+    hotspotTouches: risky.filter((r) => r.hotspotScore >= hotspotThreshold)
+      .length,
   };
 }
 

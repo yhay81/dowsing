@@ -86,7 +86,8 @@ export async function detectExecutor(): Promise<ExecutorAvailability> {
   ) {
     return {
       kind: "api",
-      detail: "ANTHROPIC_API_KEY を使用します（診断のみ。修正実行は Claude Code が必要）。",
+      detail:
+        "ANTHROPIC_API_KEY を使用します（診断のみ。修正実行は Claude Code が必要）。",
     };
   }
   return {
@@ -125,15 +126,14 @@ export function runClaudeCli(options: RunOptions): Promise<RunResult> {
     child.stdout.on("data", (c: Buffer) => out.push(c));
     child.stderr.on("data", (c: Buffer) => err.push(c));
 
-    const timeout = setTimeout(
-      () => {
-        child.kill("SIGTERM");
-        rejectPromise(
-          new Error(`claude の実行がタイムアウトしました (${options.timeoutMs ?? 600_000}ms)`),
-        );
-      },
-      options.timeoutMs ?? 600_000,
-    );
+    const timeout = setTimeout(() => {
+      child.kill("SIGTERM");
+      rejectPromise(
+        new Error(
+          `claude の実行がタイムアウトしました (${options.timeoutMs ?? 600_000}ms)`,
+        ),
+      );
+    }, options.timeoutMs ?? 600_000);
 
     child.on("error", (error) => {
       clearTimeout(timeout);

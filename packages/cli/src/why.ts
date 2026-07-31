@@ -74,10 +74,18 @@ function printExplanation(result: ExplainResult, top: number): void {
     ],
   });
   for (const f of result.topFilesA.slice(0, Math.ceil(top / 2))) {
-    involvement.addRow({ 側: "A", file: shorten(f.path, 60), commits: f.commits });
+    involvement.addRow({
+      側: "A",
+      file: shorten(f.path, 60),
+      commits: f.commits,
+    });
   }
   for (const f of result.topFilesB.slice(0, Math.ceil(top / 2))) {
-    involvement.addRow({ 側: "B", file: shorten(f.path, 60), commits: f.commits });
+    involvement.addRow({
+      側: "B",
+      file: shorten(f.path, 60),
+      commits: f.commits,
+    });
   }
   involvement.printTable();
 
@@ -86,7 +94,9 @@ function printExplanation(result: ExplainResult, top: number): void {
     const date = c.date.slice(0, 10);
     console.log(
       `  ${pc.dim(c.hash)} ${pc.dim(date)} ${c.subject}` +
-        pc.dim(` [A:${c.filesA.length} B:${c.filesB.length} files, ${c.author}]`),
+        pc.dim(
+          ` [A:${c.filesA.length} B:${c.filesB.length} files, ${c.author}]`,
+        ),
     );
   }
   console.log(

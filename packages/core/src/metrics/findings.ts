@@ -50,7 +50,9 @@ export function buildFindings(input: BuildFindingsInput): Finding[] {
   const topFiles = input.topFiles ?? 5;
 
   // 1. hotspot ファイル（score 上位）
-  for (const file of input.files.filter((f) => f.hotspot.score > 0).slice(0, topFiles)) {
+  for (const file of input.files
+    .filter((f) => f.hotspot.score > 0)
+    .slice(0, topFiles)) {
     findings.push({
       kind: "hotspot-file",
       target: file.path,

@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # dowse は git 履歴から変更頻度を出すので、自分自身を解析する
+          # ドッグフーディングのために全履歴が要る（docs/09-pitfalls.md #8）
+          fetch-depth: 0
+
+      # Vite+ が Node・パッケージマネージャ（bun）・ツールチェーンをまとめて用意する
+      - uses: voidzero-dev/setup-vp@v1
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: true
+
+      # 整形・リント・型チェック（oxfmt / oxlint / tsgolint）
+      - run: vp check
+
+      - run: vp run -r build
+      - run: vp run -r test
+
+      # 自分自身を解析する。過去にこれで実在のクラッシュを2件見つけている
+      - name: dowse で自分自身を解析する
+        run: node packages/cli/dist/bin.mjs analyze --verify-churn
+
+      - name: 品質ゲート
+        run: node packages/cli/dist/bin.mjs check

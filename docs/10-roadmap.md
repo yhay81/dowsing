@@ -4,6 +4,7 @@
 > 2026-07 改訂: エージェントファースト（MCP/skill を Phase 1 に前倒し）と閉ループ（旧非目標の昇格、Phase 4）を反映。[00-vision.md](./00-vision.md) の「2026年の前提」参照。
 
 ## 戦略の要約
+
 1. **再現容易な土台（hotspot 等）を最速で出す**が、それは差別化でないと自覚する。
 2. **MCP / Claude Code プラグインを Phase 1 から出す** — 第一の消費者はエージェント。可視化 SPA は後回し。
 3. 早期に**パッケージグラフ**と**型情報**という差別化軸を1つずつ載せる。
@@ -11,8 +12,11 @@
 5. 各フェーズの最後に「CodeScene/repowise/fallow との差」を検証する。
 
 ## Phase 0: 足場（基盤整備）
+
 **ゴール**: モノレポ雛形が動き、空の `dowse analyze` が通る。
+
 - pnpm workspace + Turborepo + tsdown + Vitest + changesets の構成（[06-stack.md](./06-stack.md)）。
+  ※ この構成は Phase 6 で **bun + Vite+** に統合した（後述「ツールチェーン統合」）。
 - `packages/core` / `cli` / `mcp` / `agent` のスケルトン（`web` は後送り、[05-architecture.md](./05-architecture.md)）。
 - `dowse.json` の zod スキーマ。
 - `examples/` にテスト用サンプルモノレポ。
@@ -23,7 +27,9 @@
 **完了条件**: `dowse analyze` がワークスペースを発見しパッケージ一覧を出す。
 
 ## Phase 1: MVP — Hotspot + エージェント統合（土台 × 第一の出力面）
+
 **ゴール**: `npx dowse` で hotspot ランキングが出て、**Claude Code から MCP 経由で聞ける**。
+
 - **git collector**: `git log --numstat -z` streaming パース。[09-pitfalls.md](./09-pitfalls.md) のチェックリスト（mailmap, bot除外, merge除外, リネーム検出, format除外, shallow警告）を**最初から**実装。
 - **AST collector（高速パス）**: oxc で LoC/cyclomatic/cognitive/関数境界。
 - **hotspot メトリクス**: churn × complexity、file→package 集約。
@@ -37,7 +43,9 @@
 **差別化チェック**: メトリクス自体は code-complexity と大差ない。エージェント統合の即時性で差をつけ、次フェーズで本丸へ。
 
 ## Phase 2: 差別化の核 — パッケージグラフ × 振る舞い ✅ 完了（2026-07-31）
+
 **ゴール**: 「リスク版 affected」と change coupling。dowse の看板。
+
 - **package graph collector**: workspace 設定（pnpm/npm/yarn/Nx/Turborepo）+ **oxc の import 情報**でパッケージ依存グラフ（宣言依存と実 import 依存を区別）。dependency-cruiser は PoC の結果、不採用（[06-stack.md](./06-stack.md)）。
 - **change coupling**: file/package 両粒度。Tornhill 方式（[04-metrics.md](./04-metrics.md)）。フィルタ実装。
 - **隠れた結合**: 依存グラフに辺がないのに共変更するパッケージ対を `hidden` として分類（`type-only` / `declared-only` / `obvious` と区別）。
@@ -49,6 +57,7 @@
 **ドッグフーディング結果**（kotobuki: 3,920 commits / 40 packages / 2,238 files, 解析 7 秒）: 隠れた結合を 8 件検出。3 つの Web アプリ（admin / doctor / patient）が相互に依存を持たないまま結合度 55–64% で共変更しており、構造に現れない結合の実例を確認。
 
 ## Phase 3: 偽 churn の除外 ✅ 完了（2026-07-31）
+
 **ゴール**: 「変更頻度」の質を検証し、hotspot ランキングの精度を上げる。
 
 > **当初計画からの変更**: 「ts-morph / `@typescript/api` による型依存グラフ」を主軸に据えていたが、
@@ -74,13 +83,16 @@
 コードは 1 行も変わっていないことを確認（誤判定なし）。
 
 ### バックログ入り: 型依存グラフ（シンボル単位）
+
 「型グラフに現れない結合」の検出は、現状 import ベース（oxc）のパッケージグラフで実用的に機能しており
 （Phase 2 でドッグフーディング済み）、シンボル単位まで降りる追加価値がコストに見合わない。
 `@typescript/api` の公開、または**ファイル粒度**の隠れた結合が必要になった時点で再検討する。
 なお oxc は `isType` フラグを返すため、**型のみの依存と値の依存の区別はすでにできている**。
 
 ## Phase 4: 閉ループ — 診断と修正の実行（`dowse fix`）✅ 完了（2026-07-31）
+
 **ゴール**: 計測 → LLM 診断 → エージェント修正 → 検証 → 改善幅の実測（[00-vision.md](./00-vision.md) 賭け 6）。
+
 - **実行基盤**: **Claude Code CLI へのサブプロセス委任**を採用（PoC の結果、[06-stack.md](./06-stack.md)）。
   Agent SDK ではなく CLI にした理由は、ユーザーが既に認証済みで API キーの追加設定が要らないこと、
   そして**実行コストが取得できる**こと（ROI を主張するツールにとって必須）。
@@ -103,7 +115,9 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 エージェントが「改善の余地なし」と判断して変更しなかった（$0.56）— 無理に変更しないのも正しい挙動。
 
 ## Phase 5: 社会的分析と透明な Code Health ✅ 完了（2026-07-31）
+
 **ゴール**: knowledge / bus factor と、全公開・分解可能なヘルススコア。
+
 - **ownership**: 追加行数ベースの main developer（blame の shallow ownership を避ける）、
   first authorship、minor contributors（< 5%）。mailmap 正規化と bot 除外が前提。
 - **bus factor**: Avelino et al. の DOA + 貪欲法を**パッケージ粒度**で（[02-foundations.md](./02-foundations.md) §4.3）。
@@ -115,6 +129,7 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 **完了条件**: 「このパッケージは bus factor 1」が出る。各ファイルの health が「どの smell が何点引いたか」まで追える。
 
 **ドッグフーディング結果**（kotobuki）:
+
 - **bus factor**: 40 パッケージすべてが 1（実質単独開発リポジトリなので計測として正しい）。
   off-boarding シミュレーションで「主要開発者が抜けると 40 パッケージが著者不在」と提示。
 - **Code Health**: `environment-guard.ts` は **LoC ベースライン 10.0 に対し health 4.9**。
@@ -122,9 +137,11 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
   減点内訳は関数名と行番号まで特定できる（例: `validateEnvironmentConfig (cognitive=50, L3)` で −3.00）。
 
 ## Phase 6: 統合・配布
+
 **ゴール**: エコシステムに乗る。
 
 ### CI 統合 ✅ 完了（2026-07-31）
+
 - **`dowse check`**: 品質ゲート。違反があれば非ゼロ終了。
   **既定では何も検査しない**（閾値を明示指定したものだけを見る）。
   導入直後に大量の違反で赤くなるとチームはゲートごと無効化してしまうため、
@@ -139,11 +156,37 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 - **GitHub Actions テンプレート**（[templates/github-actions/](../templates/github-actions/)）:
   `fetch-depth: 0` の必要性と、閾値の決め方（現状を測ってから締める）をコメントで明記。
 
+### ドキュメントサイト ✅ 完了（2026-07-31）
+
+**VitePress 2**（Vite 8 系）。`docs/` が唯一の情報源で、ビルド時に取り込む。
+一度 Astro Starlight に移したが、ツールチェーンを Vite+ に統合した結果、
+Vite 8 に乗る VitePress 2 のほうが土俵が揃うため戻した（Vite+ 自身のドキュメントも VitePress）。
+
+### ツールチェーン統合 ✅ 完了（2026-07-31）
+
+pnpm + Turborepo + tsdown + Vitest + oxlint の個別構成を、
+**bun + Vite+（`vp`）** に統合した。詳細と理由は [06-stack.md](./06-stack.md#dowse-自身のビルド構成)。
+
+移行そのものが実バグを 3 件出した。いずれも「新しい観測手段を入れたから見えた」もの:
+
+| 見つかった経緯                     | バグ                                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| bun へ移行したらテストが落ちた     | `discoverWorkspace` が bun ワークスペースを `npm-or-yarn` と誤判定（→ 検出を追加） |
+| 型ありリント（tsgolint）の初回実行 | `analyzeSource` が AST の span をコードポイント単位で扱い、絵文字で LoC がずれる   |
+| oxfmt 導入時に git がバイナリ判定  | ソース中の生の NUL バイトで `--numstat` が `-` を返し、3 ファイルの churn が欠落   |
+
+加えて `verifyWorkspace` が実行系を `pnpm` 決め打ちしていたのも直した
+（`packageManager` → ロックファイルの順に判定し、最後は npm に倒す）。
+
 ### 残作業
-- npm 公開（publint/attw 検証）、ドキュメントサイト。
+
+- npm 公開（publint/attw 検証）。リリース基盤（changesets の fixed 運用 +
+  Trusted Publishing）は整備済みで、あとは npmjs.com 側で
+  trusted publisher を設定するだけ。
 - **可視化 SPA（needs 実証時のみ）**: バックログから昇格判断。
 
 ## 優先順位の根拠
+
 - Phase 1 で「エージェントから聞ける hotspot ツール」、Phase 2 で「**モノレポ native のリスク可視化**」。ここまでで既存 OSS を一歩抜く。
 - Phase 3 で**入力データの質**を検証可能にした（偽 churn の除外）。当初は型情報を主軸に据えていたが、
   PoC の結果、より安く同じ目的（CodeScene の弱点を埋める）を達成できることが分かった。
@@ -151,6 +194,7 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 - Phase 5 は CodeScene の主要機能の透明版。parity を取りに行く。
 
 ## 実装から得た教訓（各フェーズのドッグフーディングより）
+
 - **実データに当てるまでバグは見つからない**。Phase 1 では 22 万ファイル走査とスタックオーバーフロー、
   Phase 2 では degree の過大評価（単独変更コミットが分母から漏れる）が、どれも実リポジトリで初めて露見した。
 - **ドリルダウン機能は検証装置でもある**。`dowse why` は「なぜ結合しているか」を出すために作ったが、
@@ -159,6 +203,7 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
   「動いた」と「正しい」は別。
 
 ## マイルストーンの検証軸（各フェーズ末）
+
 - [ ] 実在の TS モノレポ（中規模）で破綻なく完走するか
 - [ ] 出力が直感に合うか（既知の「やばいファイル」が上位に来るか）
 - [ ] エージェント（Claude Code）から実用的に使えるか（レスポンス速度・tool の粒度）
@@ -166,6 +211,7 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 - [ ] 計算式が docs で完全に追えるか（透明性原則）
 
 ## 確定事項（2026-07-31）
+
 - **名称: `dowse`**。ダウジング（地下の水脈を探り当てる）から。
   当初の仮称 `yacs`（Yet Another Crime Scene）は npm で使用済みだったこともあり改称した。
   「表に見えないものを探り当てる」という、隠れた結合・偽 churn・知識の偏りを含む

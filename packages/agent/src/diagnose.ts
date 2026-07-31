@@ -120,12 +120,16 @@ export async function diagnoseHotspots(
         maxTurns: 8,
       });
     } catch (error) {
-      log(`  ⚠ 診断に失敗: ${error instanceof Error ? error.message : "unknown"}`);
+      log(
+        `  ⚠ 診断に失敗: ${error instanceof Error ? error.message : "unknown"}`,
+      );
       continue;
     }
     totalCost += run.costUsd ?? 0;
     if (run.isError) {
-      log(`  ⚠ エージェントがエラーを返しました${run.stopReason === null ? "" : ` (${run.stopReason})`}`);
+      log(
+        `  ⚠ エージェントがエラーを返しました${run.stopReason === null ? "" : ` (${run.stopReason})`}`,
+      );
       continue;
     }
 

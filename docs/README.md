@@ -1,24 +1,24 @@
 # dowse ドキュメント
 
-> **dowse** = *Yet Another Crime Scene*（仮称）。CodeScene が切り拓いた **behavioral code analysis（振る舞いに基づくコード分析）** の問題を、**TS/TSX モノレポ**に特化して「より良く・透明に・OSS で」解くツール群。
+> **dowse** = _Yet Another Crime Scene_（仮称）。CodeScene が切り拓いた **behavioral code analysis（振る舞いに基づくコード分析）** の問題を、**TS/TSX モノレポ**に特化して「より良く・透明に・OSS で」解くツール群。
 
 このディレクトリは、構想・調査・設計・計画を集約する場所です。実装より先に「何を・なぜ・どう作るか」を固めます。
 
 ## 読む順番
 
-| # | ドキュメント | 内容 | 種別 |
-|---|---|---|---|
-| 00 | [00-vision.md](./00-vision.md) | ビジョン、解く問題、差別化の論点、非目標 | 方針 |
-| 01 | [01-codescene.md](./01-codescene.md) | CodeScene が何をしているか（＝問題空間のカタログ） | 調査 |
-| 02 | [02-foundations.md](./02-foundations.md) | 各メトリクスの学術的根拠と計算式 | 調査 |
-| 03 | [03-landscape.md](./03-landscape.md) | 競合・OSS の全体像と「空白地帯」 | 調査 |
-| 04 | [04-metrics.md](./04-metrics.md) | 我々が実装するメトリクス定義（採用する式・閾値） | 設計 |
-| 05 | [05-architecture.md](./05-architecture.md) | システム構成・データモデル・解析パイプライン | 設計 |
-| 06 | [06-stack.md](./06-stack.md) | 技術選定（採用ライブラリと理由） | 設計 |
-| 07 | [07-visualization.md](./07-visualization.md) | 可視化の設計 | 設計 |
-| 08 | [08-cli.md](./08-cli.md) | CLI の UX・コマンド設計 | 設計 |
-| 09 | [09-pitfalls.md](./09-pitfalls.md) | 履歴データの落とし穴と対策（実装前に必読） | 設計 |
-| 10 | [10-roadmap.md](./10-roadmap.md) | 段階的ロードマップと MVP の定義 | 計画 |
+| #   | ドキュメント                                 | 内容                                               | 種別 |
+| --- | -------------------------------------------- | -------------------------------------------------- | ---- |
+| 00  | [00-vision.md](./00-vision.md)               | ビジョン、解く問題、差別化の論点、非目標           | 方針 |
+| 01  | [01-codescene.md](./01-codescene.md)         | CodeScene が何をしているか（＝問題空間のカタログ） | 調査 |
+| 02  | [02-foundations.md](./02-foundations.md)     | 各メトリクスの学術的根拠と計算式                   | 調査 |
+| 03  | [03-landscape.md](./03-landscape.md)         | 競合・OSS の全体像と「空白地帯」                   | 調査 |
+| 04  | [04-metrics.md](./04-metrics.md)             | 我々が実装するメトリクス定義（採用する式・閾値）   | 設計 |
+| 05  | [05-architecture.md](./05-architecture.md)   | システム構成・データモデル・解析パイプライン       | 設計 |
+| 06  | [06-stack.md](./06-stack.md)                 | 技術選定（採用ライブラリと理由）                   | 設計 |
+| 07  | [07-visualization.md](./07-visualization.md) | 可視化の設計                                       | 設計 |
+| 08  | [08-cli.md](./08-cli.md)                     | CLI の UX・コマンド設計                            | 設計 |
+| 09  | [09-pitfalls.md](./09-pitfalls.md)           | 履歴データの落とし穴と対策（実装前に必読）         | 設計 |
+| 10  | [10-roadmap.md](./10-roadmap.md)             | 段階的ロードマップと MVP の定義                    | 計画 |
 
 ## 一行サマリ
 

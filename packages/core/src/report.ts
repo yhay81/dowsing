@@ -98,7 +98,9 @@ export async function buildReport(
         );
       }
     } catch {
-      log("  ⚠ git 履歴を取得できません（git リポジトリ外?）。churn なしで続行");
+      log(
+        "  ⚠ git 履歴を取得できません（git リポジトリ外?）。churn なしで続行",
+      );
       history = null;
     }
   }
@@ -235,20 +237,26 @@ export async function buildReport(
             complexityMinmax: 0,
           },
         },
-        churnVerification: ((): DowseReport["files"][number]["churnVerification"] => {
-          const v = verifications.get(f.path);
-          if (v === undefined) return null;
-          return {
-            rawCommits: v.rawCommits,
-            effectiveCommits: v.effectiveCommits,
-            effectiveRatio: v.effectiveRatio,
-            breakdown: v.breakdown,
-          };
-        })(),
+        churnVerification:
+          ((): DowseReport["files"][number]["churnVerification"] => {
+            const v = verifications.get(f.path);
+            if (v === undefined) return null;
+            return {
+              rawCommits: v.rawCommits,
+              effectiveCommits: v.effectiveCommits,
+              effectiveRatio: v.effectiveRatio,
+              breakdown: v.breakdown,
+            };
+          })(),
         health: ((): DowseReport["files"][number]["health"] => {
           const h = healths.get(f.path);
           if (h === undefined) {
-            return { score: 10, smells: [], locBaselineScore: 10, baselineDelta: 0 };
+            return {
+              score: 10,
+              smells: [],
+              locBaselineScore: 10,
+              baselineDelta: 0,
+            };
           }
           return {
             score: h.score,
@@ -345,7 +353,10 @@ export async function buildReport(
     config: {
       complexity,
       // 閾値と重みを出力に含める（透明性: スコアの再現に必要な情報をすべて残す）
-      healthThresholds: { ...DEFAULT_THRESHOLDS, ...options.health?.thresholds },
+      healthThresholds: {
+        ...DEFAULT_THRESHOLDS,
+        ...options.health?.thresholds,
+      },
       healthWeights: { ...DEFAULT_WEIGHTS, ...options.health?.weights },
     },
   };

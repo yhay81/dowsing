@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   computeFileHealth,
   aggregateHealthByPackage,
@@ -23,10 +23,7 @@ function fn(
   };
 }
 
-function file(
-  path: string,
-  overrides: Partial<ScannedFile> = {},
-): ScannedFile {
+function file(path: string, overrides: Partial<ScannedFile> = {}): ScannedFile {
   return {
     path,
     package: "@x/a",
@@ -62,7 +59,9 @@ describe("computeFileHealth", () => {
     );
     expect(smell).toBeDefined();
     expect(smell?.severity).toBeCloseTo(1);
-    expect(smell?.penalty).toBeCloseTo(DEFAULT_WEIGHTS["high-cognitive-complexity"]);
+    expect(smell?.penalty).toBeCloseTo(
+      DEFAULT_WEIGHTS["high-cognitive-complexity"],
+    );
     expect(smell?.threshold).toBe(DEFAULT_THRESHOLDS.cognitive);
     expect(smell?.value).toBe(45);
     // スコアは 10 − penalty の合計に一致する（再現可能）
@@ -135,7 +134,10 @@ describe("computeFileHealth", () => {
   it("閾値と重みを上書きできる", () => {
     const strict = computeFileHealth(
       file("f.ts", { functions: [fn("f", { cognitive: 10 })] }),
-      { thresholds: { cognitive: 5 }, weights: { "high-cognitive-complexity": 10 } },
+      {
+        thresholds: { cognitive: 5 },
+        weights: { "high-cognitive-complexity": 10 },
+      },
     );
     expect(strict.score).toBeLessThan(10);
     const smell = strict.smells[0];
@@ -160,9 +162,7 @@ describe("aggregateHealthByPackage", () => {
       file("big.ts", { loc: 900, functions: [fn("f", { cognitive: 60 })] }),
       file("small.ts", { loc: 100 }),
     ];
-    const healths = new Map(
-      files.map((f) => [f.path, computeFileHealth(f)]),
-    );
+    const healths = new Map(files.map((f) => [f.path, computeFileHealth(f)]));
     const [pkg] = aggregateHealthByPackage(files, healths);
     expect(pkg).toBeDefined();
     if (pkg === undefined) return;

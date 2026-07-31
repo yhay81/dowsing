@@ -11,42 +11,44 @@
 
 ## CodeScene の弱点（差別化の足場）
 
-| 弱点 | 内容 |
-|---|---|
-| ブラックボックス | Code Health の式・閾値非公開。学術検証は**Java のみ**。JS/TS の精度を裏付ける独立証拠なし |
+| 弱点                       | 内容                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ブラックボックス           | Code Health の式・閾値非公開。学術検証は**Java のみ**。JS/TS の精度を裏付ける独立証拠なし              |
 | LoC ベースラインと大差なし | ベンダー論文ですら「単純な LoC カウントが AUC 0.95、Code Health も 0.95」。25+ factor の付加価値に疑問 |
-| 相関どまり | Code Red 論文は逆因果・交絡を著者自身が認める。controlled 実験なし |
-| モノレポ後付け | リポジトリ単位設定。**パッケージ/workspace を一切モデル化しない**。フォルダの集まりとして扱う |
-| 型情報不使用 | TS 型システムを無視。「型リネームで churn が誇張される」弱点を自認 |
-| DX 摩擦 | ユーザー不満トップ3 = 学習曲線・CI 統合の手間・UX |
-| 価格/ロックイン | per-active-author €18-27/月。セルフホストは Enterprise のみ |
+| 相関どまり                 | Code Red 論文は逆因果・交絡を著者自身が認める。controlled 実験なし                                     |
+| モノレポ後付け             | リポジトリ単位設定。**パッケージ/workspace を一切モデル化しない**。フォルダの集まりとして扱う          |
+| 型情報不使用               | TS 型システムを無視。「型リネームで churn が誇張される」弱点を自認                                     |
+| DX 摩擦                    | ユーザー不満トップ3 = 学習曲線・CI 統合の手間・UX                                                      |
+| 価格/ロックイン            | per-active-author €18-27/月。セルフホストは Enterprise のみ                                            |
 
 ## 商用競合（振る舞い分析の4機能で評価）
 
-| ツール | Hotspot(churn×複雑度) | Temporal Coupling | Bus factor | Health トレンド | JS/TS | OSS |
-|---|---|---|---|---|---|---|
-| **CodeScene** | ✅ | ✅ | ✅ | ✅ | Strong | ❌ proprietary |
-| Teamscale (CQSE) | △ | ❌/不明 | △ | ✅ | Strong | ❌ |
-| SonarQube/Cloud | ❌ | ❌ | ❌ | △(静的のみ) | **Strong** | 🟡 Community |
-| Qlty (旧 Code Climate) | ⚠️要確認 | ❌ | ❌ | ⚠️ | Strong | 🟡 CLI |
-| Codacy / DeepSource / CodeFactor | ❌ | ❌ | ❌ | △ | Strong | ❌ |
-| NDepend / CodeMR | ❌ | ❌ | ❌ | △ | **NONE** | ❌ |
-| Sigrid (SIG) | ❌ | ❌ | ❌ | △ | Medium | ❌ |
+| ツール                           | Hotspot(churn×複雑度) | Temporal Coupling | Bus factor | Health トレンド | JS/TS      | OSS            |
+| -------------------------------- | --------------------- | ----------------- | ---------- | --------------- | ---------- | -------------- |
+| **CodeScene**                    | ✅                    | ✅                | ✅         | ✅              | Strong     | ❌ proprietary |
+| Teamscale (CQSE)                 | △                     | ❌/不明           | △          | ✅              | Strong     | ❌             |
+| SonarQube/Cloud                  | ❌                    | ❌                | ❌         | △(静的のみ)     | **Strong** | 🟡 Community   |
+| Qlty (旧 Code Climate)           | ⚠️要確認              | ❌                | ❌         | ⚠️              | Strong     | 🟡 CLI         |
+| Codacy / DeepSource / CodeFactor | ❌                    | ❌                | ❌         | △               | Strong     | ❌             |
+| NDepend / CodeMR                 | ❌                    | ❌                | ❌         | △               | **NONE**   | ❌             |
+| Sigrid (SIG)                     | ❌                    | ❌                | ❌         | △               | Medium     | ❌             |
 
 **用語の罠**: 各社の "hotspot" は意味が違う。Sigrid/Embold の hotspot = 静的負債密度（git 由来でない）、SonarQube "Security Hotspots" = 別概念。SonarQube は git **blame** を new-code/作者帰属に使うが **churn/temporal-coupling/hotspot ランキングはしない**（CodeScene の領域）。
 
 ## OSS / 直接競合（最重要）
 
 ### 振る舞い分析の中核
-| ツール | 言語/実装 | 機能 | TS native | 状態 | License |
-|---|---|---|---|---|---|
-| **code-maat** | Clojure/JVM | temporal coupling, churn, ownership, soc, age 等18種（**AST/複雑度なし、git-log のみ**） | 言語非依存 | 安定(2023) | GPL-3.0 |
-| **code-complexity** | TypeScript | **churn × 複雑度 hotspot**（sloc/cyclomatic/halstead）。coupling/health なし | ◎ | **stale(2022)** | MIT |
-| **@softarc/detective** | **TypeScript** | **hotspot(変更×複雑度) + change coupling + team alignment**。Tornhill 本に着想 | ◎ | 維持(2024, ★165) | MIT |
-| **fallow** | Rust/oxc | churn×複雑度 hotspot, ownership/bus factor, health trend, 循環依存, 重複。**型情報なし・temporal coupling なし** | ecosystem(npm) | 非常に活発(★3.6k, 2026) | MIT(静的)/有償(runtime) |
-| **repowise** | Python/tree-sitter | hotspots, ownership%, **co-change pairs**, bus factor, module health, **MCP対応**。multi-repo | Full tier | 活発(★2.3k, 2026) | AGPL+商用 |
+
+| ツール                 | 言語/実装          | 機能                                                                                                             | TS native      | 状態                    | License                 |
+| ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------- | ----------------------- | ----------------------- |
+| **code-maat**          | Clojure/JVM        | temporal coupling, churn, ownership, soc, age 等18種（**AST/複雑度なし、git-log のみ**）                         | 言語非依存     | 安定(2023)              | GPL-3.0                 |
+| **code-complexity**    | TypeScript         | **churn × 複雑度 hotspot**（sloc/cyclomatic/halstead）。coupling/health なし                                     | ◎              | **stale(2022)**         | MIT                     |
+| **@softarc/detective** | **TypeScript**     | **hotspot(変更×複雑度) + change coupling + team alignment**。Tornhill 本に着想                                   | ◎              | 維持(2024, ★165)        | MIT                     |
+| **fallow**             | Rust/oxc           | churn×複雑度 hotspot, ownership/bus factor, health trend, 循環依存, 重複。**型情報なし・temporal coupling なし** | ecosystem(npm) | 非常に活発(★3.6k, 2026) | MIT(静的)/有償(runtime) |
+| **repowise**           | Python/tree-sitter | hotspots, ownership%, **co-change pairs**, bus factor, module health, **MCP対応**。multi-repo                    | Full tier      | 活発(★2.3k, 2026)       | AGPL+商用               |
 
 ### 周辺
+
 - **git-of-theseus**（Python）: code age / line survival。hotspot なし。
 - **PyDriller**（Python）: MSR フレームワーク。自前実装の土台。
 - **truckfactor / Bus Factor Explorer**（Python）: bus factor だが**リポジトリ/ディレクトリ粒度**、パッケージ非対応。
@@ -54,6 +56,7 @@
 - **churn_vs_complexity**（Ruby gem）: churn×complexity、JS/TS は ESLint 経由。
 
 ### 静的 TS ツール（git 履歴を一切使わない）
+
 - **dependency-cruiser**（活発、MIT）: 依存グラフ + **アーキテクチャルールの CI 強制**。`cruise()` API。最も成熟。
 - **skott**（活発、MIT）: 依存グラフ + 未使用検出。**モノレポ resolver が最良**。
 - **madge**（停滞）: 循環依存。pnpm/alias で取りこぼし。
@@ -62,6 +65,7 @@
 - **syncpack / manypkg**: package.json の依存バージョン整合。
 
 ## モノレポツールは振る舞い分析を埋めない（確認済み）
+
 - **Nx affected**: git を「base→head の現在 diff」にしか使わない。churn/hotspot/coupling/health を**一切計算しない**。"affected" = ビルド対象であってリスク対象でない。
 - **Nx Cloud / Polygraph**: 解析は CI タスク（duration/cache/flaky）と**静的**な構造グラフ・conformance のみ。git 履歴リスク分析なし。
 - **Turborepo**: package graph + task graph + cache のみ。コード分析なし。
@@ -71,18 +75,23 @@
 ## 空白地帯（gap 仮説）
 
 ### gap-1: TS 型システムを使った依存・結合分析【最有力・最も模倣困難】
+
 既存ツールは**すべて構文/tree-sitter/regex ベースで型情報を使わない**。ts-morph / Compiler API でしか実現できない領域。Rust(oxc)/Python(tree-sitter) 勢が原理的に踏み込めない。型レベルの実依存 × 共変更で「隠れた結合」を高精度化、型リネーム由来の偽 churn を除外。
 
 ### gap-2: パッケージグラフ × git 履歴 =「リスク版 affected」
+
 Nx/Turborepo の affected は「ビルド対象」だけ。同じグラフに churn/coupling/health を載せ「この PR は hotspot パッケージに触れ、bus factor 1、3パッケージと隠れ結合」を PR 警告。Nx/Turborepo のグラフを**入力として再利用**。
 
 ### gap-3: 透明・再現可能・OSS な Code Health
+
 式・閾値・重みを**全公開**しキャリブレーション可能に。OSS 再実装は**存在しない**。eslint-plugin-sonarjs の Cognitive Complexity / FTA 等を土台に。
 
 ### gap-4: DX・CI・エージェント統合のファーストクラス化
+
 `npx` 一発・ゼロコンフィグ・JSON 出力・GitHub Actions テンプレート・**MCP サーバ標準装備**。fallow/repowise は MCP を持つが TS native でない。
 
 ### gap-5: モノレポ/workspace を第一級市民に
+
 pnpm/Nx/Turborepo の設定を直接読み、パッケージ境界・内部依存・公開 API を理解した上で分析。**bus factor / code-health trend を「パッケージ単位」で**出す（既存は全てリポジトリ or ファイル粒度）。
 
 ## 差別化にあたっての警告
@@ -93,10 +102,12 @@ pnpm/Nx/Turborepo の設定を直接読み、パッケージ境界・内部依�
 4. Code Health の ROI 金額換算・ACE 級 AI は proprietary で参入障壁が高い。初手はそこを狙わない。
 
 ## やるべき検証（実装前）
+
 - [ ] **repowise** と **fallow** と **@softarc/detective** を実際の TS モノレポで動かし、出力品質・型情報の扱い・モノレポ精度を確認。
 - [ ] dependency-cruiser の `cruise()` API でモノレポのパッケージグラフが期待通り取れるか PoC。
 
 ## Sources（主要）
+
 - https://github.com/fallow-rs/fallow / https://github.com/repowise-dev/repowise
 - https://github.com/angular-architects/detective / https://github.com/simonrenoult/code-complexity
 - https://github.com/adamtornhill/code-maat

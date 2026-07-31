@@ -121,7 +121,13 @@ export function aggregateHotspotsByPackage(
   const scoreByPath = new Map(hotspots.map((h) => [h.path, h.score]));
   const byPackage = new Map<
     string,
-    { files: number; loc: number; churnCommits: number; sum: number; weighted: number }
+    {
+      files: number;
+      loc: number;
+      churnCommits: number;
+      sum: number;
+      weighted: number;
+    }
   >();
   for (const file of files) {
     if (file.package === null) continue;

@@ -3,6 +3,7 @@
 > CLI ファースト。インストールから最初の洞察まで1コマンド。技術は commander v15（[06-stack.md](./06-stack.md)）。
 
 ## 設計原則
+
 - **ゼロコンフィグで動く**: `npx dowse` だけでカレントのモノレポを解析し、要約を出す。
 - **設定で深まる**: `dowse.config.ts` で閾値・除外・重みを上書き。
 - **合成可能**: `--json` で機械可読出力。Unix 哲学（パイプ可能）。
@@ -48,6 +49,7 @@ $ dowse why @acme/admin-web @acme/doctor-web
 （パッケージ名 → 完全一致パス → 前方一致の順に解決）。
 
 ## 主要オプション（共通）
+
 ```
 --cwd <path>          解析対象のルート（既定: カレント）
 --since <date|ref>    git 履歴の開始（既定: 12 months ago）
@@ -88,33 +90,38 @@ dowse v0.1.0 — behavioral code analysis for TS monorepos
 ```
 
 ## 設定ファイル（`dowse.config.ts`）
+
 ```ts
-import { defineConfig } from 'dowse'
+import { defineConfig } from "dowse";
 
 export default defineConfig({
-  since: '12 months ago',
-  exclude: ['**/*.generated.ts', '**/dist/**'],
+  since: "12 months ago",
+  exclude: ["**/*.generated.ts", "**/dist/**"],
   ignoreCommits: { authors: [/\[bot\]$/], messages: [/^chore: format/] },
-  complexity: 'cognitive',
-  thresholds: {        // すべて公開・上書き可（docs/04-metrics.md）
+  complexity: "cognitive",
+  thresholds: {
+    // すべて公開・上書き可（docs/04-metrics.md）
     cyclomaticWarning: 10,
     cognitiveWarning: 15,
     couplingMinShared: 5,
     couplingMinDegree: 0.3,
     maxChangesetSize: 50,
   },
-  health: {            // Code Health の重み（透明版）
+  health: {
+    // Code Health の重み（透明版）
     weights: { complexMethod: 1.0, deepNesting: 0.8, largeFile: 0.5 },
   },
-})
+});
 ```
 
 ## 終了コードと CI 連携
+
 - `dowse analyze --check` で閾値違反時に非ゼロ終了（quality gate）。
 - `--format sarif` で GitHub Code Scanning へ（後期）。
 - `dowse diff <base>..<head> --check` で「新規 hotspot / health 低下」を PR でブロック（後期）。
 
 ## MCP（`dowse mcp`）
+
 - stdio で MCP サーバ起動。公開する tool:
   - `dowse_findings(top?)` — 合成インサイト（エージェントの起点）✅
   - `dowse_hotspots(top?, package?)` — hotspot 上位 ✅
@@ -126,6 +133,7 @@ export default defineConfig({
 - Claude Code / Codex 等がコードベースのリスクを対話的にクエリできる。**competitive parity（fallow/repowise が保有）**。
 
 ## ヘルプ・発見性
+
 - `dowse --help` は要約。各サブコマンドに例を必ず付ける。
 - 初回実行時に「解析には git 履歴が必要」「shallow clone だと精度低下」を警告。
 - すべての指標表示に docs リンクを併記（透明性）。

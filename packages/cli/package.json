@@ -2,7 +2,6 @@
   "name": "dowse",
   "version": "0.0.0",
   "description": "Behavioral code analysis for TypeScript monorepos",
-  "type": "module",
   "license": "MIT",
   "bin": {
     "dowse": "./dist/bin.mjs"
@@ -10,11 +9,7 @@
   "files": [
     "dist"
   ],
-  "scripts": {
-    "build": "tsdown",
-    "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
-  },
+  "type": "module",
   "dependencies": {
     "@dowse/agent": "workspace:*",
     "@dowse/core": "workspace:*",
@@ -24,9 +19,7 @@
     "picocolors": "catalog:"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "tsdown": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }

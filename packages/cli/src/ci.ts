@@ -56,10 +56,7 @@ export async function runCheck(
   if (opts.sarif !== undefined) {
     const sarifPath = resolve(dir, opts.sarif);
     await mkdir(dirname(sarifPath), { recursive: true });
-    await writeFile(
-      sarifPath,
-      `${JSON.stringify(toSarif(report), null, 2)}\n`,
-    );
+    await writeFile(sarifPath, `${JSON.stringify(toSarif(report), null, 2)}\n`);
     if (!json) console.error(pc.dim(`  SARIF: ${sarifPath}`));
   }
 
@@ -129,7 +126,11 @@ export async function runDiff(
 ): Promise<void> {
   const dir = opts.cwd ?? ".";
   const json = opts.json ?? false;
-  const report = await analyzeToReport(dir, opts, json || opts.markdown === true);
+  const report = await analyzeToReport(
+    dir,
+    opts,
+    json || opts.markdown === true,
+  );
 
   const assessment = await assessDiff({
     rootDir: dir,
@@ -209,8 +210,6 @@ export async function runDiff(
           ),
       );
     }
-    console.log(
-      pc.dim("  変更が必要とは限りません。確認だけしてください。"),
-    );
+    console.log(pc.dim("  変更が必要とは限りません。確認だけしてください。"));
   }
 }

@@ -105,7 +105,11 @@ export function fingerprintSource(
       .sort();
     for (const key of keys) {
       const child = node[key];
-      if (typeof child === "string" || typeof child === "number" || typeof child === "boolean") {
+      if (
+        typeof child === "string" ||
+        typeof child === "number" ||
+        typeof child === "boolean"
+      ) {
         const encoded = `${key}=${String(child)}`;
         withNames.update(encoded);
         // 識別子ノードの name だけ構造ハッシュから外す（リネーム検出のため）。

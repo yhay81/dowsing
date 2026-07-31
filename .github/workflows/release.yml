@@ -1,0 +1,46 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Release PR の作成とタグ付け
+      pull-requests: write
+      id-token: write # npm Trusted Publishing (OIDC) と provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: voidzero-dev/setup-vp@v1
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: true
+          registry-url: https://registry.npmjs.org
+
+      - run: vp run -r build
+
+      # changeset が溜まっていれば Release PR を作り、
+      # その PR が main にマージされたら publish する
+      - uses: changesets/action@v1
+        with:
+          version: bun run changeset:version
+          publish: bunx changeset publish
+          title: "release: バージョンを上げる"
+          commit: "release: バージョンを上げる"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # NPM_TOKEN は置かない。置くと npm が OIDC ではなく
+          # 旧来のトークン経路に落ちて provenance が付かない

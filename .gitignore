@@ -1,10 +1,12 @@
 node_modules/
 dist/
-.turbo/
 coverage/
 *.log
 .DS_Store
 .dowse/
-site/src/content/docs/design/
-site/dist/
-site/.astro/
+# Vite+ のタスクキャッシュは node_modules/.vite/task-cache に入るので追加指定は不要
+
+# docs/ からビルド時に生成されるので追跡しない（唯一の情報源は repo の docs/）
+site/design/
+site/.vitepress/dist/
+site/.vitepress/cache/

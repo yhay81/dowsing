@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { DowseReport } from "@dowse/core";
 import { renderHtmlReport } from "../src/report-html.js";
 
@@ -24,7 +24,7 @@ const baseReport: DowseReport = {
   },
   workspace: {
     manager: "pnpm",
-    tools: { turborepo: true, nx: false },
+    tools: { turborepo: true, nx: false, vitePlus: false },
     packages: [
       {
         name: "@x/a",
@@ -166,9 +166,10 @@ describe("renderHtmlReport", () => {
   });
 
   it("埋め込みデータがそのままパースできる（</script> を壊さない）", () => {
-    const match = /<script type="application\/json" id="dowse-data">([\s\S]*?)<\/script>/.exec(
-      html,
-    );
+    const match =
+      /<script type="application\/json" id="dowse-data">([\s\S]*?)<\/script>/.exec(
+        html,
+      );
     expect(match).not.toBeNull();
     const parsed = JSON.parse(match?.[1] ?? "") as DowseReport;
     expect(parsed.files).toHaveLength(1);

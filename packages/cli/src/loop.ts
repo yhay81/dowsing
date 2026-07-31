@@ -55,9 +55,7 @@ export async function runDiagnose(
     return;
   }
   if (!json) {
-    console.log(
-      pc.bold(`\n診断対象 (hotspot 上位 ${targets.length} 件):`),
-    );
+    console.log(pc.bold(`\n診断対象 (hotspot 上位 ${targets.length} 件):`));
     for (const f of targets) console.log(`  - ${f.path}`);
     console.log(
       pc.dim(
@@ -81,9 +79,7 @@ export async function runDiagnose(
     return;
   }
   printDiagnoses(diagnoses);
-  console.log(
-    pc.dim(`\n合計コスト: $${totalCostUsd.toFixed(3)}`),
-  );
+  console.log(pc.dim(`\n合計コスト: $${totalCostUsd.toFixed(3)}`));
   console.log(
     pc.dim(
       "これは LLM の所見であり計測値ではありません。決定的メトリクスは docs/04-metrics.md を参照。",
@@ -100,7 +96,9 @@ function printDiagnoses(diagnoses: DiagnosisRecord[]): void {
   for (const d of diagnoses) {
     console.log(`\n${pc.bold(pc.cyan(d.path))}`);
     console.log(`  ${pc.bold("なぜ危険か:")} ${d.whyRisky}`);
-    console.log(`  ${pc.bold("見積もり:")} ${EFFORT_LABEL[d.estimatedEffort] ?? d.estimatedEffort}`);
+    console.log(
+      `  ${pc.bold("見積もり:")} ${EFFORT_LABEL[d.estimatedEffort] ?? d.estimatedEffort}`,
+    );
     if (d.refactorPlan.length > 0) {
       console.log(`  ${pc.bold("手順:")}`);
       for (const step of d.refactorPlan) {
@@ -201,7 +199,9 @@ function printFixReports(reports: FixReport[], dryRun: boolean): void {
             ? r.verification.tests.output
             : null;
       if (failedOutput !== null && failedOutput.trim() !== "") {
-        console.log(pc.dim(`  ${failedOutput.trim().split("\n").slice(-6).join("\n  ")}`));
+        console.log(
+          pc.dim(`  ${failedOutput.trim().split("\n").slice(-6).join("\n  ")}`),
+        );
       }
     }
     if (r.branch !== null) {
@@ -210,7 +210,9 @@ function printFixReports(reports: FixReport[], dryRun: boolean): void {
   }
 
   const totalCost = reports.reduce((sum, r) => sum + (r.costUsd ?? 0), 0);
-  const improved = reports.filter((r) => r.complexity?.improved === true).length;
+  const improved = reports.filter(
+    (r) => r.complexity?.improved === true,
+  ).length;
   console.log(
     pc.bold(
       `\n合計: ${reports.length} 件中 ${improved} 件で複雑度が改善 / コスト $${totalCost.toFixed(2)}`,
@@ -245,7 +247,8 @@ export async function runFix(
         `\n未コミットの変更が ${tree.dirtyFiles.length} 件あります。コミットまたは stash してから実行してください。`,
       ),
     );
-    for (const f of tree.dirtyFiles.slice(0, 5)) console.error(pc.dim(`  ${f}`));
+    for (const f of tree.dirtyFiles.slice(0, 5))
+      console.error(pc.dim(`  ${f}`));
     process.exitCode = 1;
     return;
   }
@@ -316,7 +319,9 @@ export async function runFix(
   }
 
   if (opts.json === true) {
-    process.stdout.write(`${JSON.stringify({ reports, diagnoses }, null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ reports, diagnoses }, null, 2)}\n`,
+    );
     return;
   }
   printFixReports(reports, dryRun);

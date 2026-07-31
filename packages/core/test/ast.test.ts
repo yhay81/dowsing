@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { analyzeSource } from "../src/ast/metrics.js";
 
 describe("analyzeSource", () => {
@@ -17,6 +17,21 @@ describe("analyzeSource", () => {
     expect(m.loc).toBe(2); // a と b の行のみ
     expect(m.blankLines).toBe(1);
     expect(m.commentLines).toBe(3);
+  });
+
+  it("LoC: サロゲートペアがあってもコメント位置がずれない", () => {
+    // oxc の span は UTF-16 コードユニット単位。コードポイント単位で分割すると
+    // 絵文字1個につき1つずつ位置がずれ、コメント行を code と数えてしまう。
+    const src = [
+      'const icon = "🔥🔥🔥";',
+      "// この行はコメントだけ",
+      "const b = 2;",
+      "",
+    ].join("\n");
+    const m = analyzeSource("t.ts", src);
+    expect(m.lines).toBe(3);
+    expect(m.loc).toBe(2);
+    expect(m.commentLines).toBe(1);
   });
 
   it("cyclomatic: 決定点 +1（ESLint complexity 相当）", () => {

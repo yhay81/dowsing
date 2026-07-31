@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { evaluateGate } from "../src/ci/gate.js";
 import { toSarif } from "../src/ci/sarif.js";
 import { renderDiffMarkdown } from "../src/ci/diff.js";
@@ -27,7 +27,7 @@ function report(overrides: Partial<DowseReport> = {}): DowseReport {
     },
     workspace: {
       manager: "pnpm",
-      tools: { turborepo: true, nx: false },
+      tools: { turborepo: true, nx: false, vitePlus: false },
       packages: [
         {
           name: "@x/a",
@@ -180,7 +180,9 @@ describe("evaluateGate", () => {
     expect(result.violations[0]?.rule).toBe("min-file-health");
     expect(result.violations[0]?.actual).toBeCloseTo(3.2);
     // 最大の減点要因が message に含まれる（行動につながる情報）
-    expect(result.violations[0]?.message).toContain("high-cognitive-complexity");
+    expect(result.violations[0]?.message).toContain(
+      "high-cognitive-complexity",
+    );
   });
 
   it("閾値を満たしていれば通過する", () => {

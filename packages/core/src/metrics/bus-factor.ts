@@ -78,9 +78,7 @@ export interface BusFactorResult {
  * 「ファイル数最大の著者」を順に除去し、著者を持つファイルの割合が
  * 50% を切った時点の除去人数が bus factor。
  */
-export function computeBusFactor(
-  ownerships: FileOwnership[],
-): BusFactorResult {
+export function computeBusFactor(ownerships: FileOwnership[]): BusFactorResult {
   const totalFiles = ownerships.length;
   if (totalFiles === 0) {
     return { busFactor: 0, files: 0, keyDevelopers: [], orphanedRatio: 0 };
@@ -123,7 +121,10 @@ export function computeBusFactor(
     let topCount = -1;
     for (const [email, count] of counts) {
       // 同数のときは email 順で決定的にする
-      if (count > topCount || (count === topCount && top !== null && email < top)) {
+      if (
+        count > topCount ||
+        (count === topCount && top !== null && email < top)
+      ) {
         top = email;
         topCount = count;
       }

@@ -117,7 +117,9 @@ function worstFunctions(
   return {
     names: over
       .slice(0, limit)
-      .map((f) => `${f.name} (${key}=${String(f[key])}, L${String(f.startLine)})`),
+      .map(
+        (f) => `${f.name} (${key}=${String(f[key])}, L${String(f.startLine)})`,
+      ),
     max: over[0]?.[key] ?? 0,
   };
 }
@@ -198,7 +200,10 @@ export function computeFileHealth(
       thresholds.arguments,
       wideFunctions
         .slice(0, 5)
-        .map((f) => `${f.name} (${String(f.params)} args, L${String(f.startLine)})`),
+        .map(
+          (f) =>
+            `${f.name} (${String(f.params)} args, L${String(f.startLine)})`,
+        ),
       "引数が多い関数は呼び出し側の結合を強め、意味の取り違えを招く",
     );
   }
@@ -284,9 +289,7 @@ export function aggregateHealthByPackage(
       files: e.files,
       loc: e.loc,
       smellCounts: e.smellCounts,
-      worstFiles: e.entries
-        .sort((a, b) => a.score - b.score)
-        .slice(0, 5),
+      worstFiles: e.entries.sort((a, b) => a.score - b.score).slice(0, 5),
     });
   }
   results.sort((a, b) => a.score - b.score);
