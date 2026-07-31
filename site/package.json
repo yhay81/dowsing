@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/sync-docs.mjs && vitepress dev",
-    "preview": "vitepress preview"
+    "preview": "vitepress preview",
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "vitepress": "catalog:"
+    "vitepress": "catalog:",
+    "wrangler": "catalog:"
   }
 }
