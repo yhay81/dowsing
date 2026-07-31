@@ -142,19 +142,20 @@ Phase 2 の PoC（kotobuki: 40 パッケージ / 2,238 ファイル）での実�
 tsdown / Oxlint / Oxfmt / タスクランナーを 1 つのテスト済みスタックとして配布し、
 バージョンの噛み合わせを自前で管理しなくてよくなる（MIT・VoidZero）。
 
-| 役割            | 採用                               | 理由                                                                         |
-| --------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
-| package manager | **bun**（workspaces + catalog）    | インストールが桁違いに速い。catalog は pnpm と同じ一元管理ができる           |
-| ツールチェーン  | **Vite+ (`vp`)**                   | 下記をまとめて面倒を見る。個別バージョンの整合を自分で取らなくてよい         |
-| task runner     | `vp run`（Vite Task）              | 自動の入出力追跡でキャッシュが効く。Turborepo の `dependsOn` 相当も持つ      |
-| バンドラ        | `vp pack`（tsdown / Rolldown+Oxc） | 設定は `vite.config.ts` の `pack` ブロックに集約                             |
-| 出力            | 原則 **ESM-only**                  | Node 22/24 が require(esm) 対応。dual hazard 回避                            |
-| Lint            | `vp lint`（Oxlint + tsgolint）     | **型ありリント**。tsgolint は TypeScript Go 実装で、tsc 相当の型検査も兼ねる |
-| Format          | `vp fmt`（Oxfmt）                  | Prettier 互換。`printWidth: 80` で既存コードに合わせている                   |
-| Test            | `vp test`（Vitest）                | import は `vite-plus/test` から。Vite+ が版を固定するので二重管理が起きない  |
-| ドキュメント    | **VitePress 2**（Vite 8 系）       | Vite 8 に乗るので Vite+ と同じ土俵。Vite+ 自身のドキュメントも VitePress     |
-| versioning      | **changesets**（fixed 運用）       | 下記「バージョニング方針」                                                   |
-| 公開前検証      | **publint + attw**                 | exports/型解決の正しさを CI 検証                                             |
+| 役割             | 採用                                   | 理由                                                                         |
+| ---------------- | -------------------------------------- | ---------------------------------------------------------------------------- |
+| package manager  | **bun**（workspaces + catalog）        | インストールが桁違いに速い。catalog は pnpm と同じ一元管理ができる           |
+| ツールチェーン   | **Vite+ (`vp`)**                       | 下記をまとめて面倒を見る。個別バージョンの整合を自分で取らなくてよい         |
+| task runner      | `vp run`（Vite Task）                  | 自動の入出力追跡でキャッシュが効く。Turborepo の `dependsOn` 相当も持つ      |
+| バンドラ         | `vp pack`（tsdown / Rolldown+Oxc）     | 設定は `vite.config.ts` の `pack` ブロックに集約                             |
+| 出力             | 原則 **ESM-only**                      | Node 22/24 が require(esm) 対応。dual hazard 回避                            |
+| Lint             | `vp lint`（Oxlint + tsgolint）         | **型ありリント**。tsgolint は TypeScript Go 実装で、tsc 相当の型検査も兼ねる |
+| Format           | `vp fmt`（Oxfmt）                      | Prettier 互換。`printWidth: 80` で既存コードに合わせている                   |
+| Test             | `vp test`（Vitest）                    | import は `vite-plus/test` から。Vite+ が版を固定するので二重管理が起きない  |
+| ドキュメント     | **VitePress 2**（Vite 8 系）           | Vite 8 に乗るので Vite+ と同じ土俵。Vite+ 自身のドキュメントも VitePress     |
+| ドキュメント配信 | **Cloudflare Workers**（静的アセット） | dowse.yhay81.com。2026 の推奨は Pages でなく Workers 側                      |
+| versioning       | **changesets**（fixed 運用）           | 下記「バージョニング方針」                                                   |
+| 公開前検証       | **publint + attw**                     | exports/型解決の正しさを CI 検証                                             |
 
 型チェックが `tsc -p` から `vp check` の tsgolint 経路になったのが実質的な変化。
 型ありリント（`typeAware` + `typeCheck`）を有効にした初回で、

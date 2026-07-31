@@ -32,7 +32,7 @@ npx dowse fix                  # 直させて検証し、改善幅を実測（�
 npx dowse mcp                  # MCP サーバ（Claude Code から使う）
 ```
 
-📖 **[ドキュメントサイト](https://yhay81.github.io/dowse/)** — 使い方・メトリクスの式・設計判断
+📖 **[dowse.yhay81.com](https://dowse.yhay81.com/)** — 使い方・メトリクスの式・設計判断
 
 リポジトリ内のドキュメント:
 

@@ -5,10 +5,12 @@ export default defineConfig({
   description:
     "TypeScript モノレポのための振る舞いベースコード分析 — 限られた時間でどこを直せば一番効くのか",
   lang: "ja",
-  // GitHub Pages のプロジェクトサイトで配信する
-  base: "/dowse/",
+  // Cloudflare Workers で dowse.yhay81.com のルートに配信する（base は既定の "/"）
   cleanUrls: true,
   lastUpdated: true,
+
+  // 独自ドメインに移したので正規 URL が定まった。sitemap を出す
+  sitemap: { hostname: "https://dowse.yhay81.com/" },
 
   head: [
     ["meta", { name: "theme-color", content: "#3b6ea5" }],
@@ -20,6 +22,7 @@ export default defineConfig({
         content: "dowse — behavioral code analysis for TypeScript monorepos",
       },
     ],
+    ["meta", { property: "og:url", content: "https://dowse.yhay81.com/" }],
   ],
 
   themeConfig: {

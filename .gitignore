@@ -10,3 +10,6 @@ coverage/
 site/design/
 site/.vitepress/dist/
 site/.vitepress/cache/
+
+# wrangler のローカル状態
+site/.wrangler/

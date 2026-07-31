@@ -162,6 +162,13 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 一度 Astro Starlight に移したが、ツールチェーンを Vite+ に統合した結果、
 Vite 8 に乗る VitePress 2 のほうが土俵が揃うため戻した（Vite+ 自身のドキュメントも VitePress）。
 
+配信は **Cloudflare Workers の静的アセット**で、<https://dowse.yhay81.com>。
+Pages ではなく Workers を選んだのは、2026 時点で新規プロジェクトの推奨が Workers 側にあり、
+`wrangler pages` が `wrangler deploy` への移行を案内する状態になっているため。
+サーバ側のコードは持たず `assets` だけの Worker として置いている（[site/wrangler.jsonc](../site/wrangler.jsonc)）。
+独自ドメインに移って正規 URL が定まったので sitemap も出すようにした。
+GitHub Pages は停止済み（同じ内容が 2 か所に出て食い違うのを避ける）。
+
 ### ツールチェーン統合 ✅ 完了（2026-07-31）
 
 pnpm + Turborepo + tsdown + Vitest + oxlint の個別構成を、

@@ -23,8 +23,10 @@ for (const name of entries) {
 
   // docs/ からリポジトリ内の他ディレクトリを指すリンク（../packages/… など）は
   // サイト上では解決できないので GitHub へ向ける。
+  // ディレクトリを列挙すると新しい参照先を足すたびに dead link で落ちるので、
+  // 「../ で始まり docs/ 以外を指す」ものをまとめて対象にする。
   content = content.replace(
-    /\]\(\.\.\/((?:packages|templates|examples|plugin)\/[^)]*)\)/g,
+    /\]\(\.\.\/(?!docs\/)([^)]+)\)/g,
     (_match, rest) => `](${REPO}/${String(rest).replace(/\/$/, "")})`,
   );
 

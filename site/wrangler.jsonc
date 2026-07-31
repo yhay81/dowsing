@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dowse-docs",
+  "compatibility_date": "2026-07-31",
+
+  // サーバ側のコードは無い。静的アセットだけを配信する Worker。
+  // 2026 時点の Cloudflare の推奨は新規プロジェクトを Workers に置くことで、
+  // `wrangler pages` は `wrangler deploy` への移行を案内する状態になっている。
+  "assets": {
+    "directory": ".vitepress/dist",
+    // VitePress の cleanUrls は guide/ci.html を吐いて /guide/ci でリンクする。
+    // auto-trailing-slash が拡張子なしのリクエストを .html に解決する
+    "html_handling": "auto-trailing-slash",
+    // VitePress が 404.html を生成するので、それを 404 ステータスで返す
+    "not_found_handling": "404-page",
+  },
+
+  "routes": [
+    {
+      "pattern": "dowse.yhay81.com",
+      "custom_domain": true,
+    },
+  ],
+
+  "observability": {
+    "enabled": true,
+  },
+}
