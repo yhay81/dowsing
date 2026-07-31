@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { DowseReport } from "@dowse/core";
-import { extractJson, runClaudeCli, type RunResult } from "./executor.js";
+import {
+  describeAgentError,
+  extractJson,
+  runClaudeCli,
+  type RunResult,
+} from "./executor.js";
 
 /**
  * レイヤ2: LLM 診断（docs/05-architecture.md）。
@@ -46,6 +51,11 @@ export interface DiagnoseOptions {
   report: DowseReport;
   /** 診断する hotspot 上位件数（既定 3。コストが比例するので小さく） */
   top?: number;
+  /**
+   * 診断するファイルを明示する。指定すると `top` は無視される。
+   * `dowse fix <file>` のように対象が決まっている呼び出しで使う。
+   */
+  paths?: readonly string[];
   model?: string;
   log?: (line: string) => void;
 }
@@ -98,9 +108,18 @@ export async function diagnoseHotspots(
   const top = options.top ?? 3;
   const model = options.model ?? "claude-opus-5";
 
-  const targets = options.report.files
-    .filter((f) => f.hotspot.score > 0)
-    .slice(0, top);
+  // paths が来たらそれを診断する。ここで hotspot 上位に差し替えてしまうと、
+  // `dowse fix <file>` が「指定していないファイルの診断」を根拠に
+  // 指定したファイルを直そうとする（実際にそうなっていた）。
+  const targets =
+    options.paths === undefined
+      ? options.report.files.filter((f) => f.hotspot.score > 0).slice(0, top)
+      : options.paths.flatMap((p) => {
+          const found = options.report.files.find((f) => f.path === p);
+          if (found === undefined)
+            log(`  ⚠ 解析対象に含まれないファイル: ${p}`);
+          return found === undefined ? [] : [found];
+        });
 
   const diagnoses: DiagnosisRecord[] = [];
   let totalCost = 0;
@@ -127,9 +146,10 @@ export async function diagnoseHotspots(
     }
     totalCost += run.costUsd ?? 0;
     if (run.isError) {
-      log(
-        `  ⚠ エージェントがエラーを返しました${run.stopReason === null ? "" : ` (${run.stopReason})`}`,
-      );
+      // 理由は run.text に入っている。stopReason だけ出すと
+      // 「エラーを返しました (success)」のような無意味な行になり、
+      // 実際の原因（利用上限に達した等）が握り潰される
+      log(`  ⚠ ${describeAgentError(run)}`);
       continue;
     }
 

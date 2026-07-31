@@ -12,6 +12,7 @@
 export {
   detectExecutor,
   runClaudeCli,
+  describeAgentError,
   extractJson,
   type ExecutorKind,
   type ExecutorAvailability,
