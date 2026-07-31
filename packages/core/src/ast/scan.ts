@@ -92,7 +92,16 @@ export async function scanWorkspaceFiles(
   let done = 0;
   for (const p of paths) {
     const relPath = p.split(sep).join("/");
-    const source = await readFile(join(workspace.root, p), "utf8");
+    let source: string;
+    try {
+      source = await readFile(join(workspace.root, p), "utf8");
+    } catch {
+      // `git ls-files` はインデックス上のパスを返すため、削除済みで未コミットの
+      // ファイルや壊れたシンボリックリンクが混ざりうる。解析対象から外すだけでよい。
+      done += 1;
+      onProgress?.(done, paths.length);
+      continue;
+    }
     const metrics = analyzeSource(relPath, source);
     results.push({
       ...metrics,

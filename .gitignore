@@ -5,6 +5,6 @@ coverage/
 *.log
 .DS_Store
 .dowse/
-site/design/
-site/.vitepress/dist/
-site/.vitepress/cache/
+site/src/content/docs/design/
+site/dist/
+site/.astro/

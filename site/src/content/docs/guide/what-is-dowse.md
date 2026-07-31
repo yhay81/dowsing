@@ -1,5 +1,7 @@
-# dowse とは
-
+---
+title: "dowse とは"
+description: "CodeScene の洞察を TypeScript モノレポに特化して解き直す"
+---
 ## 解こうとしている問題
 
 大規模な、特にモノレポのコードベースで、開発チームは常にこの問いに直面します。

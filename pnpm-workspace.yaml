@@ -3,8 +3,9 @@ packages:
   - site
 
 allowBuilds:
-  # VitePress（ドキュメントサイト）が依存。ネイティブバイナリの取得に必要
+  # ドキュメントサイト（Astro Starlight）が依存。ネイティブバイナリの取得に必要
   esbuild: true
+  sharp: true
 
 catalog:
   commander: ^15.0.0
