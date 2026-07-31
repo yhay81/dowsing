@@ -8,7 +8,10 @@ allowBuilds:
   workerd: true
 
 catalog:
-  "@types/node": ^24.10.0
+  # 「最新」ではなく **engines の下限**に合わせる。ここを上げると Node 24/26 に
+  # しか無い API が型チェックを通り、engines が許す Node 22 で実行時に落ちる。
+  # CI は 24 で回るので検出できない。下限を上げるときだけ一緒に上げること。
+  "@types/node": ^22.18.0
   commander: ^15.0.0
   console-table-printer: ^2.16.1
   picocolors: ^1.1.1
