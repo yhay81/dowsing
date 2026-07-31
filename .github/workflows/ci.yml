@@ -18,6 +18,10 @@ jobs:
     permissions:
       contents: read
       security-events: write # SARIF を Code Scanning に上げるため
+      # upload-sarif は実行情報を読むために workflow-runs API を叩く。
+      # ジョブ単位で permissions を書くと既定が置き換わるので、これが無いと
+      # 「Resource not accessible by integration」で落ちる
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
