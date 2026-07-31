@@ -76,11 +76,14 @@ jobs:
       # それは type: module の意図した帰結であって不具合ではない。
       # pnpm は PATH に無い（Vite+ が内部で管理している）ので dlx は使えない。
       # devDependency に固定してルートから叩く — 版が lockfile に載り、
-      # dependabot の更新対象にもなる
+      # dependabot の更新対象にもなる。
+      # publint は既定でパッケージマネージャを自動判定して `pnpm pack` を呼ぶため、
+      # ここでも pnpm を掴めず落ちる。--pack npm で npm に固定する
+      # （attw は元から npm pack を使うので指定不要）
       - name: パッケージの公開形式を検証
         run: |
           for p in core agent mcp cli; do
-            node_modules/.bin/publint "packages/$p" --strict
+            node_modules/.bin/publint "packages/$p" --strict --pack npm
           done
           for p in core agent mcp; do
             node_modules/.bin/attw --pack "packages/$p" --profile esm-only
