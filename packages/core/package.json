@@ -2,16 +2,36 @@
   "name": "@dowse/core",
   "version": "0.0.0",
   "description": "dowse core analysis engine — workspace discovery, metrics, data model",
+  "keywords": [
+    "change-coupling",
+    "code-analysis",
+    "code-health",
+    "hotspot",
+    "monorepo",
+    "typescript"
+  ],
+  "homepage": "https://dowse.yhay81.com",
+  "bugs": "https://github.com/yhay81/dowse/issues",
   "license": "MIT",
+  "author": "Yusuke Hayashi <yusuke8h@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yhay81/dowse.git",
+    "directory": "packages/core"
+  },
   "files": [
     "dist"
   ],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "oxc-parser": "^0.142.0",
@@ -22,5 +42,8 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
   }
 }
