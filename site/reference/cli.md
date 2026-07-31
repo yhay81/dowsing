@@ -1,49 +1,49 @@
 ---
-description: "全コマンドとオプション"
+description: "Every command and option"
 ---
 
-# CLI コマンド
+# CLI commands
 
 ```bash
 npx dowse <command> [options]
 ```
 
-## 共通オプション
+## Common options
 
-ほとんどのコマンドで使えます。
+Available on most commands.
 
-| オプション            | 既定            | 説明                                                 |
-| --------------------- | --------------- | ---------------------------------------------------- |
-| `--since <date>`      | `12 months ago` | git 履歴の開始。git が解釈できる表現                 |
-| `--until <date>`      | —               | git 履歴の終了                                       |
-| `--complexity <type>` | `loc`           | 複雑度プロキシ: `loc` \| `cyclomatic` \| `cognitive` |
-| `--json`              | false           | JSON を標準出力へ                                    |
+| Option                | Default         | Description                                            |
+| --------------------- | --------------- | ------------------------------------------------------ |
+| `--since <date>`      | `12 months ago` | Start of the git window. Anything git can parse.       |
+| `--until <date>`      | —               | End of the git window                                  |
+| `--complexity <type>` | `loc`           | Complexity proxy: `loc` \| `cyclomatic` \| `cognitive` |
+| `--json`              | false           | Write JSON to stdout                                   |
 
 ---
 
 ## analyze
 
-ワークスペースを解析し、`.dowse/dowse.json` を生成して要約を表示します。
+Analyses the workspace, writes `.dowse/dowse.json`, and prints a summary.
 
 ```bash
 dowse analyze [dir]
 ```
 
-| オプション           | 既定                | 説明                                              |
-| -------------------- | ------------------- | ------------------------------------------------- |
-| `--top <n>`          | 10                  | 表示する hotspot 件数                             |
-| `--out <path>`       | `.dowse/dowse.json` | 出力先                                            |
-| `--verify-churn [n]` | 無効                | 上位 N 件（既定 20）の変更頻度を AST 比較で検証   |
-| `--min-degree <n>`   | 0.3                 | coupling の最小結合度（`30` のような % 表記も可） |
-| `--min-shared <n>`   | 5                   | coupling の最小共有コミット数                     |
+| Option               | Default             | Description                                                    |
+| -------------------- | ------------------- | -------------------------------------------------------------- |
+| `--top <n>`          | 10                  | Number of hotspots to display                                  |
+| `--out <path>`       | `.dowse/dowse.json` | Output path                                                    |
+| `--verify-churn [n]` | off                 | Verify change frequency of the top N files (default 20) by AST |
+| `--min-degree <n>`   | 0.3                 | Minimum coupling degree (percentages like `30` also accepted)  |
+| `--min-shared <n>`   | 5                   | Minimum shared commits for coupling                            |
 
-`--json` を付けると `dowse.json` の内容を標準出力に出し、ファイルは書きません。
+With `--json` the report goes to stdout and no file is written.
 
 ---
 
 ## hotspots
 
-hotspot ランキングだけを素早く表示します。
+Prints just the hotspot ranking.
 
 ```bash
 dowse hotspots [dir] --top 15
@@ -53,41 +53,41 @@ dowse hotspots [dir] --top 15
 
 ## coupling
 
-change coupling を表示します。
+Shows change coupling.
 
 ```bash
 dowse coupling [dir] --hidden
 ```
 
-| オプション         | 既定  | 説明                                   |
-| ------------------ | ----- | -------------------------------------- |
-| `--hidden`         | false | 隠れた結合（依存関係のない共変更）のみ |
-| `--files`          | false | ファイル粒度の coupling も表示         |
-| `--top <n>`        | 20    | 表示件数                               |
-| `--min-degree <n>` | 0.3   | 最小結合度                             |
-| `--min-shared <n>` | 5     | 最小共有コミット数                     |
+| Option             | Default | Description                                         |
+| ------------------ | ------- | --------------------------------------------------- |
+| `--hidden`         | false   | Only hidden coupling (co-change with no dependency) |
+| `--files`          | false   | Also show file-level coupling                       |
+| `--top <n>`        | 20      | Number of rows                                      |
+| `--min-degree <n>` | 0.3     | Minimum degree                                      |
+| `--min-shared <n>` | 5       | Minimum shared commits                              |
 
-::: tip 閾値を下げて見落としを拾う
-活発なパッケージ同士は分母が大きく degree が下がります。`--min-degree 15` で拾えることがあります。
+::: tip Lower the threshold to catch what you are missing
+Two very active packages have a large denominator, which drags the degree down. `--min-degree 15` often surfaces real pairs.
 :::
 
 ---
 
 ## why
 
-2 つの対象が**なぜ**一緒に変わるのかを説明します。
+Explains **why** two things change together.
 
 ```bash
 dowse why <a> <b>
 ```
 
-対象はパッケージ名・ファイルパス・ディレクトリのいずれでも指定できます（パッケージ名 → 完全一致パス → 前方一致の順に解決）。
+Each target can be a package name, a file path, or a directory — resolved in that order (package name → exact path → prefix match).
 
-| オプション      | 既定 | 説明                     |
-| --------------- | ---- | ------------------------ |
-| `--cwd <path>`  | `.`  | 解析対象ディレクトリ     |
-| `--top <n>`     | 10   | 表示するファイル件数     |
-| `--commits <n>` | 10   | 表示する代表コミット件数 |
+| Option          | Default | Description                      |
+| --------------- | ------- | -------------------------------- |
+| `--cwd <path>`  | `.`     | Directory to analyse             |
+| `--top <n>`     | 10      | Number of file pairs to show     |
+| `--commits <n>` | 10      | Number of representative commits |
 
 ```bash
 dowse why @acme/admin-web @acme/doctor-web
@@ -98,35 +98,35 @@ dowse why packages/ui src/api --since "6 months ago"
 
 ## health
 
-Code Health と smell の内訳を表示します。
+Shows Code Health and the smell breakdown.
 
 ```bash
 dowse health [dir]
-dowse health --file src/foo.ts    # 1 ファイルの減点内訳
+dowse health --file src/foo.ts    # deductions for one file
 ```
 
-| オプション      | 既定 | 説明                         |
-| --------------- | ---- | ---------------------------- |
-| `--file <path>` | —    | 特定ファイルの内訳だけを表示 |
-| `--top <n>`     | 10   | 表示件数                     |
+| Option          | Default | Description                          |
+| --------------- | ------- | ------------------------------------ |
+| `--file <path>` | —       | Show the breakdown for one file only |
+| `--top <n>`     | 10      | Number of rows                       |
 
 ---
 
 ## knowledge
 
-ownership と bus factor を表示します。
+Shows ownership and bus factor.
 
 ```bash
 dowse knowledge [dir] --top 15
 ```
 
-パッケージ単位の bus factor、貢献者一覧、主要開発者が抜けたときの影響（off-boarding シミュレーション）が出ます。
+Reports bus factor per package, the contributor list, and an off-boarding simulation showing what would be left unowned if the main developer left.
 
 ---
 
 ## report
 
-自己完結の単一 HTML レポートを生成します。外部リクエストを一切行わず、データも埋め込み済みなのでそのまま共有できます。
+Generates a self-contained single-file HTML report. It makes no external requests and the data is embedded, so you can share the file as-is.
 
 ```bash
 dowse report [dir] --out report.html
@@ -136,94 +136,94 @@ dowse report [dir] --out report.html
 
 ## diagnose
 
-hotspot 上位を LLM で診断します（**Claude Code が必要**）。
+Diagnoses top hotspots with an LLM (**requires Claude Code**).
 
 ```bash
 dowse diagnose [dir] --top 3
 ```
 
-| オプション        | 既定 | 説明                                   |
-| ----------------- | ---- | -------------------------------------- |
-| `--top <n>`       | 3    | 診断する件数（**コストが比例します**） |
-| `--model <model>` | —    | 使用するモデル                         |
+| Option            | Default | Description                                      |
+| ----------------- | ------- | ------------------------------------------------ |
+| `--top <n>`       | 3       | How many to diagnose (**cost scales with this**) |
+| `--model <model>` | —       | Model to use                                     |
 
-::: warning 所見であって計測値ではありません
-決定的メトリクスと分離して扱ってください。
+::: warning An opinion, not a measurement
+Keep it separate from the deterministic metrics.
 :::
 
 ---
 
 ## fix
 
-hotspot を実際に修正させ、検証し、複雑度の改善幅を実測します（**Claude Code が必要**）。
+Has an agent fix a hotspot, verifies the result, and measures the complexity delta (**requires Claude Code**).
 
 ```bash
 dowse fix [target]
 dowse fix src/foo.ts --apply
 ```
 
-| オプション                     | 既定     | 説明                                   |
-| ------------------------------ | -------- | -------------------------------------- |
-| `--apply`                      | false    | 検証を通過した変更を作業ブランチに残す |
-| `--cwd <path>`                 | `.`      | 解析対象ディレクトリ                   |
-| `--top <n>`                    | 1        | target 省略時に対象とする件数          |
-| `--max-diff-lines <n>`         | 400      | 許容する変更行数の上限                 |
-| `--skip-diagnosis`             | false    | 診断を省略して直接修正させる           |
-| `--skip-verification`          | false    | 型チェック・テストを省略（**非推奨**） |
-| `--typecheck-command <script>` | 自動推測 | 型チェックの package.json script 名    |
-| `--test-command <script>`      | 自動推測 | テストの package.json script 名        |
+| Option                         | Default  | Description                                     |
+| ------------------------------ | -------- | ----------------------------------------------- |
+| `--apply`                      | false    | Keep verified changes on a working branch       |
+| `--cwd <path>`                 | `.`      | Directory to analyse                            |
+| `--top <n>`                    | 1        | How many targets when none is named             |
+| `--max-diff-lines <n>`         | 400      | Maximum accepted diff size                      |
+| `--skip-diagnosis`             | false    | Skip diagnosis and go straight to fixing        |
+| `--skip-verification`          | false    | Skip type check and tests (**not recommended**) |
+| `--typecheck-command <script>` | inferred | package.json script name for the type check     |
+| `--test-command <script>`      | inferred | package.json script name for tests              |
 
-**既定は dry-run** です。安全弁の詳細は [閉ループで直す](../guide/closing-the-loop) を参照してください。
+**It is a dry run by default.** See [Closing the loop](../guide/closing-the-loop) for the safety valves.
 
 ---
 
 ## check
 
-品質ゲート。違反があれば終了コード 1 を返します。
+Quality gate. Exits 1 on violation.
 
 ```bash
 dowse check [dir] --min-file-health 3
 ```
 
-| オプション                  | 説明                                    |
-| --------------------------- | --------------------------------------- |
-| `--min-file-health <n>`     | ファイル health の下限                  |
-| `--min-package-health <n>`  | パッケージ health の下限                |
-| `--max-hotspot <n>`         | hotspot スコアの上限（0〜1）            |
-| `--min-bus-factor <n>`      | パッケージ bus factor の下限            |
-| `--max-hidden-coupling <n>` | 隠れた結合の件数上限                    |
-| `--sarif <path>`            | SARIF を出力（GitHub Code Scanning 用） |
+| Option                      | Description                         |
+| --------------------------- | ----------------------------------- |
+| `--min-file-health <n>`     | Floor for file health               |
+| `--min-package-health <n>`  | Floor for package health            |
+| `--max-hotspot <n>`         | Ceiling for hotspot score (0–1)     |
+| `--min-bus-factor <n>`      | Floor for package bus factor        |
+| `--max-hidden-coupling <n>` | Ceiling on hidden coupling count    |
+| `--sarif <path>`            | Emit SARIF for GitHub Code Scanning |
 
-::: tip 既定では何も検査しません
-閾値を明示指定したものだけを見ます。導入時はまず現状を測り、達成可能な値から始めてください。
+::: tip It checks nothing by default
+Only thresholds you name explicitly are enforced. Measure where you are first, then start from a level you can actually pass.
 :::
 
 ---
 
 ## diff
 
-base からの変更がリスクの高い場所に触れているかを評価します。
+Assesses whether changes since a base touched risky ground.
 
 ```bash
 dowse diff <base>
 dowse diff origin/main --markdown
 ```
 
-| オプション     | 既定   | 説明                                  |
-| -------------- | ------ | ------------------------------------- |
-| `--head <ref>` | `HEAD` | 比較先                                |
-| `--cwd <path>` | `.`    | 解析対象ディレクトリ                  |
-| `--markdown`   | false  | PR コメント用の Markdown を標準出力へ |
-| `--out <path>` | —      | Markdown をファイルへ出力             |
+| Option         | Default | Description                         |
+| -------------- | ------- | ----------------------------------- |
+| `--head <ref>` | `HEAD`  | Comparison target                   |
+| `--cwd <path>` | `.`     | Directory to analyse                |
+| `--markdown`   | false   | Write PR-comment Markdown to stdout |
+| `--out <path>` | —       | Write the Markdown to a file        |
 
 ---
 
 ## mcp
 
-MCP サーバとして起動します（stdio）。
+Starts the MCP server over stdio.
 
 ```bash
 dowse mcp [dir] --since "6 months ago"
 ```
 
-詳しくは [エージェント統合](../guide/agents) と [MCP リファレンス](./mcp) を参照してください。
+See [Coding agents](../guide/agents) and the [MCP reference](./mcp).

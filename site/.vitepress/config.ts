@@ -1,15 +1,190 @@
-import { defineConfig } from "vitepress";
+import { defineConfig, type DefaultTheme } from "vitepress";
+
+/**
+ * 3 言語（en / ja / zh）でページ構成は同一。ナビとサイドバーを言語ごとに
+ * 手で書くと必ずずれるので、ラベルだけ差し替えて生成する。
+ */
+interface Labels {
+  guide: string;
+  advanced: string;
+  metrics: string;
+  reference: string;
+  whatIsDowse: string;
+  quickStart: string;
+  readingResults: string;
+  agents: string;
+  ci: string;
+  closingTheLoop: string;
+  formulas: string;
+  foundations: string;
+  dataQuality: string;
+  cli: string;
+  mcp: string;
+  schema: string;
+  outline: string;
+  prev: string;
+  next: string;
+  search: string;
+  lastUpdated: string;
+  darkMode: string;
+  returnToTop: string;
+  menu: string;
+  footer: string;
+}
+
+/** 言語ごとの URL 接頭辞（既定言語は空） */
+function nav(p: string, l: Labels): DefaultTheme.NavItem[] {
+  return [
+    { text: l.guide, link: `${p}/guide/what-is-dowse` },
+    { text: l.metrics, link: `${p}/metrics/` },
+    { text: l.reference, link: `${p}/reference/cli` },
+  ];
+}
+
+function sidebar(p: string, l: Labels): DefaultTheme.SidebarItem[] {
+  return [
+    {
+      text: l.guide,
+      items: [
+        { text: l.whatIsDowse, link: `${p}/guide/what-is-dowse` },
+        { text: l.quickStart, link: `${p}/guide/quick-start` },
+        { text: l.readingResults, link: `${p}/guide/reading-results` },
+      ],
+    },
+    {
+      text: l.advanced,
+      items: [
+        { text: l.agents, link: `${p}/guide/agents` },
+        { text: l.ci, link: `${p}/guide/ci` },
+        { text: l.closingTheLoop, link: `${p}/guide/closing-the-loop` },
+      ],
+    },
+    {
+      text: l.metrics,
+      items: [
+        { text: l.formulas, link: `${p}/metrics/` },
+        { text: l.foundations, link: `${p}/metrics/foundations` },
+        { text: l.dataQuality, link: `${p}/metrics/data-quality` },
+      ],
+    },
+    {
+      text: l.reference,
+      items: [
+        { text: l.cli, link: `${p}/reference/cli` },
+        { text: l.mcp, link: `${p}/reference/mcp` },
+        { text: l.schema, link: `${p}/reference/schema` },
+      ],
+    },
+  ];
+}
+
+function themeConfig(p: string, l: Labels): DefaultTheme.Config {
+  return {
+    nav: nav(p, l),
+    sidebar: sidebar(p, l),
+    outline: { level: [2, 3], label: l.outline },
+    docFooter: { prev: l.prev, next: l.next },
+    lastUpdatedText: l.lastUpdated,
+    darkModeSwitchLabel: l.darkMode,
+    returnToTopLabel: l.returnToTop,
+    sidebarMenuLabel: l.menu,
+    footer: {
+      message: l.footer,
+      copyright: "Copyright © 2026 Yusuke Hayashi",
+    },
+  };
+}
+
+const en: Labels = {
+  guide: "Guide",
+  advanced: "Going further",
+  metrics: "Metrics",
+  reference: "Reference",
+  whatIsDowse: "What is dowse?",
+  quickStart: "Quick start",
+  readingResults: "Reading the results",
+  agents: "Coding agents (MCP)",
+  ci: "CI integration",
+  closingTheLoop: "Closing the loop",
+  formulas: "Every formula",
+  foundations: "Why these metrics",
+  dataQuality: "Trusting the data",
+  cli: "CLI commands",
+  mcp: "MCP tools",
+  schema: "dowse.json schema",
+  outline: "On this page",
+  prev: "Previous",
+  next: "Next",
+  search: "Search",
+  lastUpdated: "Last updated",
+  darkMode: "Appearance",
+  returnToTop: "Return to top",
+  menu: "Menu",
+  footer: "Released under the MIT License",
+};
+
+const ja: Labels = {
+  guide: "ガイド",
+  advanced: "使いこなす",
+  metrics: "メトリクス",
+  reference: "リファレンス",
+  whatIsDowse: "dowse とは",
+  quickStart: "クイックスタート",
+  readingResults: "結果の読み方",
+  agents: "エージェント統合 (MCP)",
+  ci: "CI 連携",
+  closingTheLoop: "閉ループで直す",
+  formulas: "式の一覧",
+  foundations: "なぜこの指標か",
+  dataQuality: "数字を信じてよいか",
+  cli: "CLI コマンド",
+  mcp: "MCP tools",
+  schema: "dowse.json スキーマ",
+  outline: "このページの内容",
+  prev: "前へ",
+  next: "次へ",
+  search: "検索",
+  lastUpdated: "最終更新",
+  darkMode: "テーマ",
+  returnToTop: "トップへ",
+  menu: "メニュー",
+  footer: "MIT ライセンスで公開されています",
+};
+
+const zh: Labels = {
+  guide: "指南",
+  advanced: "进阶",
+  metrics: "指标",
+  reference: "参考",
+  whatIsDowse: "dowse 是什么",
+  quickStart: "快速开始",
+  readingResults: "如何解读结果",
+  agents: "编码代理集成 (MCP)",
+  ci: "CI 集成",
+  closingTheLoop: "闭环修复",
+  formulas: "全部公式",
+  foundations: "为什么是这些指标",
+  dataQuality: "这些数字可信吗",
+  cli: "CLI 命令",
+  mcp: "MCP 工具",
+  schema: "dowse.json 结构",
+  outline: "本页目录",
+  prev: "上一页",
+  next: "下一页",
+  search: "搜索",
+  lastUpdated: "最后更新",
+  darkMode: "外观",
+  returnToTop: "返回顶部",
+  menu: "菜单",
+  footer: "基于 MIT 许可发布",
+};
 
 export default defineConfig({
   title: "dowse",
-  description:
-    "TypeScript モノレポのための振る舞いベースコード分析 — 限られた時間でどこを直せば一番効くのか",
-  lang: "ja",
   // Cloudflare Workers で dowse.yhay81.com のルートに配信する（base は既定の "/"）
   cleanUrls: true,
   lastUpdated: true,
 
-  // 独自ドメインに移したので正規 URL が定まった。sitemap を出す
   sitemap: { hostname: "https://dowse.yhay81.com/" },
 
   head: [
@@ -25,100 +200,68 @@ export default defineConfig({
     ["meta", { property: "og:url", content: "https://dowse.yhay81.com/" }],
   ],
 
+  locales: {
+    root: {
+      label: "English",
+      lang: "en",
+      description:
+        "Behavioral code analysis for TypeScript monorepos — find where fixing pays off most.",
+      themeConfig: themeConfig("", en),
+    },
+    ja: {
+      label: "日本語",
+      lang: "ja",
+      description:
+        "TypeScript モノレポのための振る舞いベースコード分析 — 限られた時間でどこを直せば一番効くのか",
+      themeConfig: themeConfig("/ja", ja),
+    },
+    zh: {
+      label: "简体中文",
+      lang: "zh-Hans",
+      description:
+        "面向 TypeScript monorepo 的行为式代码分析 —— 找出修哪里最划算。",
+      themeConfig: themeConfig("/zh", zh),
+    },
+  },
+
   themeConfig: {
-    nav: [
-      { text: "はじめに", link: "/guide/what-is-dowse" },
-      { text: "コマンド", link: "/reference/cli" },
-      { text: "メトリクス", link: "/metrics/" },
-      { text: "設計", link: "/design/" },
-    ],
-
-    sidebar: {
-      "/guide/": [
-        {
-          text: "はじめに",
-          items: [
-            { text: "dowse とは", link: "/guide/what-is-dowse" },
-            { text: "クイックスタート", link: "/guide/quick-start" },
-            { text: "結果の読み方", link: "/guide/reading-results" },
-          ],
-        },
-        {
-          text: "使いこなす",
-          items: [
-            { text: "エージェント統合 (MCP)", link: "/guide/agents" },
-            { text: "CI 連携", link: "/guide/ci" },
-            { text: "閉ループで直す", link: "/guide/closing-the-loop" },
-          ],
-        },
-      ],
-      "/reference/": [
-        {
-          text: "リファレンス",
-          items: [
-            { text: "CLI コマンド", link: "/reference/cli" },
-            { text: "MCP tools", link: "/reference/mcp" },
-            { text: "dowse.json スキーマ", link: "/reference/schema" },
-          ],
-        },
-      ],
-      "/metrics/": [
-        {
-          text: "メトリクス",
-          items: [
-            { text: "式と根拠の一覧", link: "/metrics/" },
-            { text: "履歴データの落とし穴", link: "/design/09-pitfalls" },
-          ],
-        },
-      ],
-      "/design/": [
-        {
-          text: "方針",
-          items: [
-            { text: "索引", link: "/design/" },
-            { text: "ビジョンと差別化", link: "/design/00-vision" },
-            { text: "ロードマップと実測", link: "/design/10-roadmap" },
-          ],
-        },
-        {
-          text: "調査",
-          items: [
-            {
-              text: "CodeScene が何をしているか",
-              link: "/design/01-codescene",
-            },
-            { text: "学術的根拠", link: "/design/02-foundations" },
-            { text: "競合と空白地帯", link: "/design/03-landscape" },
-          ],
-        },
-        {
-          text: "設計",
-          items: [
-            { text: "メトリクス定義", link: "/design/04-metrics" },
-            { text: "アーキテクチャ", link: "/design/05-architecture" },
-            { text: "技術選定", link: "/design/06-stack" },
-            { text: "可視化", link: "/design/07-visualization" },
-            { text: "CLI 設計", link: "/design/08-cli" },
-            { text: "実装上の落とし穴", link: "/design/09-pitfalls" },
-          ],
-        },
-      ],
-    },
-
     socialLinks: [{ icon: "github", link: "https://github.com/yhay81/dowse" }],
-
-    footer: {
-      message: "MIT ライセンスで公開されています",
-      copyright: "Copyright © 2026 Yusuke Hayashi",
+    search: {
+      provider: "local",
+      options: {
+        locales: {
+          ja: {
+            translations: {
+              button: { buttonText: "検索", buttonAriaLabel: "検索" },
+              modal: {
+                displayDetails: "詳細を表示",
+                resetButtonTitle: "検索をリセット",
+                noResultsText: "見つかりませんでした",
+                footer: {
+                  selectText: "選択",
+                  navigateText: "移動",
+                  closeText: "閉じる",
+                },
+              },
+            },
+          },
+          zh: {
+            translations: {
+              button: { buttonText: "搜索", buttonAriaLabel: "搜索" },
+              modal: {
+                displayDetails: "显示详情",
+                resetButtonTitle: "重置搜索",
+                noResultsText: "没有找到结果",
+                footer: {
+                  selectText: "选择",
+                  navigateText: "切换",
+                  closeText: "关闭",
+                },
+              },
+            },
+          },
+        },
+      },
     },
-
-    search: { provider: "local" },
-
-    outline: { level: [2, 3], label: "このページの内容" },
-    docFooter: { prev: "前へ", next: "次へ" },
-    darkModeSwitchLabel: "テーマ",
-    returnToTopLabel: "トップへ",
-    sidebarMenuLabel: "メニュー",
-    lastUpdatedText: "最終更新",
   },
 });

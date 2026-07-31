@@ -1,50 +1,50 @@
 ---
-description: "Claude Code から dowse を使う"
+description: "Using dowse from Claude Code"
 ---
 
-# エージェント統合 (MCP)
+# Coding agents (MCP)
 
-dowse は**コーディングエージェントを第一の消費者**として設計されています。人間向けの表やレポートより先に、MCP サーバとプラグインが用意されています。
+dowse is designed with **coding agents as its primary consumer**. The MCP server and plugin came before the human-facing tables and reports, not after.
 
-## なぜエージェント優先なのか
+## Why agents first
 
-CodeScene が設計された時代の前提は「テックリードがダッシュボードを見る」でした。いまは Claude Code のようなエージェントがリファクタ対象を決めて実行します。
+When CodeScene was designed, the assumption was that a tech lead reads a dashboard. Today an agent like Claude Code decides what to refactor and then does it.
 
-エージェントは「このファイルは複雑です」という警告を必要としません。必要なのは**根拠のある優先順位**です。dowse はそれを構造化データで返します。
+An agent does not need a warning that says "this file is complex". It needs a **justified priority order**. dowse returns exactly that, as structured data.
 
-## Claude Code に繋ぐ
+## Connect it to Claude Code
 
 ```bash
 claude mcp add dowse -- npx -y dowse mcp
 ```
 
-これだけです。以降、セッション内で自然に聞けます。
+That is the whole setup. From then on you can just ask, inside a session:
 
-> このリポジトリで次に直すべきところは？
+> Where should I refactor next in this repo?
 
-> `packages/ui` を変更するけど、影響範囲は？
+> I'm about to change `packages/ui` — what does that touch?
 
-> この 500 行のファイル、リファクタする価値ある？
+> Is this 500-line file worth refactoring?
 
-## 公開している tool
+## The tools it exposes
 
-| tool                     | 用途                                                   |
-| ------------------------ | ------------------------------------------------------ |
-| `dowse_findings`         | 複数指標が重なった「まず見るべき場所」。**起点はここ** |
-| `dowse_hotspots`         | hotspot 上位。件数とパッケージで絞り込み可能           |
-| `dowse_hidden_coupling`  | 依存関係がないのに同時変更されるパッケージ対           |
-| `dowse_explain_coupling` | **なぜ**一緒に変わるのか（ファイルの組・代表コミット） |
-| `dowse_verify_churn`     | その変更頻度が本物か（AST 比較）                       |
-| `dowse_package_risk`     | パッケージの hotspot / health / bus factor             |
-| `dowse_health_breakdown` | Code Health の減点内訳（関数名・行番号付き）           |
-| `dowse_file_metrics`     | ファイル単位のメトリクス内訳                           |
-| `dowse_refresh`          | 解析キャッシュを破棄して再解析                         |
+| Tool                     | What it is for                                                       |
+| ------------------------ | -------------------------------------------------------------------- |
+| `dowse_findings`         | Places where several indicators overlap. **Start here.**             |
+| `dowse_hotspots`         | Top hotspots, filterable by count and package                        |
+| `dowse_hidden_coupling`  | Package pairs that change together with no dependency                |
+| `dowse_explain_coupling` | **Why** they change together — file pairs and representative commits |
+| `dowse_verify_churn`     | Whether that change frequency is real (AST comparison)               |
+| `dowse_package_risk`     | Hotspot / health / bus factor for a package                          |
+| `dowse_health_breakdown` | Code Health deductions, with function names and line numbers         |
+| `dowse_file_metrics`     | Per-file metric breakdown                                            |
+| `dowse_refresh`          | Drop the cache and re-analyse                                        |
 
-詳細は [MCP リファレンス](../reference/mcp) を参照してください。
+See the [MCP reference](../reference/mcp) for details.
 
-## 応答に必ず添えられるもの
+## What every response carries
 
-すべての tool は結果に**解析条件**を添えて返します。
+Each tool attaches **the conditions the analysis ran under**.
 
 ```json
 {
@@ -61,21 +61,21 @@ claude mcp add dowse -- npx -y dowse mcp
 }
 ```
 
-エージェントが「255 回変更されています」とだけ報告するのではなく、「直近 12 か月で 255 回（merge と bot を除外済み）」と正確に伝えられるようにするためです。
+This exists so that an agent does not report "it was changed 255 times" but "255 times in the last 12 months, excluding merges and bots".
 
-## プラグインとして入れる
+## Install it as a plugin
 
-MCP 設定と skill をまとめた [plugin/](https://github.com/yhay81/dowse/tree/main/plugin) を同梱しています。skill には解釈のガイドラインが書かれており、エージェントが次のような判断をできるようになります。
+A [plugin/](https://github.com/yhay81/dowse/tree/main/plugin) directory bundles the MCP configuration together with a skill. The skill carries interpretation guidance, so an agent knows to:
 
-- **複雑でも score 0 のファイルは提案しない**（触られていないので ROI がない）
-- **hidden coupling は必ず `dowse_explain_coupling` で裏を取る**（重複コードなのか設計上の規約なのかは中身次第）
-- **churn は額面どおりに受け取らない**（`effectiveRatio` が低ければリネームで水増しされている）
-- **health は必ず内訳とともに示す**（「health 4.9」だけでは行動できない）
-- **bus factor は人ではなくリスクとして表現する**（個人の評価に使わない）
+- **Not propose a file whose score is 0**, however complex it is — nobody touches it, so there is no return
+- **Always confirm hidden coupling with `dowse_explain_coupling`** — duplicated code and a deliberate protocol look identical in the numbers
+- **Not take churn at face value** — a low `effectiveRatio` means renames inflated it
+- **Always present health with its breakdown** — "health 4.9" alone is not actionable
+- **Frame bus factor as risk, not as a judgement of a person**
 
-## 手動で設定する
+## Configure it by hand
 
-`.mcp.json` に直接書く場合:
+Writing `.mcp.json` directly:
 
 ```json
 {
@@ -88,7 +88,7 @@ MCP 設定と skill をまとめた [plugin/](https://github.com/yhay81/dowse/tr
 }
 ```
 
-解析対象ディレクトリや期間を指定することもできます。
+You can also pin the directory and the time window.
 
 ```json
 {
@@ -101,6 +101,6 @@ MCP 設定と skill をまとめた [plugin/](https://github.com/yhay81/dowse/tr
 }
 ```
 
-## 初回の解析コスト
+## The cost of the first analysis
 
-MCP サーバは最初の tool 呼び出し時に解析を実行し、以降はキャッシュします。2,000 ファイル規模で 7 秒程度です。大きく変更した後は `dowse_refresh` で再解析させてください。
+The MCP server analyses on the first tool call and caches from then on — around 7 seconds at 2,000 files. After a large change, have it re-analyse with `dowse_refresh`.
