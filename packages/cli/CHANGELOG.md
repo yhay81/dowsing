@@ -1,5 +1,35 @@
 # dowsing
 
+## 0.2.0
+
+### Minor Changes
+
+- c005845: `dowse` から `dowsing` へ改称した。
+
+  `dowse` は npm の類似名ブロック（`bowser` / `jose` / `vows` に似ていると判定）で
+  publish できなかった。5 文字と短いほど無関係な既存パッケージと衝突するため、
+  意味を保ったまま長い語に寄せている。
+
+  - パッケージ名: `dowse` → `dowsing`（`@dowse/core` は統合済みで廃止）
+  - コマンド: `dowsing`
+  - 出力先: `.dowse/dowse.json` → `.dowsing/dowsing.json`、キャッシュは `.dowsing/cache`
+  - 設定ファイル: `dowse.config.ts` → `dowsing.config.ts`
+  - SARIF の rule id: `dowse/hotspot` → `dowsing/hotspot`
+  - ドキュメント: https://dowsing.yhay81.com
+  - Agent Skill: `skills/dowsing/`
+
+  まだ誰も使っていないため後方互換は取っていない。
+
+- c005845: `@dowse/core` を `dowse` に統合し、公開パッケージを 1 つにした。
+
+  エンジンを別パッケージに分けていたのは MCP サーバと agent パッケージが同じものを
+  共有していたためで、両方を削除した時点で分割の理由が消えていた。解析エンジンは
+  `src/core/` の内部モジュールとして残る（レイヤの境界は保つが、公開 API ではない）。
+
+  `@dowse/core` を直接依存していた場合は `dowse` に移してください。ただし公開している
+  のは設定ファイル用の `defineConfig` だけで、解析 API は公開面から外しました。
+  消費者は CLI と `--json` を使ってください。
+
 ## 0.1.0
 
 ### Minor Changes
