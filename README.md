@@ -32,7 +32,9 @@ npx dowse fix                  # 直させて検証し、改善幅を実測（�
 npx dowse mcp                  # MCP サーバ（Claude Code から使う）
 ```
 
-まず読むべきもの:
+📖 **[ドキュメントサイト](https://yhay81.github.io/dowse/)** — 使い方・メトリクスの式・設計判断
+
+リポジトリ内のドキュメント:
 - [docs/00-vision.md](./docs/00-vision.md) — ビジョンと差別化
 - [docs/10-roadmap.md](./docs/10-roadmap.md) — 段階的な計画と各フェーズの実測結果
 - [docs/README.md](./docs/README.md) — ドキュメント索引

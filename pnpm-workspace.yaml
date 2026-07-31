@@ -1,5 +1,10 @@
 packages:
   - packages/*
+  - site
+
+allowBuilds:
+  # VitePress（ドキュメントサイト）が依存。ネイティブバイナリの取得に必要
+  esbuild: true
 
 catalog:
   commander: ^15.0.0

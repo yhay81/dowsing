@@ -4,4 +4,7 @@ dist/
 coverage/
 *.log
 .DS_Store
-.yacs/
+.dowse/
+site/design/
+site/.vitepress/dist/
+site/.vitepress/cache/
