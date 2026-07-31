@@ -5,9 +5,9 @@ import {
   evaluateGate,
   renderDiffMarkdown,
   toSarif,
-  type DowseConfig,
+  type DowsingConfig,
   type GateThresholds,
-} from "@dowse/core";
+} from "./core/index.js";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
 import {
@@ -33,7 +33,7 @@ export interface CheckCommandOptions extends CommonOptions {
  */
 function parseThresholds(
   opts: CheckCommandOptions,
-  config: DowseConfig,
+  config: DowsingConfig,
 ): GateThresholds {
   const num = (v: string | undefined): number | undefined =>
     v === undefined ? undefined : Number(v);
@@ -84,7 +84,7 @@ export async function runCheck(
     );
     console.log(
       pc.dim(
-        "  例: dowse check --min-file-health 3 --min-bus-factor 2\n" +
+        "  例: dowsing check --min-file-health 3 --min-bus-factor 2\n" +
           "  現状を測ってから、達成可能な閾値で始めることを推奨します。",
       ),
     );

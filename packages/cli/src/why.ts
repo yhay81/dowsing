@@ -1,4 +1,4 @@
-import { explainPair, type ExplainResult } from "@dowse/core";
+import { explainPair, type ExplainResult } from "./core/index.js";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
 

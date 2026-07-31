@@ -5,46 +5,46 @@ description: "全コマンドとオプション"
 # CLI コマンド
 
 ```bash
-npx dowse <command> [options]
+npx dowsing <command> [options]
 ```
 
 ## 共通オプション
 
 ほとんどのコマンドで使えます。
 
-| オプション            | 既定            | 説明                                                        |
-| --------------------- | --------------- | ----------------------------------------------------------- |
-| `--since <date>`      | `12 months ago` | git 履歴の開始。git が解釈できる表現                        |
-| `--until <date>`      | —               | git 履歴の終了                                              |
-| `--complexity <type>` | `loc`           | 複雑度プロキシ: `loc` \| `cyclomatic` \| `cognitive`        |
-| `--json`              | false           | JSON を標準出力へ                                           |
-| `--config <path>`     | 自動検出        | 設定ファイル（`dowse.config.ts` / `.mts` / `.mjs` / `.js`） |
-| `--refresh`           | false           | キャッシュを無視して測り直す                                |
-| `--no-cache`          | —               | キャッシュを読み書きしない                                  |
+| オプション            | 既定            | 説明                                                          |
+| --------------------- | --------------- | ------------------------------------------------------------- |
+| `--since <date>`      | `12 months ago` | git 履歴の開始。git が解釈できる表現                          |
+| `--until <date>`      | —               | git 履歴の終了                                                |
+| `--complexity <type>` | `loc`           | 複雑度プロキシ: `loc` \| `cyclomatic` \| `cognitive`          |
+| `--json`              | false           | JSON を標準出力へ                                             |
+| `--config <path>`     | 自動検出        | 設定ファイル（`dowsing.config.ts` / `.mts` / `.mjs` / `.js`） |
+| `--refresh`           | false           | キャッシュを無視して測り直す                                  |
+| `--no-cache`          | —               | キャッシュを読み書きしない                                    |
 
-解析結果は `.dowse/cache` に、HEAD・作業ツリーの状態・上記オプションをキーにしてキャッシュされます。キャッシュを使った場合は stderr にその旨を表示します。
+解析結果は `.dowsing/cache` に、HEAD・作業ツリーの状態・上記オプションをキーにしてキャッシュされます。キャッシュを使った場合は stderr にその旨を表示します。
 
-このページの要約は `dowse --help` で得られます（前提・出力形式・終了コード・キャッシュも含みます）。
+このページの要約は `dowsing --help` で得られます（前提・出力形式・終了コード・キャッシュも含みます）。
 
 ---
 
 ## analyze
 
-ワークスペースを解析し、`.dowse/dowse.json` を生成して要約を表示します。
+ワークスペースを解析し、`.dowsing/dowsing.json` を生成して要約を表示します。
 
 ```bash
-dowse analyze [dir]
+dowsing analyze [dir]
 ```
 
-| オプション           | 既定                | 説明                                              |
-| -------------------- | ------------------- | ------------------------------------------------- |
-| `--top <n>`          | 10                  | 表示する hotspot 件数                             |
-| `--out <path>`       | `.dowse/dowse.json` | 出力先                                            |
-| `--verify-churn [n]` | 無効                | 上位 N 件（既定 20）の変更頻度を AST 比較で検証   |
-| `--min-degree <n>`   | 0.3                 | coupling の最小結合度（`30` のような % 表記も可） |
-| `--min-shared <n>`   | 5                   | coupling の最小共有コミット数                     |
+| オプション           | 既定                    | 説明                                              |
+| -------------------- | ----------------------- | ------------------------------------------------- |
+| `--top <n>`          | 10                      | 表示する hotspot 件数                             |
+| `--out <path>`       | `.dowsing/dowsing.json` | 出力先                                            |
+| `--verify-churn [n]` | 無効                    | 上位 N 件（既定 20）の変更頻度を AST 比較で検証   |
+| `--min-degree <n>`   | 0.3                     | coupling の最小結合度（`30` のような % 表記も可） |
+| `--min-shared <n>`   | 5                       | coupling の最小共有コミット数                     |
 
-`--json` を付けると `dowse.json` の内容を標準出力に出し、ファイルは書きません。
+`--json` を付けると `dowsing.json` の内容を標準出力に出し、ファイルは書きません。
 
 ---
 
@@ -53,7 +53,7 @@ dowse analyze [dir]
 hotspot ランキングだけを素早く表示します。
 
 ```bash
-dowse hotspots [dir] --top 15
+dowsing hotspots [dir] --top 15
 ```
 
 ---
@@ -63,7 +63,7 @@ dowse hotspots [dir] --top 15
 change coupling を表示します。
 
 ```bash
-dowse coupling [dir] --hidden
+dowsing coupling [dir] --hidden
 ```
 
 | オプション         | 既定  | 説明                                   |
@@ -85,7 +85,7 @@ dowse coupling [dir] --hidden
 2 つの対象が**なぜ**一緒に変わるのかを説明します。
 
 ```bash
-dowse why <a> <b>
+dowsing why <a> <b>
 ```
 
 対象はパッケージ名・ファイルパス・ディレクトリのいずれでも指定できます（パッケージ名 → 完全一致パス → 前方一致の順に解決）。
@@ -97,8 +97,8 @@ dowse why <a> <b>
 | `--commits <n>` | 10   | 表示する代表コミット件数 |
 
 ```bash
-dowse why @acme/admin-web @acme/customer-web
-dowse why packages/ui src/api --since "6 months ago"
+dowsing why @acme/admin-web @acme/customer-web
+dowsing why packages/ui src/api --since "6 months ago"
 ```
 
 ---
@@ -108,8 +108,8 @@ dowse why packages/ui src/api --since "6 months ago"
 Code Health と smell の内訳を表示します。
 
 ```bash
-dowse health [dir]
-dowse health --file src/foo.ts    # 1 ファイルの減点内訳
+dowsing health [dir]
+dowsing health --file src/foo.ts    # 1 ファイルの減点内訳
 ```
 
 | オプション      | 既定 | 説明                         |
@@ -124,7 +124,7 @@ dowse health --file src/foo.ts    # 1 ファイルの減点内訳
 ownership と bus factor を表示します。
 
 ```bash
-dowse knowledge [dir] --top 15
+dowsing knowledge [dir] --top 15
 ```
 
 パッケージ単位の bus factor、貢献者一覧、主要開発者が抜けたときの影響（off-boarding シミュレーション）が出ます。
@@ -136,18 +136,18 @@ dowse knowledge [dir] --top 15
 自己完結の単一 HTML レポートを生成します。外部リクエストを一切行わず、データも埋め込み済みなのでそのまま共有できます。
 
 ```bash
-dowse report [dir] --out report.html
+dowsing report [dir] --out report.html
 ```
 
 ---
 
 ## init
 
-`AGENTS.md` に dowse のセクションを追記します。このリポジトリで作業するエージェントが、ホストを問わず dowse の存在を知ることができます。
+`AGENTS.md` に dowsing のセクションを追記します。このリポジトリで作業するエージェントが、ホストを問わず dowsing の存在を知ることができます。
 
 ```bash
-dowse init
-dowse init --dry-run
+dowsing init
+dowsing init --dry-run
 ```
 
 | オプション      | 既定        | 説明                       |
@@ -156,7 +156,7 @@ dowse init --dry-run
 | `--file <path>` | `AGENTS.md` | 追記先                     |
 | `--dry-run`     | false       | 書き込まずに内容を表示する |
 
-再実行しても増えません（dowse のセクションだけを更新します）。
+再実行しても増えません（dowsing のセクションだけを更新します）。
 
 ---
 
@@ -165,7 +165,7 @@ dowse init --dry-run
 品質ゲート。違反があれば終了コード 1 を返します。
 
 ```bash
-dowse check [dir] --min-file-health 3
+dowsing check [dir] --min-file-health 3
 ```
 
 | オプション                  | 説明                                    |
@@ -188,8 +188,8 @@ dowse check [dir] --min-file-health 3
 base からの変更がリスクの高い場所に触れているかを評価し、2 つのリビジョン間で複雑度が実際にどう動いたかを実測します。
 
 ```bash
-dowse diff <base>
-dowse diff origin/main --markdown
+dowsing diff <base>
+dowsing diff origin/main --markdown
 ```
 
 | オプション     | 既定   | 説明                                  |
@@ -205,10 +205,10 @@ dowse diff origin/main --markdown
 
 ## 設定ファイル
 
-上記の指定は `dowse.config.ts` に固定できます。毎回渡さなくて済むようにするためのもので、**CLI フラグが設定ファイルより優先**され、設定ファイルが既定値より優先されます。
+上記の指定は `dowsing.config.ts` に固定できます。毎回渡さなくて済むようにするためのもので、**CLI フラグが設定ファイルより優先**され、設定ファイルが既定値より優先されます。
 
 ```ts
-import { defineConfig } from "dowse";
+import { defineConfig } from "dowsing";
 
 export default defineConfig({
   since: "12 months ago",
@@ -219,6 +219,6 @@ export default defineConfig({
 });
 ```
 
-探索順は `dowse.config.ts` → `.mts` → `.mjs` → `.js`。`--config <path>` で明示もできます。TypeScript はそのまま読めるので（Node 22.18 以上の型ストリップ）、ビルド手順は要りません。
+探索順は `dowsing.config.ts` → `.mts` → `.mjs` → `.js`。`--config <path>` で明示もできます。TypeScript はそのまま読めるので（Node 22.18 以上の型ストリップ）、ビルド手順は要りません。
 
 知らないキーは黙って無視せずエラーにします。設定したつもりの閾値が効いていない状態のほうが、起動時に落ちるより有害だからです。

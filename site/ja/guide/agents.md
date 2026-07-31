@@ -1,16 +1,16 @@
 ---
-description: "コーディングエージェントから dowse を使う"
+description: "コーディングエージェントから dowsing を使う"
 ---
 
 # エージェント統合
 
-dowse は**コーディングエージェントを第一の消費者**として設計されています。人間向けの表やレポートより先に、エージェント向けのインターフェースが用意されています。
+dowsing は**コーディングエージェントを第一の消費者**として設計されています。人間向けの表やレポートより先に、エージェント向けのインターフェースが用意されています。
 
 ## なぜエージェント優先なのか
 
 CodeScene が設計された時代の前提は「テックリードがダッシュボードを見る」でした。いまは Claude Code のようなエージェントがリファクタ対象を決めて実行します。
 
-エージェントは「このファイルは複雑です」という警告を必要としません。必要なのは**根拠のある優先順位**です。dowse はそれを構造化データで返します。
+エージェントは「このファイルは複雑です」という警告を必要としません。必要なのは**根拠のある優先順位**です。dowsing はそれを構造化データで返します。
 
 ## MCP サーバは持ちません
 
@@ -19,7 +19,7 @@ Phase 1 で実装しましたが、2026-07-31 に削除しました。公開し�
 残したものはもっと小さく、届く範囲は広くなりました。
 
 ```bash
-dowse --help
+dowsing --help
 ```
 
 この出力が**正本**です。コマンドとオプションの一覧に続けて、表では表現できないもの（前提とする git 履歴・出力形式・終了コード・キャッシュの挙動）が出ます。`--agent-help` のような専用フラグは用意していません —— エージェントはどのみち `--help` を叩きますし、フラグを分けるとコマンド一覧が二重管理になってズレるだけです。
@@ -28,32 +28,32 @@ dowse --help
 
 ## Agent Skill を入れる
 
-CLI 単体で動きますが、任意の [Agent Skill](https://github.com/yhay81/dowse/tree/main/skills/dowse) を入れると、いつ dowse を使うべきか、そして**返ってきた数字をどう読むか**をエージェントが知ることができます。
+CLI 単体で動きますが、任意の [Agent Skill](https://github.com/yhay81/dowsing/tree/main/skills/dowsing) を入れると、いつ dowsing を使うべきか、そして**返ってきた数字をどう読むか**をエージェントが知ることができます。
 
 ```bash
-gh skill install yhay81/dowse dowse --agent claude-code --scope user
+gh skill install yhay81/dowsing dowsing --agent claude-code --scope user
 ```
 
-`claude-code` は `codex` / `cursor` / `github-copilot` / `opencode` / `cline` / `kiro-cli` / `windsurf` に置き換えられます。エージェント自身に入れさせるなら [install-agent.md](https://dowse.yhay81.com/install-agent.md) を読ませてください。
+`claude-code` は `codex` / `cursor` / `github-copilot` / `opencode` / `cline` / `kiro-cli` / `windsurf` に置き換えられます。エージェント自身に入れさせるなら [install-agent.md](https://dowsing.yhay81.com/install-agent.md) を読ませてください。
 
 skill には**フラグを書きません**（それは `--help` の役目で、書き写すと CLI の変更で陳腐化します）。代わりに入っているのは解釈です。
 
 - **score 0 のファイルは、どれだけ複雑でも提案しない** —— 誰も触っていないので直しても返りがない
-- **hidden coupling は必ず `dowse why` で裏を取る** —— コピーされたコードと意図的なプロトコルは数値上まったく同じに見える
+- **hidden coupling は必ず `dowsing why` で裏を取る** —— コピーされたコードと意図的なプロトコルは数値上まったく同じに見える
 - **churn を額面どおりに受け取らない** —— `effectiveRatio` が低ければリネームで水増しされている
 - **health は必ず内訳とともに示す** —— 「health 4.9」だけでは行動できない
 - **bus factor は人ではなくリスクの話として扱う**
 
 ## ホストではなくリポジトリに教える
 
-skill はホストごとに入るので、入れた本人のエージェントにしか届きません。`AGENTS.md` に 1 行書くほうはリポジトリに乗って伝播し、そこで作業する**あらゆるホストのエージェント**が読みます。dowse を知らないエージェントにも届く、という違いです。
+skill はホストごとに入るので、入れた本人のエージェントにしか届きません。`AGENTS.md` に 1 行書くほうはリポジトリに乗って伝播し、そこで作業する**あらゆるホストのエージェント**が読みます。dowsing を知らないエージェントにも届く、という違いです。
 
 ```bash
-npx dowse init            # AGENTS.md に dowse のセクションを追記する
-npx dowse init --dry-run  # 何が書かれるか先に見る
+npx dowsing init            # AGENTS.md に dowsing のセクションを追記する
+npx dowsing init --dry-run  # 何が書かれるか先に見る
 ```
 
-再実行しても増えません（dowse のセクションだけを更新します）。
+再実行しても増えません（dowsing のセクションだけを更新します）。
 
 ## 結果に必ず添えられるもの
 
@@ -77,16 +77,16 @@ npx dowse init --dry-run  # 何が書かれるか先に見る
 
 ## 2 回目以降は速い
 
-大きなリポジトリでも初回は数秒です。結果は `.dowse/cache` に、HEAD・作業ツリーの状態・解析オプションをキーにして残るので、同じセッションで `hotspots` → `coupling` → `why` と続けて叩いても即答します。
+大きなリポジトリでも初回は数秒です。結果は `.dowsing/cache` に、HEAD・作業ツリーの状態・解析オプションをキーにして残るので、同じセッションで `hotspots` → `coupling` → `why` と続けて叩いても即答します。
 
 キャッシュを使ったときは stderr にその旨を表示します（黙って古い数字を新しい解析のように見せません）。大きく変更した直後は `--refresh` を付けてください。
 
-## dowse はコードを直しません
+## dowsing はコードを直しません
 
-直すのはエージェントの仕事です。dowse は直す前に「どこを」を示し、直した後に「効いたか」を測ります。
+直すのはエージェントの仕事です。dowsing は直す前に「どこを」を示し、直した後に「効いたか」を測ります。
 
 ```bash
-dowse diff origin/main
+dowsing diff origin/main
 ```
 
 変更されたファイルを両方のリビジョンで測り直し、複雑度が実際にどう動いたかを返します。誰が変更したかは問わないので、人間のコミットでも、エージェントのリファクタでも、CI 上の PR でも同じように使えます。悪化した場合も同じ形式でそのまま報告します。

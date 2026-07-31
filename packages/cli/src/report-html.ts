@@ -2,8 +2,8 @@ import {
   DATA_QUALITY_URL,
   DOCS_URL,
   METRICS_URL,
-  type DowseReport,
-} from "@dowse/core";
+  type DowsingReport,
+} from "./core/index.js";
 
 /**
  * 自己完結の単一 HTML レポート（docs/10-roadmap.md Phase 2）。
@@ -69,7 +69,7 @@ padding:12px 14px;margin-bottom:10px}
 .smell .detail{color:var(--muted);font-size:12px;margin-top:2px}
 `;
 
-export function renderHtmlReport(report: DowseReport): string {
+export function renderHtmlReport(report: DowsingReport): string {
   const git = report.meta.git;
   const hidden =
     report.coupling?.packages.filter((p) => p.kind === "hidden") ?? [];
@@ -217,9 +217,9 @@ ${f.health.smells
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>dowse report — ${escapeHtml(report.meta.repoRoot.split("/").pop() ?? "")}</title>
+<title>dowsing report — ${escapeHtml(report.meta.repoRoot.split("/").pop() ?? "")}</title>
 <style>${STYLE}</style></head><body><div class="wrap">
-<h1>dowse report</h1>
+<h1>dowsing report</h1>
 <div class="sub"><code>${escapeHtml(report.meta.repoRoot)}</code><br>
 generated ${escapeHtml(report.meta.generatedAt)} · complexity proxy: <b>${escapeHtml(
     report.config.complexity,
@@ -285,10 +285,10 @@ ${
 minShared=${report.coupling.filters.minShared}, minDegree=${report.coupling.filters.minDegree},
 巨大 changeset(&gt;${report.coupling.filters.maxChangesetSize} files) を ${report.coupling.excludedLargeChangesets} 件除外`
 }
-<br>閾値は仮説です。リポジトリごとに校正してください（<code>dowse.config.ts</code>）。
-<br>このレポートは <a href="${DOCS_URL}">dowse</a> が生成しました（<code>npx -y dowse report</code>）。
+<br>閾値は仮説です。リポジトリごとに校正してください（<code>dowsing.config.ts</code>）。
+<br>このレポートは <a href="${DOCS_URL}">dowsing</a> が生成しました（<code>npx -y dowsing report</code>）。
 </div>
 </div>
-<script type="application/json" id="dowse-data">${embedJson(report)}</script>
+<script type="application/json" id="dowsing-data">${embedJson(report)}</script>
 </body></html>`;
 }

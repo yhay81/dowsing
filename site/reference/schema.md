@@ -2,9 +2,9 @@
 description: "The structure of the analysis result"
 ---
 
-# dowse.json schema
+# dowsing.json schema
 
-`dowse analyze` writes its result to `.dowse/dowse.json`. The CLI display, the HTML report, and the CI integration **all consume that single file** — so you can get several outputs without re-analysing.
+`dowsing analyze` writes its result to `.dowsing/dowsing.json`. The CLI display, the HTML report, and the CI integration **all consume that single file** — so you can get several outputs without re-analysing.
 
 The schema is defined with [zod](https://zod.dev/) and **self-validated on every write**: the output is the schema.
 
@@ -214,10 +214,10 @@ Thresholds and weights are part of the output so that **everything needed to rep
 ## Examples
 
 ```bash
-dowse analyze --json | jq '.files[0:5] | .[] | {path, score: .hotspot.score}'
+dowsing analyze --json | jq '.files[0:5] | .[] | {path, score: .hotspot.score}'
 ```
 
 ```bash
 # the ten lowest health scores
-dowse analyze --json | jq '[.files[] | {path, health: .health.score}] | sort_by(.health) | .[0:10]'
+dowsing analyze --json | jq '[.files[] | {path, health: .health.score}] | sort_by(.health) | .[0:10]'
 ```

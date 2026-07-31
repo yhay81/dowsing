@@ -3,7 +3,7 @@ dist/
 coverage/
 *.log
 .DS_Store
-.dowse/
+.dowsing/
 # Vite+ のタスクキャッシュは node_modules/.vite/task-cache に入るので追加指定は不要
 
 # VitePress の生成物

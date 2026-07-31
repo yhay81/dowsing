@@ -12,7 +12,7 @@ import { runInit } from "./init.js";
 const program = new Command();
 
 program
-  .name("dowse")
+  .name("dowsing")
   .description(
     "Behavioral code analysis for TypeScript monorepos — hotspot / coupling / risk",
   )
@@ -48,11 +48,11 @@ const calibrateOption = [
 ] as const;
 const configOption = [
   "--config <path>",
-  "設定ファイル（省略時は dowse.config.ts / .mts / .mjs / .js を探す）",
+  "設定ファイル（省略時は dowsing.config.ts / .mts / .mjs / .js を探す）",
 ] as const;
 const noCacheOption = [
   "--no-cache",
-  "解析結果のキャッシュを使わない（.dowse/cache）",
+  "解析結果のキャッシュを使わない（.dowsing/cache）",
 ] as const;
 const refreshOption = [
   "--refresh",
@@ -61,7 +61,7 @@ const refreshOption = [
 
 program
   .command("analyze")
-  .description("ワークスペースを解析して dowse.json を生成し、要約を表示する")
+  .description("ワークスペースを解析して dowsing.json を生成し、要約を表示する")
   .argument("[dir]", "解析対象ディレクトリ", ".")
   .option(...sinceOption)
   .option(...untilOption)
@@ -71,8 +71,8 @@ program
   .option(...calibrateOption)
   .option(...verifyChurnOption)
   .option("--top <n>", "表示する hotspot 件数", "10")
-  .option("--out <path>", "dowse.json の出力先（既定: .dowse/dowse.json)")
-  .option("--json", "dowse.json を標準出力へ（ファイルは書かない）", false)
+  .option("--out <path>", "dowsing.json の出力先（既定: .dowsing/dowsing.json)")
+  .option("--json", "dowsing.json を標準出力へ（ファイルは書かない）", false)
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
@@ -115,8 +115,8 @@ program
     "after",
     `
 例:
-  $ dowse coupling --hidden               # 依存のない共変更だけを見る
-  $ dowse coupling --hidden --min-degree 15   # 閾値を下げて見落としを拾う`,
+  $ dowsing coupling --hidden               # 依存のない共変更だけを見る
+  $ dowsing coupling --hidden --min-degree 15   # 閾値を下げて見落としを拾う`,
   )
   .action(runCoupling);
 
@@ -153,8 +153,8 @@ program
     "after",
     `
 例:
-  $ dowse health                        # パッケージ別 + 最悪ファイルの内訳
-  $ dowse health --file src/foo.ts      # 1 ファイルの減点内訳を詳しく`,
+  $ dowsing health                        # パッケージ別 + 最悪ファイルの内訳
+  $ dowsing health --file src/foo.ts      # 1 ファイルの減点内訳を詳しく`,
   )
   .action(runHealth);
 
@@ -175,8 +175,8 @@ program
     "after",
     `
 例:
-  $ dowse why @acme/admin-web @acme/customer-web
-  $ dowse why packages/ui src/api --since "6 months ago"`,
+  $ dowsing why @acme/admin-web @acme/customer-web
+  $ dowsing why packages/ui src/api --since "6 months ago"`,
   )
   .action(runWhy);
 
@@ -187,7 +187,7 @@ program
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
-  .option("--out <path>", "出力先（既定: .dowse/report.html）")
+  .option("--out <path>", "出力先（既定: .dowsing/report.html）")
   .option(...configOption)
   .option(...noCacheOption)
   .option(...refreshOption)
@@ -196,7 +196,7 @@ program
 program
   .command("init")
   .description(
-    "このリポジトリで作業するエージェント向けに AGENTS.md へ dowse の使い方を追記する",
+    "このリポジトリで作業するエージェント向けに AGENTS.md へ dowsing の使い方を追記する",
   )
   .option("--cwd <path>", "対象ディレクトリ", ".")
   .option("--file <path>", "追記先（既定: AGENTS.md）")
@@ -204,15 +204,15 @@ program
   .addHelpText(
     "after",
     `
-skill は「dowse を知っている人」のホストにしか入りませんが、AGENTS.md は
+skill は「dowsing を知っている人」のホストにしか入りませんが、AGENTS.md は
 リポジトリに乗って伝播し、そこで動くあらゆるホストのエージェントが読みます。
 
-何度実行しても増えません（dowse のセクションだけを更新します）。
+何度実行しても増えません（dowsing のセクションだけを更新します）。
 
 例:
-  $ dowse init
-  $ dowse init --dry-run          # 何が書かれるか先に見る
-  $ dowse init --file CLAUDE.md`,
+  $ dowsing init
+  $ dowsing init --dry-run          # 何が書かれるか先に見る
+  $ dowsing init --file CLAUDE.md`,
   )
   .action(runInit);
 
@@ -241,8 +241,8 @@ program
 導入時はまず現状を測り、達成可能な値から少しずつ締めることを推奨します。
 
 例:
-  $ dowse check --min-file-health 3
-  $ dowse check --min-bus-factor 2 --sarif dowse.sarif`,
+  $ dowsing check --min-file-health 3
+  $ dowsing check --min-bus-factor 2 --sarif dowsing.sarif`,
   )
   .action(runCheck);
 
@@ -268,8 +268,8 @@ program
 （リファクタが「効いた」かどうかを、予測ではなく実測で示すための数字です）。
 
 例:
-  $ dowse diff origin/main
-  $ dowse diff origin/main --markdown        # PR コメント用`,
+  $ dowsing diff origin/main
+  $ dowsing diff origin/main --markdown        # PR コメント用`,
   )
   .action(runDiff);
 

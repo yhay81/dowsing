@@ -5,7 +5,7 @@
 ## 2026年の前提（横断トレンド）
 
 - **Rust ツールチェーンの主導**: パーサ/バンドラ/リンタが oxc/Rolldown/SWC/oxlint/Biome に移行。ただし「単一ファイル同期パースは TypeScript 純正が最速級」で、優位は**大量ファイルの並列処理**で出る。
-- **ESM-only の一斉進行**: commander v15, yargs v18, ora, open, get-port, vite 等が ESM-only。**dowse は ESM + Node 22+ 前提で設計**。
+- **ESM-only の一斉進行**: commander v15, yargs v18, ora, open, get-port, vite 等が ESM-only。**dowsing は ESM + Node 22+ 前提で設計**。
 - **TypeScript ネイティブ移植（tsgo / TS7）**: 2026-07 時点で TypeScript 7.0.2 が公開済み。ただし後述の PoC のとおり **`typescript` パッケージはネイティブバイナリのみで JS API を持たない**（`createProgram` も `createSourceFile` も存在しない）。プログラマティックな型解析用の公式 API `@typescript/api` は **npm 未公開**。**型解析が必要なら現状 ts-morph 一択**。
 - **エージェントハーネスの成熟**: コーディングエージェントが「修正の実行」を担うようになり、解析ツールが自前で修正エンジンを持つ理由が消えた（→ [00-vision.md](./00-vision.md) 賭け 6）。
 
@@ -47,7 +47,7 @@ ts-morph は動くが、最大パッケージ 1 つで約 2 秒。全 40 パッ�
 
 **重要**: Phase 3 の中核である「偽 churn の除外」は**型情報を必要としない**。
 oxc の構文 AST を正規化ハッシュ化して比較するだけで、リネーム・整形・ファイル移動を判別できる
-（[packages/core/src/ast/structure.ts](../packages/core/src/ast/structure.ts)）。
+（[packages/cli/src/core/ast/structure.ts](../packages/cli/src/core/ast/structure.ts)）。
 型解析が使えるようになるのを待つ必要はなかった。
 
 ### 複雑度メトリクス
@@ -75,7 +75,7 @@ Phase 2 の PoC（実プロジェクト A: 40 パッケージ / 2,238 ファイ�
 - パッケージ境界の判定に必要なのは「import 指定子 → ワークスペースパッケージ名」の解決だけで、dependency-cruiser のファイル単位の完全解決は過剰。
 - 依存を 1 つ増やさずに済む。
 
-実装（[packages/core/src/graph/package-graph.ts](../packages/core/src/graph/package-graph.ts)）は宣言依存（package.json）と実 import 依存の**両方**を辺として持ち、「宣言だけで import されない」= 不要依存、「import はあるが宣言がない」= phantom dependency を検出できる。
+実装（[packages/cli/src/core/graph/package-graph.ts](../packages/cli/src/core/graph/package-graph.ts)）は宣言依存（package.json）と実 import 依存の**両方**を辺として持ち、「宣言だけで import されない」= 不要依存、「import はあるが宣言がない」= phantom dependency を検出できる。
 
 - 将来の再検討: tsconfig paths のエイリアスを多用するリポジトリで解決漏れが出た場合は **oxc-resolver** の導入を検討する。
 - **madge / skott も不採用**（同じ理由: 追加コストに見合わない）。
@@ -115,7 +115,7 @@ Phase 2 の PoC（実プロジェクト A: 40 パッケージ / 2,238 ファイ�
 
 ## エージェント統合 — CLI + Agent Skill（MCP は不採用、2026-07-31 決定）
 
-- **インターフェースの正本は `dowse --help`**。コマンド一覧とオプションは commander が出し、
+- **インターフェースの正本は `dowsing --help`**。コマンド一覧とオプションは commander が出し、
   その後段に commander が構造上表現できないもの（前提・出力形式・終了コード・キャッシュ・
   数値の読み方）を足している。skill 側にフラグを書き写すと CLI の変更で即座に嘘になるため、
   正本を 1 箇所に集約する。
@@ -123,7 +123,7 @@ Phase 2 の PoC（実プロジェクト A: 40 パッケージ / 2,238 ファイ�
   慣習化しているわけではなく（定着しているのは `AGENTS.md` と `llms.txt`）、エージェントの
   反射は `--help` である。skill に書かなければ気づかれず、気づいても往復が 1 回増えるだけで、
   さらにコマンド一覧が commander の出力と二重管理になってズレる。
-- **Agent Skill**（[skills/dowse/](../skills/dowse/)）は**数値の解釈**を扱う。
+- **Agent Skill**（[skills/dowsing/](../skills/dowsing/)）は**数値の解釈**を扱う。
   score 0 のファイルを提案しない、bus factor を個人評価に使わない、churn を額面で受け取らない —
   `--help` に入らない種類の知識がここに来る。配布は `gh skill install`（複数ホストに一様）。
 - **MCP サーバは持たない**。Phase 1 で `@modelcontextprotocol/sdk` を使って実装したが、
@@ -131,14 +131,14 @@ Phase 2 の PoC（実プロジェクト A: 40 パッケージ / 2,238 ファイ�
   - tool が CLI サブコマンドと 1:1 で、**同じ機能に 2 つの表面**を保守することになる。
   - MCP はツール定義が常時コンテキストを占めるが、skill は必要なときだけ読まれる。
   - 導入はホストごとの設定登録が要る。skill は `gh skill install` で一様に配れる。
-  - 唯一の実利だった in-process キャッシュは、解析結果を `.dowse/cache` に
+  - 唯一の実利だった in-process キャッシュは、解析結果を `.dowsing/cache` に
     （HEAD + 作業ツリー + オプションをキーに）残すことで CLI 側に取り込んだ。
-- **LLM 診断・修正の実行（`dowse fix`）も持たない**（同日削除）。dowse を呼ぶのはたいてい
-  エージェントであり、そこで dowse がサブプロセスとして別のエージェントを起動するのは
-  呼び出し関係の逆立ちになる。効果の実測だけを `dowse diff` に残した
+- **LLM 診断・修正の実行（`dowsing fix`）も持たない**（同日削除）。dowsing を呼ぶのはたいてい
+  エージェントであり、そこで dowsing がサブプロセスとして別のエージェントを起動するのは
+  呼び出し関係の逆立ちになる。効果の実測だけを `dowsing diff` に残した
   （[00-vision.md](./00-vision.md) 賭け 6）。
 
-## dowse 自身のビルド構成
+## dowsing 自身のビルド構成
 
 **2026-07 改定**: 個別に組み合わせていたツール群を **Vite+**（`vp`）に統合した。
 Vite+ は Vite / Vitest / Rolldown / tsdown / Oxlint / Oxfmt / タスクランナーを
@@ -162,7 +162,7 @@ Vite+ は Vite / Vitest / Rolldown / tsdown / Oxlint / Oxfmt / タスクラン�
 | Format           | `vp fmt`（Oxfmt）                      | Prettier 互換。`printWidth: 80` で既存コードに合わせている                   |
 | Test             | `vp test`（Vitest）                    | import は `vite-plus/test` から。Vite+ が版を固定するので二重管理が起きない  |
 | ドキュメント     | **VitePress 2**（Vite 8 系）           | Vite 8 に乗るので Vite+ と同じ土俵。Vite+ 自身のドキュメントも VitePress     |
-| ドキュメント配信 | **Cloudflare Workers**（静的アセット） | dowse.yhay81.com。2026 の推奨は Pages でなく Workers 側                      |
+| ドキュメント配信 | **Cloudflare Workers**（静的アセット） | dowsing.yhay81.com。2026 の推奨は Pages でなく Workers 側                    |
 | versioning       | **changesets**（fixed 運用）           | 下記「バージョニング方針」                                                   |
 | 公開前検証       | **publint + attw**                     | exports/型解決の正しさを CI 検証                                             |
 
@@ -172,13 +172,14 @@ Vite+ は Vite / Vitest / Rolldown / tsdown / Oxlint / Oxfmt / タスクラン�
 
 ### バージョニング方針
 
-- **2 パッケージは fixed（連動）**。`dowse` / `@dowse/core` は 1 つの製品として出す
-  （`@dowse/agent` と `@dowse/mcp` は 2026-07-31 に削除）。`@dowse/core` 単体に用は無く、
-  独立採番すると「dowse 1.2.0 が使う core は 0.8.1」という対応表が必要になる。
+- **公開パッケージは `dowsing` の 1 つだけ**（2026-08-01）。当初は `@dowsing/core` を
+  分けて 4 パッケージを fixed（連動）で出していたが、`@dowsing/agent` と `@dowsing/mcp` を
+  削除した時点で、エンジンを別パッケージにする理由（複数パッケージが共有する）が消えた。
+  1 パッケージなら連動採番そのものが要らない。
 - **`meta.toolVersion` はビルド時定数にしない**。自身の package.json から
   実行時に読む（`packages/cli/src/version.ts`）。定数だと更新漏れでレポートが
-  出自を偽り、`dowse diff` のバージョン跨ぎ比較が信用できなくなる。
-- **`schemaVersion` は toolVersion と別管理**。`dowse.json` の形が非互換に
+  出自を偽り、`dowsing diff` のバージョン跨ぎ比較が信用できなくなる。
+- **`schemaVersion` は toolVersion と別管理**。`dowsing.json` の形が非互換に
   変わったときだけ上げる。0 のあいだは互換保証なし。
 - **1.0 の条件**: `schemaVersion` を 1 に固定できること。すなわち閾値と重みを
   実データで検証し終えていること（[04-metrics.md](./04-metrics.md) の値は

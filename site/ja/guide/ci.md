@@ -7,7 +7,7 @@ description: "品質ゲート・PR コメント・Code Scanning"
 ## 大前提: `fetch-depth: 0`
 
 ::: danger これを忘れると全部壊れます
-dowse は git 履歴から変更頻度を計算します。CI の既定は shallow clone なので、明示的に全履歴を取得してください。dowse は浅い履歴を検出すると警告しますが、出力される数字は信用できません。
+dowsing は git 履歴から変更頻度を計算します。CI の既定は shallow clone なので、明示的に全履歴を取得してください。dowsing は浅い履歴を検出すると警告しますが、出力される数字は信用できません。
 :::
 
 ```yaml
@@ -19,7 +19,7 @@ dowse は git 履歴から変更頻度を計算します。CI の既定は shall
 ## 品質ゲート
 
 ```bash
-dowse check --min-file-health 3
+dowsing check --min-file-health 3
 ```
 
 違反があれば終了コード 1 を返します。
@@ -29,7 +29,7 @@ dowse check --min-file-health 3
 閾値を明示的に指定したものだけが検査対象です。
 
 ```bash
-dowse check          # → 何も検査しない、常に成功
+dowsing check          # → 何も検査しない、常に成功
 ```
 
 これは意図的な設計です。**導入初日にリポジトリが真っ赤になるゲートは、修正されずにゲートごと無効化されます。** まず現状を測り、いま通る水準から始めて、改善に合わせて少しずつ締めてください。
@@ -58,13 +58,13 @@ dowse check          # → 何も検査しない、常に成功
 ## PR のリスク評価
 
 ```bash
-dowse diff origin/main --markdown
+dowsing diff origin/main --markdown
 ```
 
 その PR が**どんなリスクのある場所に触れたか**を Markdown で出力します。
 
 ```markdown
-## dowse — 変更のリスク評価
+## dowsing — 変更のリスク評価
 
 `origin/main...HEAD`: 21 ファイル変更、うち解析対象 16 ファイル / 4 パッケージ
 
@@ -82,38 +82,38 @@ dowse diff origin/main --markdown
 ```
 
 ::: tip 変更の可否は判定しません
-dowse はリンタではありません。「この変更は間違っている」とは言わず、**触れた場所のリスクを提示して確認を促す**だけです。共変更の相手が触れられていない場合も「変更が必要とは限りません」と添えます。相関を因果として扱わないためです。
+dowsing はリンタではありません。「この変更は間違っている」とは言わず、**触れた場所のリスクを提示して確認を促す**だけです。共変更の相手が触れられていない場合も「変更が必要とは限りません」と添えます。相関を因果として扱わないためです。
 :::
 
 ## GitHub Code Scanning (SARIF)
 
 ```bash
-dowse check --sarif dowse.sarif
+dowsing check --sarif dowsing.sarif
 ```
 
 ```yaml
 - uses: github/codeql-action/upload-sarif@v3
   with:
-    sarif_file: dowse.sarif
-    category: dowse
+    sarif_file: dowsing.sarif
+    category: dowsing
 ```
 
 ### 全部は出しません
 
 SARIF に出力するのは **findings（複数指標が重なった箇所）と閾値超えのみ**です。
 
-全 smell を警告として並べると数千件になり、「優先順位を付ける」というツールの目的そのものを裏切ります。dowse は静的解析リンタの代わりではありません。
+全 smell を警告として並べると数千件になり、「優先順位を付ける」というツールの目的そのものを裏切ります。dowsing は静的解析リンタの代わりではありません。
 
 解析条件（期間・除外件数・shallow かどうか）も `properties` に残るので、後から「何を見た結果か」を追えます。
 
 ## テンプレート
 
-[templates/github-actions/](https://github.com/yhay81/dowse/tree/main/templates/github-actions) に 2 つ用意しています。
+[templates/github-actions/](https://github.com/yhay81/dowsing/tree/main/templates/github-actions) に 2 つ用意しています。
 
-| ファイル          | 用途                       |
-| ----------------- | -------------------------- |
-| `dowse-pr.yml`    | PR にリスク評価をコメント  |
-| `dowse-check.yml` | 品質ゲート + Code Scanning |
+| ファイル            | 用途                       |
+| ------------------- | -------------------------- |
+| `dowsing-pr.yml`    | PR にリスク評価をコメント  |
+| `dowsing-check.yml` | 品質ゲート + Code Scanning |
 
 そのままコピーして使えます。閾値の決め方もコメントに書いてあります。
 

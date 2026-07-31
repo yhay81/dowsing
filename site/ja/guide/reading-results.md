@@ -49,7 +49,7 @@ degree(A,B) = 2·|A∩B| / (|A|+|B|)
 既定の閾値で出てこない場合は下げてください。
 
 ```bash
-dowse coupling --hidden --min-degree 15
+dowsing coupling --hidden --min-degree 15
 ```
 
 ## 隠れた結合の 2 つの顔
@@ -76,7 +76,7 @@ dowse coupling --hidden --min-degree 15
 「API を追加したら監査イベント名も追加する」という**設計上妥当な規約**でした。直す必要はありません。
 
 ::: warning 必ず中身を確認してください
-`dowse why <a> <b>` を実行せずに「結合しているから直すべき」と判断しないでください。この 2 つは数字の上では同じ「hidden coupling」です。
+`dowsing why <a> <b>` を実行せずに「結合しているから直すべき」と判断しないでください。この 2 つは数字の上では同じ「hidden coupling」です。
 :::
 
 ## Code Health と LoC ベースライン

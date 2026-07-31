@@ -5,10 +5,10 @@
 ## 方針
 
 - **2モード提供**:
-  1. **インタラクティブ**（`dowse serve`）: ローカルサーバ＋ブラウザ。探索的に深掘りできる。
-  2. **静的レポート**（`dowse report`）: 単一 HTML / SVG / PNG。CI 成果物・PR 添付・共有用。
-- **データと表示の分離**: 可視化はすべて `dowse.json` を消費する。再解析不要。
-- **パッケージグラフを主役に**: CodeScene の circle packing（フォルダ階層）は踏襲しつつ、**パッケージ依存グラフ上にリスクを載せる**ビューを dowse の看板にする。
+  1. **インタラクティブ**（`dowsing serve`）: ローカルサーバ＋ブラウザ。探索的に深掘りできる。
+  2. **静的レポート**（`dowsing report`）: 単一 HTML / SVG / PNG。CI 成果物・PR 添付・共有用。
+- **データと表示の分離**: 可視化はすべて `dowsing.json` を消費する。再解析不要。
+- **パッケージグラフを主役に**: CodeScene の circle packing（フォルダ階層）は踏襲しつつ、**パッケージ依存グラフ上にリスクを載せる**ビューを dowsing の看板にする。
 - **透明性 UI**: どのスコアもクリックで「内訳（churn × complexity の値、health を引いた smell 一覧）」を表示。
 
 ## ビュー一覧
@@ -19,7 +19,7 @@
 - 実装: **@visx/hierarchy**（d3-hierarchy の pack）。ズーム可能。
 - クリックで該当ファイルの内訳パネル（複雑度・churn・health smell・所有者）。
 
-### V2. Package Risk Graph ★ dowse の看板（gap-2/gap-5）
+### V2. Package Risk Graph ★ dowsing の看板（gap-2/gap-5）
 
 - ノード = パッケージ、エッジ = パッケージ依存。
 - **ノードの大きさ/色 = hotspot/health/bus factor**。**エッジ = 依存の太さ + 隠れた結合（依存辺がないのに高 coupling）を別色で重畳**。
@@ -53,7 +53,7 @@
 
 ```
 ┌────────────────────────────────────────────┐
-│ dowse  [Hotspot][Packages][Coupling][Know.][Trends][Findings] │
+│ dowsing  [Hotspot][Packages][Coupling][Know.][Trends][Findings] │
 ├──────────────────────────────┬─────────────┤
 │                              │ 詳細パネル   │
 │   メインビュー（選択中）       │ - スコア内訳 │
@@ -63,17 +63,17 @@
 └──────────────────────────────┴─────────────┘
 ```
 
-## 静的レポート（`dowse report`）
+## 静的レポート（`dowsing report`）
 
 - **単一 HTML**: SPA を Vite でビルド → `window.__YACS__` にデータ埋め込み → `vite-plugin-singlefile` で1ファイル化。`file://` で開ける（fetch 不要なので全インライン）。
 - **個別 SVG/PNG**: 依存グラフ = @hpcc-js/wasm-graphviz、チャート = Observable Plot/d3-node + resvg。CI で `docs/` や PR に添付。
 - **Markdown サマリ**: findings 上位を Markdown で出力（PR コメント・README バッジ向け）。
 
-## サーバ構成（`dowse serve`）
+## サーバ構成（`dowsing serve`）
 
 ```
 React app → Vite ビルド → packages/web/dist を CLI に同梱(files:["dist"])
-データ     → dowse.json を /data.json で配信（大きい場合）or window 埋め込み（小）
+データ     → dowsing.json を /data.json で配信（大きい場合）or window 埋め込み（小）
 サーバ     → sirv('dist', { single: true }) を node:http に載せ listen(0)
 ブラウザ   → open('http://localhost:'+port)
 ```

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { DowseReport } from "@dowse/core";
+import type { DowsingReport } from "../src/core/index.js";
 import { renderHtmlReport } from "../src/report-html.js";
 
-const baseReport: DowseReport = {
+const baseReport: DowsingReport = {
   schemaVersion: 0,
   meta: {
     generatedAt: "2026-07-31T00:00:00.000Z",
@@ -168,20 +168,20 @@ describe("renderHtmlReport", () => {
     expect(html.match(/<script/g)).toHaveLength(1);
   });
 
-  it("dowse への導線を持つ（このレポートを見た人が辿れる）", () => {
+  it("dowsing への導線を持つ（このレポートを見た人が辿れる）", () => {
     // 表示に外部リソースは要らないが、リンクは張る。レポートは共有されて
-    // dowse を知らない人の目に触れる場所なので、そこが入口になる
-    expect(html).toContain('<a href="https://dowse.yhay81.com"');
-    expect(html).toContain("dowse.yhay81.com/metrics/");
+    // dowsing を知らない人の目に触れる場所なので、そこが入口になる
+    expect(html).toContain('<a href="https://dowsing.yhay81.com"');
+    expect(html).toContain("dowsing.yhay81.com/metrics/");
   });
 
   it("埋め込みデータがそのままパースできる（</script> を壊さない）", () => {
     const match =
-      /<script type="application\/json" id="dowse-data">([\s\S]*?)<\/script>/.exec(
+      /<script type="application\/json" id="dowsing-data">([\s\S]*?)<\/script>/.exec(
         html,
       );
     expect(match).not.toBeNull();
-    const parsed = JSON.parse(match?.[1] ?? "") as DowseReport;
+    const parsed = JSON.parse(match?.[1] ?? "") as DowsingReport;
     expect(parsed.files).toHaveLength(1);
     expect(parsed.findings[0]?.kind).toBe("hidden-coupling");
   });

@@ -1,12 +1,12 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import pc from "picocolors";
-import { READING_URL } from "@dowse/core";
+import { READING_URL } from "./core/index.js";
 
 /**
- * `dowse init` — このリポジトリで作業するエージェントに dowse の存在を教える。
+ * `dowsing init` — このリポジトリで作業するエージェントに dowsing の存在を教える。
  *
- * skill はユーザーが自分のホストに入れるものなので、**dowse を既に知っている人**にしか
+ * skill はユーザーが自分のホストに入れるものなので、**dowsing を既に知っている人**にしか
  * 届かない。一方 `AGENTS.md` はリポジトリに乗って伝播し、そこで動く**あらゆるホストの
  * エージェント**が読む。新しく入った人のエージェントも、CI 上のエージェントも読む。
  *
@@ -14,25 +14,25 @@ import { READING_URL } from "@dowse/core";
  */
 
 /** 追記するブロック。既に入っているかの判定にも使う */
-const MARKER = "<!-- dowse -->";
+const MARKER = "<!-- dowsing -->";
 
 function block(): string {
   return `${MARKER}
 ## リファクタの優先順位
 
-このリポジトリでは **dowse** で「どこから直すと効くか」を決めます。
+このリポジトリでは **dowsing** で「どこから直すと効くか」を決めます。
 静的解析の警告を上から潰すのではなく、**頻繁に変更され、かつ複雑な**コードを優先します。
 
 \`\`\`bash
-npx -y dowse hotspots --json     # 変更頻度 × 複雑度の上位
-npx -y dowse coupling --hidden   # 依存関係がないのに一緒に変わるパッケージ
-npx -y dowse why <a> <b>         # なぜ一緒に変わるのか（ファイル単位で）
-npx -y dowse diff origin/main    # 変更前後で複雑度が実際にどう動いたか
+npx -y dowsing hotspots --json     # 変更頻度 × 複雑度の上位
+npx -y dowsing coupling --hidden   # 依存関係がないのに一緒に変わるパッケージ
+npx -y dowsing why <a> <b>         # なぜ一緒に変わるのか（ファイル単位で）
+npx -y dowsing diff origin/main    # 変更前後で複雑度が実際にどう動いたか
 \`\`\`
 
-- コマンドとオプションの正本は \`npx -y dowse --help\`。記憶で書かずに読んでください。
+- コマンドとオプションの正本は \`npx -y dowsing --help\`。記憶で書かずに読んでください。
 - **score 0 のファイルは提案しない**（誰も触っていないので直しても返りがない）。
-- dowse はコードを直しません。直すのはあなたで、直したあと \`dowse diff\` で効果を測ります。
+- dowsing はコードを直しません。直すのはあなたで、直したあと \`dowsing diff\` で効果を測ります。
 - 数値の読み方: ${READING_URL}
 ${MARKER}`;
 }
@@ -77,7 +77,7 @@ export async function runInit(opts: InitCommandOptions): Promise<void> {
       return;
     }
     await writeFile(target, updated);
-    console.log(pc.green(`✓ ${target} の dowse セクションを更新しました`));
+    console.log(pc.green(`✓ ${target} の dowsing セクションを更新しました`));
     return;
   }
 
@@ -87,13 +87,13 @@ export async function runInit(opts: InitCommandOptions): Promise<void> {
     pc.green(
       existing === ""
         ? `✓ ${target} を作成しました`
-        : `✓ ${target} に dowse セクションを追記しました`,
+        : `✓ ${target} に dowsing セクションを追記しました`,
     ),
   );
   console.log(
     pc.dim(
       "  このリポジトリで動くエージェントは、ホストを問わずこれを読みます。\n" +
-        "  内容を編集して構いません（次回の init は dowse セクションだけを更新します）。",
+        "  内容を編集して構いません（次回の init は dowsing セクションだけを更新します）。",
     ),
   );
 }

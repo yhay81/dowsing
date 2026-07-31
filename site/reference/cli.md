@@ -5,44 +5,44 @@ description: "Every command and option"
 # CLI commands
 
 ```bash
-npx dowse <command> [options]
+npx dowsing <command> [options]
 ```
 
 ## Common options
 
 Available on most commands.
 
-| Option                | Default         | Description                                               |
-| --------------------- | --------------- | --------------------------------------------------------- |
-| `--since <date>`      | `12 months ago` | Start of the git window. Anything git can parse.          |
-| `--until <date>`      | —               | End of the git window                                     |
-| `--complexity <type>` | `loc`           | Complexity proxy: `loc` \| `cyclomatic` \| `cognitive`    |
-| `--json`              | false           | Write JSON to stdout                                      |
-| `--config <path>`     | auto-detected   | Config file (`dowse.config.ts` / `.mts` / `.mjs` / `.js`) |
-| `--refresh`           | false           | Ignore the cache and re-analyse                           |
-| `--no-cache`          | —               | Neither read nor write the cache                          |
+| Option                | Default         | Description                                                 |
+| --------------------- | --------------- | ----------------------------------------------------------- |
+| `--since <date>`      | `12 months ago` | Start of the git window. Anything git can parse.            |
+| `--until <date>`      | —               | End of the git window                                       |
+| `--complexity <type>` | `loc`           | Complexity proxy: `loc` \| `cyclomatic` \| `cognitive`      |
+| `--json`              | false           | Write JSON to stdout                                        |
+| `--config <path>`     | auto-detected   | Config file (`dowsing.config.ts` / `.mts` / `.mjs` / `.js`) |
+| `--refresh`           | false           | Ignore the cache and re-analyse                             |
+| `--no-cache`          | —               | Neither read nor write the cache                            |
 
-Analysis results are cached in `.dowse/cache`, keyed by HEAD, working-tree state, and the options above. A cache hit is announced on stderr.
+Analysis results are cached in `.dowsing/cache`, keyed by HEAD, working-tree state, and the options above. A cache hit is announced on stderr.
 
-For a summary of this whole page — plus requirements, output shapes, exit codes, and caching — run `dowse --help`.
+For a summary of this whole page — plus requirements, output shapes, exit codes, and caching — run `dowsing --help`.
 
 ---
 
 ## analyze
 
-Analyses the workspace, writes `.dowse/dowse.json`, and prints a summary.
+Analyses the workspace, writes `.dowsing/dowsing.json`, and prints a summary.
 
 ```bash
-dowse analyze [dir]
+dowsing analyze [dir]
 ```
 
-| Option               | Default             | Description                                                    |
-| -------------------- | ------------------- | -------------------------------------------------------------- |
-| `--top <n>`          | 10                  | Number of hotspots to display                                  |
-| `--out <path>`       | `.dowse/dowse.json` | Output path                                                    |
-| `--verify-churn [n]` | off                 | Verify change frequency of the top N files (default 20) by AST |
-| `--min-degree <n>`   | 0.3                 | Minimum coupling degree (percentages like `30` also accepted)  |
-| `--min-shared <n>`   | 5                   | Minimum shared commits for coupling                            |
+| Option               | Default                 | Description                                                    |
+| -------------------- | ----------------------- | -------------------------------------------------------------- |
+| `--top <n>`          | 10                      | Number of hotspots to display                                  |
+| `--out <path>`       | `.dowsing/dowsing.json` | Output path                                                    |
+| `--verify-churn [n]` | off                     | Verify change frequency of the top N files (default 20) by AST |
+| `--min-degree <n>`   | 0.3                     | Minimum coupling degree (percentages like `30` also accepted)  |
+| `--min-shared <n>`   | 5                       | Minimum shared commits for coupling                            |
 
 With `--json` the report goes to stdout and no file is written.
 
@@ -53,7 +53,7 @@ With `--json` the report goes to stdout and no file is written.
 Prints just the hotspot ranking.
 
 ```bash
-dowse hotspots [dir] --top 15
+dowsing hotspots [dir] --top 15
 ```
 
 ---
@@ -63,7 +63,7 @@ dowse hotspots [dir] --top 15
 Shows change coupling.
 
 ```bash
-dowse coupling [dir] --hidden
+dowsing coupling [dir] --hidden
 ```
 
 | Option             | Default | Description                                         |
@@ -85,7 +85,7 @@ Two very active packages have a large denominator, which drags the degree down. 
 Explains **why** two things change together.
 
 ```bash
-dowse why <a> <b>
+dowsing why <a> <b>
 ```
 
 Each target can be a package name, a file path, or a directory — resolved in that order (package name → exact path → prefix match).
@@ -97,8 +97,8 @@ Each target can be a package name, a file path, or a directory — resolved in t
 | `--commits <n>` | 10      | Number of representative commits |
 
 ```bash
-dowse why @acme/admin-web @acme/customer-web
-dowse why packages/ui src/api --since "6 months ago"
+dowsing why @acme/admin-web @acme/customer-web
+dowsing why packages/ui src/api --since "6 months ago"
 ```
 
 ---
@@ -108,8 +108,8 @@ dowse why packages/ui src/api --since "6 months ago"
 Shows Code Health and the smell breakdown.
 
 ```bash
-dowse health [dir]
-dowse health --file src/foo.ts    # deductions for one file
+dowsing health [dir]
+dowsing health --file src/foo.ts    # deductions for one file
 ```
 
 | Option          | Default | Description                          |
@@ -124,7 +124,7 @@ dowse health --file src/foo.ts    # deductions for one file
 Shows ownership and bus factor.
 
 ```bash
-dowse knowledge [dir] --top 15
+dowsing knowledge [dir] --top 15
 ```
 
 Reports bus factor per package, the contributor list, and an off-boarding simulation showing what would be left unowned if the main developer left.
@@ -136,18 +136,18 @@ Reports bus factor per package, the contributor list, and an off-boarding simula
 Generates a self-contained single-file HTML report. It makes no external requests and the data is embedded, so you can share the file as-is.
 
 ```bash
-dowse report [dir] --out report.html
+dowsing report [dir] --out report.html
 ```
 
 ---
 
 ## init
 
-Appends a dowse section to `AGENTS.md`, so that every agent working in this repository knows the tool exists — whatever host it runs on.
+Appends a dowsing section to `AGENTS.md`, so that every agent working in this repository knows the tool exists — whatever host it runs on.
 
 ```bash
-dowse init
-dowse init --dry-run
+dowsing init
+dowsing init --dry-run
 ```
 
 | Option          | Default     | Description                             |
@@ -165,7 +165,7 @@ Running it again updates that section rather than adding a second one.
 Quality gate. Exits 1 on violation.
 
 ```bash
-dowse check [dir] --min-file-health 3
+dowsing check [dir] --min-file-health 3
 ```
 
 | Option                      | Description                         |
@@ -188,8 +188,8 @@ Only thresholds you name explicitly are enforced. Measure where you are first, t
 Assesses whether changes since a base touched risky ground, and measures how complexity actually moved between the two revisions.
 
 ```bash
-dowse diff <base>
-dowse diff origin/main --markdown
+dowsing diff <base>
+dowsing diff origin/main --markdown
 ```
 
 | Option         | Default | Description                         |
@@ -205,10 +205,10 @@ Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the 
 
 ## Configuration file
 
-Everything above can be fixed in `dowse.config.ts` so that it does not have to be passed each time. **CLI flags win over the file**, which wins over the defaults.
+Everything above can be fixed in `dowsing.config.ts` so that it does not have to be passed each time. **CLI flags win over the file**, which wins over the defaults.
 
 ```ts
-import { defineConfig } from "dowse";
+import { defineConfig } from "dowsing";
 
 export default defineConfig({
   since: "12 months ago",
@@ -219,6 +219,6 @@ export default defineConfig({
 });
 ```
 
-Lookup order is `dowse.config.ts` → `.mts` → `.mjs` → `.js`; `--config <path>` names one explicitly. TypeScript is read as-is (Node 22.18+ strips the types), so there is no build step.
+Lookup order is `dowsing.config.ts` → `.mts` → `.mjs` → `.js`; `--config <path>` names one explicitly. TypeScript is read as-is (Node 22.18+ strips the types), so there is no build step.
 
 An unknown key is an error, not a silently ignored line — a threshold you believe you set but which never took effect is worse than a startup failure.
