@@ -9,6 +9,7 @@ import {
 } from "./analyze.js";
 import { runWhy } from "./why.js";
 import { runDiagnose, runFix } from "./loop.js";
+import { runHealth, runKnowledge } from "./knowledge.js";
 
 const program = new Command();
 
@@ -88,6 +89,37 @@ program
   $ yacs coupling --hidden --min-degree 15   # 閾値を下げて見落としを拾う`,
   )
   .action(runCoupling);
+
+program
+  .command("knowledge")
+  .description(
+    "ownership / bus factor を表示する（パッケージ単位で知識がどこに集中しているか）",
+  )
+  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .option(...sinceOption)
+  .option(...untilOption)
+  .option("--top <n>", "表示件数", "15")
+  .option("--json", "JSON を標準出力へ", false)
+  .action(runKnowledge);
+
+program
+  .command("health")
+  .description(
+    "Code Health と smell の内訳を表示する（式・閾値・重みはすべて公開）",
+  )
+  .argument("[dir]", "解析対象ディレクトリ", ".")
+  .option(...sinceOption)
+  .option("--top <n>", "表示件数", "10")
+  .option("--file <path>", "特定ファイルの内訳だけを表示")
+  .option("--json", "JSON を標準出力へ", false)
+  .addHelpText(
+    "after",
+    `
+例:
+  $ yacs health                        # パッケージ別 + 最悪ファイルの内訳
+  $ yacs health --file src/foo.ts      # 1 ファイルの減点内訳を詳しく`,
+  )
+  .action(runHealth);
 
 program
   .command("why")

@@ -85,6 +85,50 @@ export const churnVerificationSchema = z.object({
   }),
 });
 
+/** Code Health の完全な内訳（CodeScene のブラックボックスに対する透明版） */
+export const smellSchema = z.object({
+  kind: z.enum([
+    "complex-method",
+    "high-cognitive-complexity",
+    "large-file",
+    "many-arguments",
+  ]),
+  severity: z.number(),
+  /** この smell が health から引いた点数 */
+  penalty: z.number(),
+  value: z.number(),
+  threshold: z.number(),
+  locations: z.array(z.string()),
+  explanation: z.string(),
+});
+
+export const fileHealthSchema = z.object({
+  score: z.number(),
+  smells: z.array(smellSchema),
+  /** LoC だけで決めた場合のスコア（正直さのためのベースライン） */
+  locBaselineScore: z.number(),
+  baselineDelta: z.number(),
+});
+
+export const fileOwnershipSchema = z.object({
+  mainDeveloper: z.string().nullable(),
+  mainDeveloperShare: z.number(),
+  minorContributors: z.number().int().nonnegative(),
+  contributors: z.number().int().nonnegative(),
+});
+
+export const busFactorSchema = z.object({
+  busFactor: z.number().int().nonnegative(),
+  files: z.number().int().nonnegative(),
+  orphanedRatio: z.number(),
+  keyDevelopers: z.array(
+    z.object({
+      email: z.string(),
+      ownedFiles: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
 export const fileEntrySchema = z.object({
   path: z.string(),
   package: z.string().nullable(),
@@ -100,6 +144,10 @@ export const fileEntrySchema = z.object({
   hotspot: hotspotSchema,
   /** 偽 churn 検証（オプトイン）。未実行なら null */
   churnVerification: churnVerificationSchema.nullable().default(null),
+  /** Code Health と smell の完全な内訳 */
+  health: fileHealthSchema,
+  /** 所有者情報。git 履歴がなければ null */
+  ownership: fileOwnershipSchema.nullable().default(null),
 });
 
 export const packageMetricsSchema = z.object({
@@ -109,6 +157,18 @@ export const packageMetricsSchema = z.object({
   churnCommits: z.number().int().nonnegative(),
   hotspotSum: z.number(),
   hotspotLocWeighted: z.number(),
+  /** LoC 重み付き平均の health。git 履歴がなくても算出できる */
+  health: z.number().nullable().default(null),
+  /** 知識の集中度。git 履歴がなければ null */
+  busFactor: busFactorSchema.nullable().default(null),
+});
+
+export const authorSchema = z.object({
+  email: z.string(),
+  name: z.string(),
+  commits: z.number().int().nonnegative(),
+  addedLines: z.number().int().nonnegative(),
+  ownedFiles: z.number().int().nonnegative(),
 });
 
 export const packageEdgeSchema = z.object({
@@ -161,6 +221,8 @@ export const findingSchema = z.object({
     "hidden-coupling",
     "hotspot-package",
     "unused-dependency",
+    "bus-factor",
+    "unhealthy-package",
   ]),
   target: z.string(),
   severity: z.number(),
@@ -185,9 +247,20 @@ export const yacsReportSchema = z.object({
   coupling: couplingSchema.nullable(),
   /** 合成インサイト（severity 降順） */
   findings: z.array(findingSchema),
-  /** 使用した複雑度プロキシ（式の透明性のため出力に含める） */
+  /** 貢献者一覧（mailmap 正規化・bot 除外後）。git 履歴がなければ空 */
+  authors: z.array(authorSchema).default([]),
+  /** 使用した複雑度プロキシと health の設定（式の透明性のため出力に含める） */
   config: z.object({
     complexity: z.enum(["loc", "cyclomatic", "cognitive"]),
+    healthThresholds: z
+      .object({
+        cyclomatic: z.number(),
+        cognitive: z.number(),
+        fileLoc: z.number(),
+        arguments: z.number(),
+      })
+      .optional(),
+    healthWeights: z.record(z.string(), z.number()).optional(),
   }),
   // Phase 4 以降: diagnoses / fixReports（docs/05-architecture.md 参照）
 });
@@ -197,3 +270,6 @@ export type YacsWorkspace = z.infer<typeof workspaceSchema>;
 export type YacsFileEntry = z.infer<typeof fileEntrySchema>;
 export type YacsPackageCoupling = z.infer<typeof packageCouplingSchema>;
 export type YacsFinding = z.infer<typeof findingSchema>;
+export type YacsFileHealth = z.infer<typeof fileHealthSchema>;
+export type YacsSmell = z.infer<typeof smellSchema>;
+export type YacsAuthor = z.infer<typeof authorSchema>;

@@ -244,6 +244,82 @@ export function createYacsMcpServer(options: YacsMcpOptions): McpServer {
   );
 
   server.registerTool(
+    "yacs_package_risk",
+    {
+      title: "Package risk profile",
+      description:
+        "パッケージのリスク（hotspot / Code Health / bus factor）をまとめて返す。" +
+        "あるパッケージを触る前や、担当者の異動・退職の影響を検討するときに使う。" +
+        "bus factor が 1 なら知識がその 1 人に集中しており、抜けると保守できなくなる。",
+      inputSchema: {
+        package: z
+          .string()
+          .optional()
+          .describe("パッケージ名。省略すると全パッケージをリスク順に返す"),
+        top: z.number().int().min(1).max(50).optional().describe("既定 10"),
+      },
+    },
+    async ({ package: pkg, top }) => {
+      const report = await getReport();
+      let packages = report.packages;
+      if (pkg !== undefined) packages = packages.filter((p) => p.package === pkg);
+      const rows = packages.slice(0, top ?? 10).map((p) => ({
+        package: p.package,
+        files: p.files,
+        loc: p.loc,
+        health: p.health === null ? null : Number(p.health.toFixed(2)),
+        hotspotSum: Number(p.hotspotSum.toFixed(2)),
+        busFactor: p.busFactor?.busFactor ?? null,
+        keyDevelopers: p.busFactor?.keyDevelopers.slice(0, 3) ?? [],
+      }));
+      return textResult({
+        packages: rows,
+        note: {
+          ...analysisNote(report),
+          busFactor:
+            "Avelino et al. の DOA + 貪欲法。1 なら知識が 1 人に集中。個人評価には使わないこと。",
+          health: "health = 10 − Σ(weight × severity)、下限 1.0。式・閾値は全公開。",
+        },
+      });
+    },
+  );
+
+  server.registerTool(
+    "yacs_health_breakdown",
+    {
+      title: "Code Health breakdown for a file",
+      description:
+        "ファイルの Code Health が何点引かれているかを smell 単位で完全に分解して返す。" +
+        "どの関数がどの閾値をどれだけ超えているかまで分かるので、修正対象を特定できる。" +
+        "locBaselineScore は LoC だけで決めた場合のスコアで、差が小さいなら" +
+        "その health は実質ファイル長の言い換えでしかない。",
+      inputSchema: {
+        file: z.string().describe("リポジトリルートからの相対パス"),
+      },
+    },
+    async ({ file }) => {
+      const report = await getReport();
+      const entry = report.files.find((f) => f.path === file);
+      if (entry === undefined) {
+        return textResult({
+          error: `file not found: ${file}`,
+          didYouMean: report.files
+            .filter((f) => f.path.includes(file))
+            .slice(0, 5)
+            .map((f) => f.path),
+        });
+      }
+      return textResult({
+        path: entry.path,
+        health: entry.health,
+        thresholds: report.config.healthThresholds,
+        weights: report.config.healthWeights,
+        note: "health = 10 − Σ(weight × severity)。閾値と重みは仮説であり調整可能。",
+      });
+    },
+  );
+
+  server.registerTool(
     "yacs_findings",
     {
       title: "Synthesized findings",

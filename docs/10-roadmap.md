@@ -102,13 +102,24 @@ cognitive -41 / cyclomatic -22 / LoC -111 | 型チェック ✓ テスト ✓ | 
 **「効いた」を予測ではなく実測で示せた**。別のファイル（既に単純な `churn.ts`）では
 エージェントが「改善の余地なし」と判断して変更しなかった（$0.56）— 無理に変更しないのも正しい挙動。
 
-## Phase 5: 社会的分析と透明な Code Health
+## Phase 5: 社会的分析と透明な Code Health ✅ 完了（2026-07-31）
 **ゴール**: knowledge / bus factor と、全公開・分解可能なヘルススコア。
-- ownership（追加行数 deep history）、minor contributors、**パッケージ単位 bus factor**（Avelino DOA、[04-metrics.md](./04-metrics.md)）。
-- smell 検出器を 3–4 個から開始し漸増。health = 10 − Σ(weight × severity)、LoC 重み集約。**smell 内訳の完全表示**、LoC ベースラインとの差分併記。
-- **CLI**: `knowledge` / `health`。Knowledge Map（HTML レポート）。閉ループの効果実測は health を基準指標にする。
+- **ownership**: 追加行数ベースの main developer（blame の shallow ownership を避ける）、
+  first authorship、minor contributors（< 5%）。mailmap 正規化と bot 除外が前提。
+- **bus factor**: Avelino et al. の DOA + 貪欲法を**パッケージ粒度**で（[02-foundations.md](./02-foundations.md) §4.3）。
+  既存ツールはリポジトリ全体かファイル単位しか出さないため、この粒度が差別化になる。
+- **Code Health**: smell 4 種から開始。`health = 10 − Σ(weight × severity)`、LoC 重み集約。
+  **どの smell が何点引いたかを完全表示**し、LoC ベースラインとの差分も併記。
+- **CLI**: `knowledge` / `health`（`--file` で 1 ファイルの内訳）。HTML レポートと MCP tool にも統合。
 
 **完了条件**: 「このパッケージは bus factor 1」が出る。各ファイルの health が「どの smell が何点引いたか」まで追える。
+
+**ドッグフーディング結果**（実プロジェクト A）:
+- **bus factor**: 40 パッケージすべてが 1（実質単独開発リポジトリなので計測として正しい）。
+  off-boarding シミュレーションで「主要開発者が抜けると 40 パッケージが著者不在」と提示。
+- **Code Health**: `env-guard.ts` は **LoC ベースライン 10.0 に対し health 4.9**。
+  短いが複雑なファイルを正しく捉えており、**health が LoC の言い換えではない**ことを実データで確認。
+  減点内訳は関数名と行番号まで特定できる（例: `validateConfig (cognitive=50, L3)` で −3.00）。
 
 ## Phase 6: 統合・配布
 **ゴール**: エコシステムに乗る。

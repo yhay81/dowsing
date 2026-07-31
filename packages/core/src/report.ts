@@ -17,6 +17,19 @@ import {
 import { classifyPackageCoupling } from "./metrics/hidden-coupling.js";
 import { buildFindings } from "./metrics/findings.js";
 import { verifyChurn, type ChurnVerification } from "./metrics/churn-verify.js";
+import { computeOwnership, type OwnershipResult } from "./metrics/ownership.js";
+import {
+  computePackageBusFactors,
+  type PackageBusFactor,
+} from "./metrics/bus-factor.js";
+import {
+  aggregateHealthByPackage,
+  computeFileHealth,
+  DEFAULT_THRESHOLDS,
+  DEFAULT_WEIGHTS,
+  type FileHealth,
+  type HealthConfig,
+} from "./metrics/health.js";
 import {
   SCHEMA_VERSION,
   yacsReportSchema,
@@ -40,6 +53,8 @@ export interface BuildReportOptions {
    * hotspot 上位 N 件だけを対象にする。0 / 未指定なら実行しない。
    */
   verifyChurnTop?: number;
+  /** Code Health の閾値・重み（既定は docs/04-metrics.md の値。すべて仮説なので調整可） */
+  health?: HealthConfig;
   /** 進捗ログ（CLI 用） */
   log?: (line: string) => void;
 }
@@ -95,6 +110,30 @@ export async function buildReport(
     history !== null ? computeChurn(history) : new Map();
   const hotspots = computeHotspots(files, churn, complexity);
   const packages = aggregateHotspotsByPackage(files, hotspots, churn);
+
+  // Code Health（git 履歴に依存しないので常に計算する）
+  const healths = new Map<string, FileHealth>();
+  for (const file of files) {
+    healths.set(file.path, computeFileHealth(file, options.health));
+  }
+  const packageHealths = aggregateHealthByPackage(files, healths);
+  const healthByPackage = new Map(packageHealths.map((p) => [p.package, p]));
+
+  // Ownership / bus factor（git 履歴が必要）
+  let ownership: OwnershipResult | null = null;
+  let busFactors: PackageBusFactor[] = [];
+  if (history !== null) {
+    ownership = computeOwnership(history);
+    busFactors = computePackageBusFactors(ownership, (path) =>
+      packageOf(workspace, path),
+    );
+    const atRisk = busFactors.filter((b) => b.busFactor <= 1).length;
+    log(
+      `Computing ownership / bus factor... ${ownership.authors.size} authors` +
+        (atRisk > 0 ? `, ⚠ ${atRisk} packages with bus factor ≤ 1` : ""),
+    );
+  }
+  const busFactorByPackage = new Map(busFactors.map((b) => [b.package, b]));
 
   const graph = await buildPackageGraph(workspace, files);
   log(
@@ -206,6 +245,28 @@ export async function buildReport(
             breakdown: v.breakdown,
           };
         })(),
+        health: ((): YacsReport["files"][number]["health"] => {
+          const h = healths.get(f.path);
+          if (h === undefined) {
+            return { score: 10, smells: [], locBaselineScore: 10, baselineDelta: 0 };
+          }
+          return {
+            score: h.score,
+            smells: h.smells,
+            locBaselineScore: h.locBaselineScore,
+            baselineDelta: h.baselineDelta,
+          };
+        })(),
+        ownership: ((): YacsReport["files"][number]["ownership"] => {
+          const o = ownership?.files.get(f.path);
+          if (o === undefined) return null;
+          return {
+            mainDeveloper: o.mainDeveloper,
+            mainDeveloperShare: o.mainDeveloperShare,
+            minorContributors: o.minorContributors,
+            contributors: o.contributions.length,
+          };
+        })(),
       };
     })
     .sort(
@@ -242,14 +303,27 @@ export async function buildReport(
       })),
     },
     files: fileEntries,
-    packages: packages.map((p) => ({
-      package: p.package,
-      files: p.files,
-      loc: p.loc,
-      churnCommits: p.churnCommits,
-      hotspotSum: p.hotspotSum,
-      hotspotLocWeighted: p.hotspotLocWeighted,
-    })),
+    packages: packages.map((p) => {
+      const bus = busFactorByPackage.get(p.package);
+      return {
+        package: p.package,
+        files: p.files,
+        loc: p.loc,
+        churnCommits: p.churnCommits,
+        hotspotSum: p.hotspotSum,
+        hotspotLocWeighted: p.hotspotLocWeighted,
+        health: healthByPackage.get(p.package)?.score ?? null,
+        busFactor:
+          bus === undefined
+            ? null
+            : {
+                busFactor: bus.busFactor,
+                files: bus.files,
+                orphanedRatio: bus.orphanedRatio,
+                keyDevelopers: bus.keyDevelopers,
+              },
+      };
+    }),
     packageGraph: { nodes: graph.nodes, edges: graph.edges },
     coupling,
     findings: buildFindings({
@@ -259,8 +333,21 @@ export async function buildReport(
       unusedDependencies: graph.edges
         .filter((e) => e.declared && !e.imported)
         .map((e) => ({ from: e.from, to: e.to })),
+      busFactors,
+      packageHealth: packageHealths,
     }),
-    config: { complexity },
+    authors:
+      ownership === null
+        ? []
+        : [...ownership.authors.values()].sort(
+            (a, b) => b.addedLines - a.addedLines,
+          ),
+    config: {
+      complexity,
+      // 閾値と重みを出力に含める（透明性: スコアの再現に必要な情報をすべて残す）
+      healthThresholds: { ...DEFAULT_THRESHOLDS, ...options.health?.thresholds },
+      healthWeights: { ...DEFAULT_WEIGHTS, ...options.health?.weights },
+    },
   };
   return yacsReportSchema.parse(report);
 }

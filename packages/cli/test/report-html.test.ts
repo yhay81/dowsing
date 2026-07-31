@@ -67,6 +67,28 @@ const baseReport: YacsReport = {
         },
       },
       churnVerification: null,
+      health: {
+        score: 6.5,
+        smells: [
+          {
+            kind: "high-cognitive-complexity",
+            severity: 0.5,
+            penalty: 1.5,
+            value: 30,
+            threshold: 15,
+            locations: ["handler (cognitive=30, L12)"],
+            explanation: "ネストや制御フローの入り組みが理解コストを押し上げる",
+          },
+        ],
+        locBaselineScore: 10,
+        baselineDelta: -3.5,
+      },
+      ownership: {
+        mainDeveloper: "alice@example.com",
+        mainDeveloperShare: 0.7,
+        minorContributors: 1,
+        contributors: 3,
+      },
     },
   ],
   packages: [
@@ -77,6 +99,13 @@ const baseReport: YacsReport = {
       churnCommits: 12,
       hotspotSum: 0.9,
       hotspotLocWeighted: 0.9,
+      health: 6.5,
+      busFactor: {
+        busFactor: 1,
+        files: 1,
+        orphanedRatio: 0,
+        keyDevelopers: [{ email: "alice@example.com", ownedFiles: 1 }],
+      },
     },
   ],
   packageGraph: { nodes: ["@x/a"], edges: [] },
@@ -112,6 +141,15 @@ const baseReport: YacsReport = {
       severity: 0.98,
       summary: "依存関係がないのに 9 回同時に変更されている",
       evidence: { degree: 0.82, sharedCommits: 9 },
+    },
+  ],
+  authors: [
+    {
+      email: "alice@example.com",
+      name: "Alice",
+      commits: 12,
+      addedLines: 100,
+      ownedFiles: 1,
     },
   ],
   config: { complexity: "loc" },

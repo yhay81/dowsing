@@ -23,6 +23,8 @@ git の変更履歴とコード構造を掛け合わせ、「**頻繁に触る �
 npx yacs analyze              # hotspot・パッケージリスク・隠れた結合
 npx yacs coupling --hidden    # 依存関係がないのに一緒に変わるパッケージ
 npx yacs why <a> <b>          # なぜ一緒に変わるのか（ファイル単位で）
+npx yacs health               # Code Health と減点の完全な内訳
+npx yacs knowledge            # bus factor（パッケージ単位）と off-boarding 影響
 npx yacs analyze --verify-churn  # 変更頻度のうち何回が実質的な変更か
 npx yacs fix                  # 直させて検証し、改善幅を実測（既定 dry-run）
 npx yacs mcp                  # MCP サーバ（Claude Code から使う）

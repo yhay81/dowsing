@@ -12,7 +12,9 @@ export type FindingKind =
   | "hotspot-file"
   | "hidden-coupling"
   | "hotspot-package"
-  | "unused-dependency";
+  | "unused-dependency"
+  | "bus-factor"
+  | "unhealthy-package";
 
 export interface Finding {
   kind: FindingKind;
@@ -31,6 +33,15 @@ export interface BuildFindingsInput {
   packageCoupling: PackageCouplingEdge[];
   /** 宣言のみで import されていないワークスペース依存 */
   unusedDependencies?: { from: string; to: string }[];
+  /** パッケージ単位の bus factor（知識の集中） */
+  busFactors?: {
+    package: string;
+    busFactor: number;
+    files: number;
+    keyDevelopers: { email: string; ownedFiles: number }[];
+  }[];
+  /** パッケージ単位の health */
+  packageHealth?: { package: string; score: number; files: number }[];
   topFiles?: number;
 }
 
@@ -91,7 +102,46 @@ export function buildFindings(input: BuildFindingsInput): Finding[] {
     });
   }
 
-  // 4. 使われていない宣言依存
+  // 4. bus factor 1 のパッケージ（知識が 1 人に集中）
+  for (const bus of input.busFactors ?? []) {
+    if (bus.busFactor > 1 || bus.files < 3) continue;
+    const key = bus.keyDevelopers[0];
+    findings.push({
+      kind: "bus-factor",
+      target: bus.package,
+      // hotspot ファイルと同程度に重く扱う（人が抜けると即座に効く）
+      severity: 0.9,
+      summary:
+        bus.busFactor === 0
+          ? `著者と呼べる開発者がいません（${bus.files} files）`
+          : `知識が 1 人に集中しています（${bus.files} files）`,
+      evidence: {
+        busFactor: bus.busFactor,
+        files: bus.files,
+        keyDeveloper: key?.email ?? "-",
+        ownedFiles: key?.ownedFiles ?? 0,
+      },
+    });
+  }
+
+  // 5. health が低いパッケージ
+  for (const pkg of (input.packageHealth ?? [])
+    .filter((p) => p.score < 5 && p.files >= 3)
+    .slice(0, 3)) {
+    findings.push({
+      kind: "unhealthy-package",
+      target: pkg.package,
+      // health 10 → severity 0、health 1 → severity 0.9
+      severity: (10 - pkg.score) / 10,
+      summary: `Code Health が低い（${pkg.score.toFixed(1)} / 10, ${pkg.files} files）`,
+      evidence: {
+        health: Number(pkg.score.toFixed(2)),
+        files: pkg.files,
+      },
+    });
+  }
+
+  // 6. 使われていない宣言依存
   for (const dep of input.unusedDependencies ?? []) {
     findings.push({
       kind: "unused-dependency",
