@@ -47,11 +47,14 @@ Exit codes:
   0 = success. 1 = a check threshold was violated, or an error.
 
 Reading the numbers:
-  hotspot score = rank(change frequency) x rank(complexity), 0-1.
-  A complex file scoring 0 is one nobody touches, which makes it a poor
-  refactoring target. dowsing does not edit code; after you change something,
-  \`dowsing diff <base>\` re-measures both revisions and reports how complexity
-  actually moved.
+  The hotspots table is ordered by change frequency, and size (loc) is shown
+  as a cost column, not multiplied into a rank — the composite
+  rank(freq) x rank(size) score failed its own falsification harness
+  (dowsing.yhay81.com/metrics/validation) and survives only as the trailing
+  \`score\` column and JSON field for continuity. A file with commits 0 is one
+  nobody touches — a poor refactoring target however complex. dowsing does
+  not edit code; after you change something, \`dowsing diff <base>\`
+  re-measures both revisions and reports how complexity actually moved.
 
   files[].changePattern decomposes HOW a file changes into independent plain
   numbers. There is deliberately no combined score — judge each axis on its

@@ -185,42 +185,60 @@ export async function analyzeToReport(
   );
 }
 
-function pct(v: number): string {
-  return `${Math.round(v * 100)}pct`;
-}
-
+/**
+ * Ordered by change frequency — not by the composite score. The
+ * rank(freq) x rank(size) product failed its own falsification harness
+ * (site: /metrics/validation), so size appears as a cost column (loc) and
+ * the score survives only as a trailing continuity column; each remaining
+ * column is one decomposed axis the reader judges. JSON ordering is
+ * unchanged (hotspot score, for compatibility).
+ */
 function hotspotTable(report: DowsingReport, top: number): Table {
   const verified = report.files.some((f) => f.churnVerification !== null);
   const columns = [
     { name: "#", alignment: "right" as const },
     { name: "file", alignment: "left" as const },
-    { name: "score", alignment: "right" as const },
-    { name: "freq", alignment: "right" as const },
-    { name: "cx", alignment: "right" as const },
     { name: "commits", alignment: "right" as const },
+    { name: "slices", alignment: "right" as const },
+    { name: "rec", alignment: "right" as const },
+    { name: "co-med", alignment: "right" as const },
+    { name: "deps", alignment: "right" as const },
+    { name: "loc", alignment: "right" as const },
     ...(verified ? [{ name: "real", alignment: "right" as const }] : []),
+    { name: "score", alignment: "right" as const },
     { name: "package", alignment: "left" as const },
   ];
   const table = new Table({ columns });
-  report.files.slice(0, top).forEach((f, i) => {
+  const decileCount = report.changeContext?.decileCount ?? null;
+  const rows = [...report.files].sort(
+    (a, b) =>
+      (b.churn?.commits ?? 0) - (a.churn?.commits ?? 0) ||
+      b.hotspot.score - a.hotspot.score ||
+      (a.path < b.path ? -1 : 1),
+  );
+  rows.slice(0, top).forEach((f, i) => {
     const v = f.churnVerification;
-    table.addRow(
-      {
-        "#": i + 1,
-        file: f.path,
-        score: f.hotspot.score.toFixed(3),
-        freq: pct(f.hotspot.components.frequencyRank),
-        cx: pct(f.hotspot.components.complexityRank),
-        commits: f.hotspot.components.changeFrequency,
-        ...(verified
-          ? {
-              real: v === null ? "-" : `${v.effectiveCommits}/${v.rawCommits}`,
-            }
-          : {}),
-        package: f.package ?? "-",
-      },
-      { color: f.hotspot.score > 0.5 ? "red" : undefined },
-    );
+    const cp = f.changePattern;
+    table.addRow({
+      "#": i + 1,
+      file: f.path,
+      commits: f.churn?.commits ?? "-",
+      slices:
+        cp === null || decileCount === null
+          ? "-"
+          : `${cp.activeDeciles}/${decileCount}`,
+      rec: cp === null ? "-" : cp.recencyIndex,
+      "co-med": cp === null ? "-" : (cp.coChangedFilesMedian ?? "-"),
+      deps: f.graph.dependents,
+      loc: f.loc,
+      ...(verified
+        ? {
+            real: v === null ? "-" : `${v.effectiveCommits}/${v.rawCommits}`,
+          }
+        : {}),
+      score: f.hotspot.score.toFixed(3),
+      package: f.package ?? "-",
+    });
   });
   return table;
 }
@@ -377,9 +395,16 @@ export async function runAnalyze(
   const top = Number(opts.top ?? 10);
   if (report.files.some((f) => f.hotspot.score > 0)) {
     console.log(
-      pc.bold(`\n⚠ Top hotspots (complexity=${report.config.complexity}):`),
+      pc.bold(
+        `\n⚠ Most-changed files (complexity=${report.config.complexity}):`,
+      ),
     );
     hotspotTable(report, top).printTable();
+    console.log(
+      pc.dim(
+        "  ordered by change frequency; loc is a cost, not a multiplier — dowsing.yhay81.com/metrics/validation",
+      ),
+    );
   } else {
     console.log(
       pc.dim(
@@ -433,9 +458,16 @@ export async function runHotspots(
     return;
   }
   console.log(
-    pc.bold(`\nHotspots — top ${top} (complexity=${report.config.complexity})`),
+    pc.bold(
+      `\nMost-changed files — top ${top} (complexity=${report.config.complexity})`,
+    ),
   );
   hotspotTable(report, top).printTable();
+  console.log(
+    pc.dim(
+      "  ordered by change frequency; loc is a cost, not a multiplier — dowsing.yhay81.com/metrics/validation",
+    ),
+  );
   if (report.meta.git !== null) {
     const e = report.meta.git.exclusions;
     const window =

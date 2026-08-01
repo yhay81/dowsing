@@ -8,6 +8,13 @@ How to read the numbers — and, just as important, **what to ignore**.
 
 ## The hotspot score
 
+::: warning Demoted after failing its own harness
+The composite score lost to plain churn on budget-efficiency in the
+[falsification run](/metrics/validation). The CLI table now orders by change
+frequency with size as a cost column; the score remains in the JSON and as a
+trailing column for continuity. Read it as history, not as advice.
+:::
+
 ```
 score = rank(change frequency) × rank(complexity)
 ```
