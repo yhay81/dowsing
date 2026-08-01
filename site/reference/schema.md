@@ -24,6 +24,7 @@ Fields may be added or changed without notice. Be careful about building automat
   packageGraph: { ... },  // declared dependencies + actual imports
   coupling: { ... },      // change coupling (null without git history)
   changeContext: { ... }, // context for files[].changePattern (null without git)
+  fileGraph: { ... },     // import-resolution diagnostics for files[].graph
   findings: [ ... ],      // synthesised insights, descending severity
   authors: [ ... ],       // contributors, after mailmap and bot removal
   config: { ... }         // the formulas, thresholds, and weights used
@@ -90,6 +91,13 @@ Exclusion counts are always included because **a number whose scope you cannot s
     crossPackageShare: number | null,   // share of commits crossing packages
     largeCommitShare: number            // share that were large changesets
   } | null,
+  graph: {                  // file-level blast radius, from static import
+                            // resolution — no git, no type checker needed
+    dependents: number,                 // files importing this one directly
+    typeOnlyDependents: number,         // of those, type-only importers
+    transitiveDependents: number,       // reachable through imports (ripple)
+    dependencies: number                // resolved imports going out
+  },
   hotspot: {
     score: number,          // rank(freq) × rank(complexity)
     components: {

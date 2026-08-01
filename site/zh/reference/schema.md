@@ -24,6 +24,7 @@ description: "分析结果的结构"
   packageGraph: { ... },  // 声明的依赖 + 实际的 import
   coupling: { ... },      // 变更耦合（无 git 历史时为 null）
   changeContext: { ... }, // 判断 files[].changePattern 的上下文（无 git 历史时为 null）
+  fileGraph: { ... },     // files[].graph 的 import 解析诊断
   findings: [ ... ],      // 合成洞察，按 severity 降序
   authors: [ ... ],       // 贡献者，已做 mailmap 归一与 bot 剔除
   config: { ... }         // 所用的公式、阈值与权重
@@ -88,6 +89,13 @@ description: "分析结果的结构"
     crossPackageShare: number | null,   // 同时触及其他包的提交占比
     largeCommitShare: number            // 属于超大 changeset 的提交占比
   } | null,
+  graph: {                  // 文件级爆炸半径，来自静态 import 解析
+                            // （不需要 git，也不需要类型检查器）
+    dependents: number,                 // 直接 import 本文件的文件数
+    typeOnlyDependents: number,         // 其中仅 type-only import 的文件数
+    transitiveDependents: number,       // 经 import 可达的文件数（波及上限）
+    dependencies: number                // 已解析的出向依赖数
+  },
   hotspot: {
     score: number,          // rank(freq) × rank(complexity)
     components: {

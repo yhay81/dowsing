@@ -84,6 +84,20 @@ Reading the numbers:
   accretion (config tables, version files), usually benign; amplified but not
   chronic = one-off migration noise, check largeCommitShare first.
 
+  files[].graph is the structural axis (computed from imports; no git needed):
+    dependents            files importing this one — the immediate blast
+                          radius: a contract change here lands on this many
+                          files. typeOnlyDependents of them import types only,
+                          so their exposure is compile-time, not runtime.
+    transitiveDependents  everything that can reach it through imports — the
+                          upper bound of a ripple.
+    dependencies          resolved imports going out of this file.
+  Cross the axes: high dependents AND chronic AND amplified = a load-bearing
+  file in flux — the strongest separation-of-concerns signal dowsing emits.
+  Resolution is static: tsconfig path aliases and dynamic imports are not
+  followed; fileGraph.unresolvedImports at the report root counts what was
+  skipped, so you can see how much the graph missed.
+
   With --verify-churn, files[].churnVerification re-counts a hotspot's commits
   by AST comparison: effectiveCommits counts only structural changes, and
   breakdown says what the rest were (rename-only / format-only / value-only /

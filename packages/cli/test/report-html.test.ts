@@ -75,6 +75,12 @@ const baseReport: DowsingReport = {
         crossPackageShare: 0.4,
         largeCommitShare: 0.1,
       },
+      graph: {
+        dependents: 4,
+        typeOnlyDependents: 1,
+        transitiveDependents: 9,
+        dependencies: 3,
+      },
       churnVerification: null,
       health: {
         score: 6.5,
@@ -167,6 +173,7 @@ const baseReport: DowsingReport = {
     commits: 120,
     largeChangesets: 4,
   },
+  fileGraph: { files: 1, edges: 0, externalImports: 2, unresolvedImports: 0 },
   config: { complexity: "loc" },
 };
 

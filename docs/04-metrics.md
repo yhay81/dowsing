@@ -161,11 +161,11 @@ baseline in `changeContext`.
 
 **3. Structure (TS-specific, snapshot — clock-free by nature)**
 
-| Metric                  | One-line definition                                                        | Status                                                           |
-| ----------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| type blast radius       | files referencing this file's exports (symbol-level, via the type checker) | **planned next** — the axis CodeScene cannot compute             |
-| file fan-in / fan-out   | import-graph degree (cheap approximation of blast radius)                  | ready — graph exists at package level, needs file-level emission |
-| boundary-leaked exports | exported symbols referenced from other packages                            | planned, after blast radius                                      |
+| Metric                    | One-line definition                                                                                                                                                                                         | Status                                                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| file blast radius         | `files[].graph`: `dependents` / `typeOnlyDependents` (compile-time-only exposure) / `transitiveDependents` / `dependencies`, from static import resolution; misses counted in `fileGraph.unresolvedImports` | **shipped (2026-08-01)** — face-valid on dowsing itself (git/types.ts: 12 dependents all type-only, 38 transitive)        |
+| symbol-level blast radius | per-export referencing-file counts (which _symbol_ carries the reach)                                                                                                                                       | planned next — needs import entry names from the oxc module record; file granularity is the honest upper bound until then |
+| boundary-leaked exports   | exported symbols referenced from other packages                                                                                                                                                             | planned, after symbol-level reach                                                                                         |
 
 **4. History × structure joins** — the sharpest separation-of-concerns signals
 

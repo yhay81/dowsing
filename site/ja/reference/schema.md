@@ -24,6 +24,7 @@ description: "解析結果の構造"
   packageGraph: { ... },  // 宣言依存 + 実 import
   coupling: { ... },      // change coupling（git 履歴がなければ null）
   changeContext: { ... }, // files[].changePattern 判定用の文脈（git 履歴がなければ null）
+  fileGraph: { ... },     // files[].graph の import 解決の診断情報
   findings: [ ... ],      // 合成インサイト（severity 降順）
   authors: [ ... ],       // 貢献者（mailmap 正規化・bot 除外後）
   config: { ... }         // 使用した式・閾値・重み
@@ -90,6 +91,13 @@ description: "解析結果の構造"
     crossPackageShare: number | null,   // 他パッケージも触った変更の割合
     largeCommitShare: number            // 巨大 changeset だった変更の割合
   } | null,
+  graph: {                  // ファイル単位の爆風半径。静的 import 解決から
+                            // 計算（git も型チェッカも不要）
+    dependents: number,                 // このファイルを直接 import するファイル数
+    typeOnlyDependents: number,         // うち type-only import のみのファイル数
+    transitiveDependents: number,       // import 経由で到達しうる数（波及上限）
+    dependencies: number                // 解決済みの依存先数
+  },
   hotspot: {
     score: number,          // rank(freq) × rank(complexity)
     components: {

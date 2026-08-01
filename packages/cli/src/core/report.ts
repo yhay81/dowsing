@@ -5,6 +5,7 @@ import { packageOf, scanWorkspaceFiles, type ScannedFile } from "./ast/scan.js";
 import { buildPackageGraph } from "./graph/package-graph.js";
 import { computeChurn, type FileChurn } from "./metrics/churn.js";
 import { computeChangePattern } from "./metrics/change-pattern.js";
+import { buildFileGraph } from "./graph/file-graph.js";
 import {
   aggregateHotspotsByPackage,
   computeHotspots,
@@ -180,6 +181,10 @@ export async function buildReport(
   log(
     `Building package graph... ${graph.nodes.length} packages, ${graph.edges.length} edges`,
   );
+  const fileGraph = buildFileGraph(workspace, files);
+  log(
+    `Building file graph... ${fileGraph.edges} edges, ${fileGraph.unresolvedImports} unresolved imports`,
+  );
 
   // 解析対象外のファイル（テスト用フィクスチャ等）も coupling ではパッケージへ寄せたいので
   // ワークスペース定義から直接解決する
@@ -285,6 +290,12 @@ export async function buildReport(
             largeCommitShare: cp.largeCommitShare,
           };
         })(),
+        graph: fileGraph.perFile.get(f.path) ?? {
+          dependents: 0,
+          typeOnlyDependents: 0,
+          transitiveDependents: 0,
+          dependencies: 0,
+        },
         hotspot: {
           score: hotspot?.score ?? 0,
           components: hotspot?.components ?? {
@@ -395,6 +406,12 @@ export async function buildReport(
     packageGraph: { nodes: graph.nodes, edges: graph.edges },
     coupling,
     changeContext: changePattern?.context ?? null,
+    fileGraph: {
+      files: fileGraph.files,
+      edges: fileGraph.edges,
+      externalImports: fileGraph.externalImports,
+      unresolvedImports: fileGraph.unresolvedImports,
+    },
     findings: buildFindings({
       files: fileEntries,
       packages,

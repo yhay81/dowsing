@@ -86,6 +86,31 @@ export const fileChangePatternSchema = z.object({
   largeCommitShare: z.number(),
 });
 
+/**
+ * File-level import graph entry — the structural blast radius
+ * (docs/04-metrics.md §B-3, family 3). Static resolution; no type checker.
+ */
+export const fileGraphEntrySchema = z.object({
+  /** Files importing this file directly — its immediate blast radius */
+  dependents: z.number().int().nonnegative(),
+  /** Of those, files whose every import of this file is type-only */
+  typeOnlyDependents: z.number().int().nonnegative(),
+  /** Files that can reach this file through imports — the ripple upper bound */
+  transitiveDependents: z.number().int().nonnegative(),
+  /** Resolved imports going out of this file */
+  dependencies: z.number().int().nonnegative(),
+});
+
+/** Resolution diagnostics for the file graph — published, not guessed at */
+export const fileGraphMetaSchema = z.object({
+  files: z.number().int().nonnegative(),
+  edges: z.number().int().nonnegative(),
+  /** Imports of packages outside the workspace (expected, skipped) */
+  externalImports: z.number().int().nonnegative(),
+  /** Imports that should have resolved but did not (aliases, misses) */
+  unresolvedImports: z.number().int().nonnegative(),
+});
+
 /** Repository context the per-file change patterns are judged against */
 export const changeContextSchema = z.object({
   /** Slices in the intrinsic-time split: min(10, commits) */
@@ -182,6 +207,8 @@ export const fileEntrySchema = z.object({
   churn: fileChurnSchema.nullable(),
   /** Decomposed change pattern; null without git history */
   changePattern: fileChangePatternSchema.nullable().default(null),
+  /** File-level import graph — needs no git history */
+  graph: fileGraphEntrySchema,
   hotspot: hotspotSchema,
   /** 偽 churn 検証（オプトイン）。未実行なら null */
   churnVerification: churnVerificationSchema.nullable().default(null),
@@ -288,6 +315,8 @@ export const dowsingReportSchema = z.object({
   coupling: couplingSchema.nullable(),
   /** Context for judging files[].changePattern; null without git history */
   changeContext: changeContextSchema.nullable().default(null),
+  /** File-graph resolution diagnostics */
+  fileGraph: fileGraphMetaSchema,
   /** 合成インサイト（severity 降順） */
   findings: z.array(findingSchema),
   /** 貢献者一覧（mailmap 正規化・bot 除外後）。git 履歴がなければ空 */
