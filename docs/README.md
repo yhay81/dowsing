@@ -6,19 +6,20 @@
 
 ## 読む順番
 
-| #   | ドキュメント                                 | 内容                                               | 種別 |
-| --- | -------------------------------------------- | -------------------------------------------------- | ---- |
-| 00  | [00-vision.md](./00-vision.md)               | ビジョン、解く問題、差別化の論点、非目標           | 方針 |
-| 01  | [01-codescene.md](./01-codescene.md)         | CodeScene が何をしているか（＝問題空間のカタログ） | 調査 |
-| 02  | [02-foundations.md](./02-foundations.md)     | 各メトリクスの学術的根拠と計算式                   | 調査 |
-| 03  | [03-landscape.md](./03-landscape.md)         | 競合・OSS の全体像と「空白地帯」                   | 調査 |
-| 04  | [04-metrics.md](./04-metrics.md)             | 我々が実装するメトリクス定義（採用する式・閾値）   | 設計 |
-| 05  | [05-architecture.md](./05-architecture.md)   | システム構成・データモデル・解析パイプライン       | 設計 |
-| 06  | [06-stack.md](./06-stack.md)                 | 技術選定（採用ライブラリと理由）                   | 設計 |
-| 07  | [07-visualization.md](./07-visualization.md) | 可視化の設計                                       | 設計 |
-| 08  | [08-cli.md](./08-cli.md)                     | CLI の UX・コマンド設計                            | 設計 |
-| 09  | [09-pitfalls.md](./09-pitfalls.md)           | 履歴データの落とし穴と対策（実装前に必読）         | 設計 |
-| 10  | [10-roadmap.md](./10-roadmap.md)             | 段階的ロードマップと MVP の定義                    | 計画 |
+| #   | ドキュメント                                                   | 内容                                                                                                                 | 種別 |
+| --- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---- |
+| 00  | [00-vision.md](./00-vision.md)                                 | ビジョン、解く問題、差別化の論点、非目標                                                                             | 方針 |
+| 01  | [01-codescene.md](./01-codescene.md)                           | CodeScene が何をしているか（＝問題空間のカタログ）                                                                   | 調査 |
+| 02  | [02-foundations.md](./02-foundations.md)                       | 各メトリクスの学術的根拠と計算式                                                                                     | 調査 |
+| 03  | [03-landscape.md](./03-landscape.md)                           | 競合・OSS の全体像と「空白地帯」                                                                                     | 調査 |
+| 04  | [04-metrics.md](./04-metrics.md)                               | 我々が実装するメトリクス定義（採用する式・閾値）                                                                     | 設計 |
+| 05  | [05-architecture.md](./05-architecture.md)                     | システム構成・データモデル・解析パイプライン                                                                         | 設計 |
+| 06  | [06-stack.md](./06-stack.md)                                   | 技術選定（採用ライブラリと理由）                                                                                     | 設計 |
+| 07  | [07-visualization.md](./07-visualization.md)                   | 可視化の設計                                                                                                         | 設計 |
+| 08  | [08-cli.md](./08-cli.md)                                       | CLI の UX・コマンド設計                                                                                              | 設計 |
+| 09  | [09-pitfalls.md](./09-pitfalls.md)                             | 履歴データの落とし穴と対策（実装前に必読）                                                                           | 設計 |
+| 10  | [10-roadmap.md](./10-roadmap.md)                               | 段階的ロードマップと MVP の定義                                                                                      | 計画 |
+| 11  | [11-validation-methodology.md](./11-validation-methodology.md) | Validation methodology: does the ranking spend a refactoring budget well? (supersedes the defect-prediction framing) | 設計 |
 
 ## 一行サマリ
 
