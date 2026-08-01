@@ -10,8 +10,15 @@ import type {
   GitHistory,
 } from "./types.js";
 
+/** カレンダーモード（--since/--until 明示時）だけで使う後方互換の既定 */
 const DEFAULT_SINCE = "12 months ago";
 const DEFAULT_MAX_CHANGESET = 50;
+/**
+ * 固有時間モードの既定窓: 直近 1000 変更単位。絶対時間（12 か月）は速度の
+ * 違うリポジトリ間で意味が揃わないため、証拠の量（コミット数）で窓を切る。
+ * 1000 は時計ではなく解像度・標本サイズの選択（10 分位と同種の慣用値）。
+ */
+const DEFAULT_WINDOW_COMMITS = 1000;
 
 /**
  * churn/coupling の対象にしないパス（docs/09-pitfalls.md #2）。
@@ -29,9 +36,20 @@ const EXCLUDED_PATH_PATTERNS: RegExp[] = [
   /\.(generated|gen)\.(ts|tsx|js|mjs|cjs)$/,
 ];
 
-const BOT_AUTHOR_PATTERN = /\[bot\]/i;
+/**
+ * bot 判定（docs/09-pitfalls.md #7）。`[bot]` 括弧付きは GitHub App の規約だが、
+ * 括弧なしの機械アカウントが実在し churn を汚染する（実測: storybook-bot が
+ * リリースごとにバージョンファイルを書き換え、storybook の churn 首位を占拠。
+ * Angular Robot は依存更新のみ 1,200 コミット/2年。docs/11 addendum）。
+ * 名前は末尾の独立トークン `bot`/`robot`、メールはローカル部末尾の
+ * `-bot`/`+…-bot` だけを見る。部分文字列では人間を巻き込むため見ない
+ * （実在の反例: stevenprobot@gmail.com、universal-robots.com、姓 Talbot/Bot）。
+ * 名前側で空白区切り（"Jan Bot" はオランダ語圏の実在人名）を除外しているのも
+ * 同じ理由。
+ */
+const BOT_AUTHOR_PATTERN = /\[bot\]|(^|[-_.])(ro)?bot$/i;
 const BOT_EMAIL_PATTERN =
-  /(^|\.)(dependabot|renovate|github-actions|greenkeeper)(\[bot\])?@|\[bot\]@users\.noreply/i;
+  /(^|\.)(dependabot|renovate|github-actions|greenkeeper)(\[bot\])?@|\[bot\]@users\.noreply|[-+](ro)?bot@/i;
 
 export function isExcludedPath(path: string): boolean {
   return EXCLUDED_PATH_PATTERNS.some((re) => re.test(path));
@@ -196,20 +214,15 @@ export async function parseGitLogStream(
 }
 
 function gitLogArgs(options: {
-  since: string;
+  since: string | null;
   until: string | null;
+  maxCount: number | null;
   whitespaceInsensitive: boolean;
 }): string[] {
-  const args = [
-    "log",
-    "--no-merges",
-    "-z",
-    "--numstat",
-    "-M",
-    "-C",
-    `--since=${options.since}`,
-    `--pretty=${PRETTY}`,
-  ];
+  const args = ["log", "--no-merges", "-z", "--numstat", "-M", "-C"];
+  if (options.since !== null) args.push(`--since=${options.since}`);
+  if (options.maxCount !== null) args.push(`-n`, String(options.maxCount));
+  args.push(`--pretty=${PRETTY}`);
   if (options.until !== null) args.push(`--until=${options.until}`);
   if (options.whitespaceInsensitive) args.push("-w", "--ignore-blank-lines");
   return args;
@@ -267,6 +280,30 @@ async function countMerges(
   }
 }
 
+/** 固有時間モード用: 窓の最古コミットより後にあるマージ数 */
+async function countMergesAfter(
+  root: string,
+  oldest: string | null,
+): Promise<number> {
+  if (oldest === null) return 0;
+  try {
+    return (
+      Number(
+        (
+          await runGit(root, [
+            "rev-list",
+            "--count",
+            "--merges",
+            `${oldest}..HEAD`,
+          ])
+        ).trim(),
+      ) || 0
+    );
+  } catch {
+    return 0;
+  }
+}
+
 async function isShallow(root: string): Promise<boolean> {
   try {
     return (
@@ -288,18 +325,35 @@ export async function collectGitHistory(
   root: string,
   options: CollectGitHistoryOptions = {},
 ): Promise<GitHistory> {
-  const since = options.since ?? DEFAULT_SINCE;
-  const until = options.until ?? null;
+  // since / until のどちらかが明示されたときだけカレンダーモード。既定は
+  // 固有時間モード: 直近 windowCommits 変更単位を窓にする。
+  const calendarMode =
+    options.since !== undefined || options.until !== undefined;
+  const since = calendarMode ? (options.since ?? DEFAULT_SINCE) : null;
+  const until = calendarMode ? (options.until ?? null) : null;
+  const windowCommits = calendarMode
+    ? null
+    : (options.maxCommits ?? DEFAULT_WINDOW_COMMITS);
+  // 除外（bot / format-only / ignore-revs）で目減りしても窓が埋まるよう
+  // 余裕をもって取得し、選別後に windowCommits 件へ切り詰める。実測の除外率は
+  // 1 割前後なので 1.5 倍 + 200 で足りる。それでも不足したときは
+  // commitCount < windowCommits として出力に現れる（透明性原則）。
+  const rawCap =
+    windowCommits === null ? null : Math.ceil(windowCommits * 1.5) + 200;
   const maxChangeset = options.maxChangesetSize ?? DEFAULT_MAX_CHANGESET;
   const detectFormatOnly = options.detectFormatOnly ?? true;
 
-  const [raw, ignoreRevs, merges, shallow] = await Promise.all([
+  const [raw, ignoreRevs, shallow] = await Promise.all([
     streamGitLog(
       root,
-      gitLogArgs({ since, until, whitespaceInsensitive: false }),
+      gitLogArgs({
+        since,
+        until,
+        maxCount: rawCap,
+        whitespaceInsensitive: false,
+      }),
     ),
     readIgnoreRevs(root),
-    countMerges(root, since, until),
     isShallow(root),
   ]);
 
@@ -310,7 +364,12 @@ export async function collectGitHistory(
   if (detectFormatOnly && raw.length > 0) {
     const wRaw = await streamGitLog(
       root,
-      gitLogArgs({ since, until, whitespaceInsensitive: true }),
+      gitLogArgs({
+        since,
+        until,
+        maxCount: rawCap,
+        whitespaceInsensitive: true,
+      }),
     );
     const wByHash = new Map(wRaw.map((c) => [c.hash, c]));
     for (const c of raw) {
@@ -348,7 +407,7 @@ export async function collectGitHistory(
   };
 
   const exclusions: GitExclusionStats = {
-    merges,
+    merges: 0,
     bots: 0,
     formatOnly: 0,
     ignoreRevs: 0,
@@ -357,6 +416,9 @@ export async function collectGitHistory(
 
   const commits: GitCommit[] = [];
   for (const c of raw) {
+    // 固有時間モード: 窓が埋まったら打ち切る。raw は新しい順で、リネームの
+    // 別名表は自分より新しいコミットからしか要らないので、途中で止めて安全。
+    if (windowCommits !== null && commits.length >= windowCommits) break;
     const files: GitFileChange[] = [];
     for (const f of c.files) {
       if (f.renamedFrom !== undefined) {
@@ -398,5 +460,11 @@ export async function collectGitHistory(
     });
   }
 
-  return { commits, exclusions, shallow, since, until };
+  // マージ数は情報提供目的（透明性）。カレンダーモードは日付範囲、固有時間
+  // モードは「窓の最古コミット以降」で数える。
+  exclusions.merges = calendarMode
+    ? await countMerges(root, since ?? DEFAULT_SINCE, until)
+    : await countMergesAfter(root, commits.at(-1)?.hash ?? null);
+
+  return { commits, exclusions, shallow, since, until, windowCommits };
 }

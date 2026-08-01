@@ -43,6 +43,7 @@ function history(oldestFirst: GitCommit[]): GitHistory {
     shallow: false,
     since: "2020-01-01",
     until: null,
+    windowCommits: null,
   };
 }
 

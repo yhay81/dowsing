@@ -30,9 +30,11 @@ const smellWeightsSchema = z.strictObject({
 });
 
 export const dowsingConfigSchema = z.strictObject({
-  /** git 履歴の開始。git が解釈できる表現（既定 "12 months ago"） */
+  /** git 履歴の開始。指定するとカレンダーモード（過去時点の評価用） */
   since: z.string().optional(),
   until: z.string().optional(),
+  /** 固有時間モード（既定）の窓幅: 直近 N 変更単位（既定 1000） */
+  window: z.number().int().positive().optional(),
   complexity: z.enum(["loc", "cyclomatic", "cognitive"]).optional(),
   /** change coupling の閾値（docs/04-metrics.md） */
   coupling: z

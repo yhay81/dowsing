@@ -23,9 +23,13 @@ program
 
 const sinceOption = [
   "--since <date>",
-  'Start of the git window (default: "12 months ago")',
+  "Calendar window start (switches off the default last-N-commits window)",
 ] as const;
-const untilOption = ["--until <date>", "End of the git window"] as const;
+const untilOption = ["--until <date>", "Calendar window end"] as const;
+const windowOption = [
+  "--window <n>",
+  "Analysis window in change units (default: 1000; the repository's own clock)",
+] as const;
 const complexityOption = [
   "--complexity <type>",
   "Complexity proxy: loc|cyclomatic|cognitive (default: loc)",
@@ -40,7 +44,7 @@ const minSharedOption = [
 ] as const;
 const verifyChurnOption = [
   "--verify-churn [n]",
-  "Verify the churn of the top N hotspots by AST comparison, separating real edits from renames and reformatting (default: 20)",
+  "Verify the churn of the top N hotspots by AST comparison, separating structural edits from renames, reformatting, and value-only bumps such as version strings (default: 20)",
 ] as const;
 const calibrateOption = [
   "--calibrate [percentile]",
@@ -63,6 +67,7 @@ program
   .command("analyze")
   .description("Analyse the workspace, write dowsing.json, and print a summary")
   .argument("[dir]", "Directory to analyse", ".")
+  .option(...windowOption)
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
@@ -85,6 +90,7 @@ program
   .command("hotspots")
   .description("Print just the hotspot ranking")
   .argument("[dir]", "Directory to analyse", ".")
+  .option(...windowOption)
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
@@ -102,6 +108,7 @@ program
     "Show change coupling (--hidden keeps only pairs with no dependency between them)",
   )
   .argument("[dir]", "Directory to analyse", ".")
+  .option(...windowOption)
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
@@ -129,6 +136,7 @@ program
     "Show ownership and bus factor — where knowledge is concentrated, per package",
   )
   .argument("[dir]", "Directory to analyse", ".")
+  .option(...windowOption)
   .option(...sinceOption)
   .option(...untilOption)
   .option("--top <n>", "Number of rows to display", "15")
@@ -144,6 +152,7 @@ program
     "Show Code Health and its smell breakdown (every formula, threshold, and weight is published)",
   )
   .argument("[dir]", "Directory to analyse", ".")
+  .option(...windowOption)
   .option(...sinceOption)
   .option(...calibrateOption)
   .option("--top <n>", "Number of rows to display", "10")
@@ -169,6 +178,7 @@ program
   .argument("<a>", "Package name, file path, or directory")
   .argument("<b>", "Package name, file path, or directory")
   .option("--cwd <path>", "Directory to analyse", ".")
+  .option(...windowOption)
   .option(...sinceOption)
   .option(...untilOption)
   .option("--top <n>", "Number of file pairs to display", "10")
@@ -187,6 +197,7 @@ program
   .command("report")
   .description("Generate a single self-contained HTML report you can share")
   .argument("[dir]", "Directory to analyse", ".")
+  .option(...windowOption)
   .option(...sinceOption)
   .option(...untilOption)
   .option(...complexityOption)
@@ -230,6 +241,7 @@ program
     "Quality gate for CI. Exits non-zero when a threshold you named is violated",
   )
   .argument("[dir]", "Directory to analyse", ".")
+  .option(...windowOption)
   .option(...sinceOption)
   .option(...complexityOption)
   .option("--min-file-health <n>", "Floor for file health")
@@ -269,6 +281,7 @@ program
   )
   .option("--cwd <path>", "Directory to analyse", ".")
   .option("--head <ref>", "Comparison target (default: HEAD)")
+  .option(...windowOption)
   .option(...sinceOption)
   .option("--markdown", "Write PR-comment Markdown to stdout", false)
   .option("--out <path>", "Write the Markdown to a file")

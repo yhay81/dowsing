@@ -47,14 +47,27 @@ export interface GitHistory {
   exclusions: GitExclusionStats;
   /** shallow clone なら精度低下を警告する */
   shallow: boolean;
-  since: string;
+  /** カレンダーモードの下限。既定の固有時間モードでは null */
+  since: string | null;
   until: string | null;
+  /**
+   * 固有時間モードの窓幅（対象とする変更単位数の上限）。カレンダーモードでは
+   * null。絶対時間はリポジトリ間で比較できないため、既定の窓は「直近 N 変更
+   * 単位」で切る（docs/04-metrics.md §B-2）。
+   */
+  windowCommits: number | null;
 }
 
 export interface CollectGitHistoryOptions {
-  /** git が解釈できる日付表現。既定 "12 months ago" */
+  /**
+   * git が解釈できる日付表現。since / until のどちらかを指定すると
+   * カレンダーモードになる（過去時点の評価・タイムトラベル用）。
+   * 未指定なら固有時間モード（直近 maxCommits 変更単位）。
+   */
   since?: string;
   until?: string;
+  /** 固有時間モードの窓幅。既定 1000 変更単位 */
+  maxCommits?: number;
   /** -w diff の追加パスで空白のみコミットを検出する（既定 true） */
   detectFormatOnly?: boolean;
   /** 巨大 changeset の閾値（既定 50） */

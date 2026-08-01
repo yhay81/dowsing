@@ -4,9 +4,10 @@ import { listRevisionsForFile, showFileAtRevision } from "../git/show.js";
 /**
  * churn の検証（docs/00-vision.md 賭け 1「偽 churn の除外」）。
  *
- * git の行 diff は意味の変化を判定できないため、リネームや整形が churn を
+ * git の行 diff は意味の変化を判定できないため、リネーム・整形・リテラル値
+ * バンプ（リリース自動化による生成値ファイルの永久書き換え）が churn を
  * 膨らませ hotspot ランキングを歪める。ここでは対象ファイルの各リビジョンで
- * AST を比較し、「実質的な変更」のコミット数を数え直す。
+ * AST を比較し、「構造が変わった変更」のコミット数を数え直す。
  *
  * 全ファイルに適用すると `git show` の回数が膨大になるため、
  * hotspot 上位など**候補を絞って**呼び出す前提の API にしている。
@@ -16,7 +17,12 @@ export interface ChurnVerification {
   path: string;
   /** 行 diff ベースのコミット数（従来の churn） */
   rawCommits: number;
-  /** AST 上で意味が変わったコミット数 */
+  /**
+   * AST 上で構造が変わったコミット数（changed + unknown）。
+   * リネーム・整形に加え、リテラル値だけの書き換え（value-only、
+   * バージョンバンプ等）も構造非変更として除外する。値バンプが支配する
+   * 生成値ファイルはここが崩壊し、breakdown にその理由が現れる。
+   */
   effectiveCommits: number;
   /** 判定の内訳 */
   breakdown: Record<StructuralVerdict, number>;
@@ -47,6 +53,7 @@ async function verifyOne(
     changed: 0,
     "rename-only": 0,
     "format-only": 0,
+    "value-only": 0,
     identical: 0,
     unknown: 0,
   };
@@ -77,7 +84,11 @@ async function verifyOne(
     breakdown[compareStructure(path, before, after)] += 1;
   }
 
-  // unknown は判定不能なので実変更に数える（偽陰性を避ける）
+  // unknown は判定不能なので実変更に数える（偽陰性を避ける）。
+  // value-only は effective から外す: 意味は変わる（値が変わる）が構造は
+  // 変わらず、リファクタリング対象を指す churn としてはノイズになるため。
+  // 手作業の定数修正も巻き込まれるが、それは breakdown で可視化される
+  // （docs/04-metrics.md §C-2 の非対称性の議論を参照）。
   const effective = breakdown.changed + breakdown.unknown;
   const compared = contents.length - 1;
   return {

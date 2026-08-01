@@ -24,10 +24,10 @@ description: "什么会污染 git 历史，dowsing 又做了什么"
 
 - 只改空白的提交用 `git log -w` 检出并排除。
 - 生成目录（`generated/`、`__generated__/`）、生成文件模式（`*.gen.ts`、`*.generated.ts`）、锁文件、压缩文件与 `vendor/` 默认不在范围内。
-- 加上 `--verify-churn` 会比对每个修订的 AST，把行 diff 无法区分的重命名与格式化从真实修改中分离出来。
+- 加上 `--verify-churn` 会比对每个修订的 AST，把行 diff 无法区分的重命名、格式化与**仅改值的 bump**（只有字面量值发生变化的重写，例如发布脚本改写版本字符串）从真实修改中分离出来。若一个文件的判定分布被 `value-only` 主导，它就是一个被永久重新生成的值文件：它的 churn 来自发布自动化，而不是工程工作。
 
 ::: tip 这一条是靠自用发现的
-在一个真实仓库里，加上这些排除之前，生成的 `openapi-types.ts` 排在 hotspot 第一位。纯粹的噪声，分数却很高。
+在一个真实仓库里，加上这些排除之前，生成的 `openapi-types.ts` 排在 hotspot 第一位。纯粹的噪声，分数却很高。后来在 storybook 上做验证时，又发现被自动 bump 的 `versions.ts` 以同样的方式占据每个 churn 榜单的首位 —— value-only 判定正是由此而来。
 :::
 
 ## 3. 重命名与移动
@@ -60,9 +60,9 @@ description: "什么会污染 git 历史，dowsing 又做了什么"
 
 ## 7. bot 提交
 
-**问题。** dependabot、renovate 与 CI bot 会产生大量提交，同时扭曲 churn 与 ownership。
+**问题。** dependabot、renovate 与 CI bot 会产生大量提交，同时扭曲 churn 与 ownership。不带方括号 `[bot]` 后缀的机器账号也真实存在：storybook-bot 每次发布都会改写版本文件，Angular Robot 两年间产生了 1,200 个依赖更新提交。
 
-**dowsing 的做法。** 作者带 `[bot]` 后缀、属于已知 bot 名、或使用 `noreply` 地址的提交，会在计算 churn 与 ownership **之前**被剔除。剔除数量会被打印。
+**dowsing 的做法。** 作者带 `[bot]` 后缀、属于已知 bot 名、名字以独立的 `-bot`/`_bot`/`.bot` 词元结尾、或邮箱本地部分以 `-bot`/`-robot` 结尾的提交，会在计算 churn 与 ownership **之前**被剔除。剔除数量会被打印。刻意不使用子串匹配 —— `stevenprobot@gmail.com` 是真实的人，荷兰姓氏 Bot 也是。
 
 ## 8. 浅克隆
 

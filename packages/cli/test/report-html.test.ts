@@ -11,6 +11,7 @@ const baseReport: DowsingReport = {
     git: {
       since: "12 months ago",
       until: null,
+      windowCommits: null,
       commitCount: 100,
       shallow: false,
       exclusions: {
@@ -65,6 +66,14 @@ const baseReport: DowsingReport = {
           frequencyMinmax: 0.9,
           complexityMinmax: 0.9,
         },
+      },
+      changePattern: {
+        activeDeciles: 5,
+        recencyIndex: 3,
+        coChangedFilesMedian: 2,
+        partnerPackages: 1,
+        crossPackageShare: 0.4,
+        largeCommitShare: 0.1,
       },
       churnVerification: null,
       health: {
@@ -152,6 +161,12 @@ const baseReport: DowsingReport = {
       ownedFiles: 1,
     },
   ],
+  changeContext: {
+    decileCount: 10,
+    repoCoChangedFilesMedian: 1,
+    commits: 120,
+    largeChangesets: 4,
+  },
   config: { complexity: "loc" },
 };
 

@@ -46,8 +46,10 @@
 
 ### 7. Bot コミット
 
-- **問題**: dependabot/renovate/github-actions（`[bot]` サフィックス）が大量コミット生成。author/churn/ownership を歪める。
-- **対策**: `[bot]` サフィックス・既知 bot リスト・`noreply` マッチで除外。churn/ownership 計算**前**に。除外した bot コミット数を表示。
+- **問題**: dependabot/renovate/github-actions（`[bot]` サフィックス）が大量コミット生成。author/churn/ownership を歪める。さらに**括弧なしの機械アカウント**が実在する: storybook-bot（リリースごとにバージョンファイルを書き換え、churn 首位を占拠 — [docs/11](./11-validation-methodology.md) addendum「Known contaminant」）、Angular Robot（依存更新のみ 1,200 コミット/2年）。
+- **対策**: `[bot]` サフィックス・既知 bot リスト・`noreply` マッチに加え、**名前末尾の独立トークン** `-bot`/`_bot`/`.bot`（`(^|[-_.])(ro)?bot$`）と**メールローカル部末尾**の `-bot@`/`+…-bot@`/`-robot@`（`[-+](ro)?bot@`）で除外。churn/ownership 計算**前**に。除外した bot コミット数を表示。
+- **部分文字列一致は使わない**: 実在の反例 — `stevenprobot@gmail.com`（人間）、`kfch@universal-robots.com`（ドメイン側）、"Jan Bot"（実在人名。名前側で空白区切りを対象外にする理由）、姓 Talbot/Abbot。誤除外は churn だけでなく ownership/bus factor からその人を消す。
+- 人手のリリーススクリプト等、bot 判定を通り抜ける値バンプは AST 検証の `value-only` 判定が捕捉する（[04-metrics.md](./04-metrics.md) §C-2）。
 
 ### 8. Shallow clone / 浅い履歴
 

@@ -115,6 +115,7 @@ function cacheableOptions(options: BuildReportOptions): unknown {
   return {
     since: options.since ?? null,
     until: options.until ?? null,
+    maxCommits: options.maxCommits ?? null,
     complexity: options.complexity ?? null,
     skipGit: options.skipGit ?? false,
     coupling: options.coupling ?? null,

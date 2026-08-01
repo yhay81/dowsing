@@ -23,6 +23,7 @@ description: "解析結果の構造"
   packages: [ ... ],      // hotspotSum 降順
   packageGraph: { ... },  // 宣言依存 + 実 import
   coupling: { ... },      // change coupling（git 履歴がなければ null）
+  changeContext: { ... }, // files[].changePattern 判定用の文脈（git 履歴がなければ null）
   findings: [ ... ],      // 合成インサイト（severity 降順）
   authors: [ ... ],       // 貢献者（mailmap 正規化・bot 除外後）
   config: { ... }         // 使用した式・閾値・重み
@@ -37,8 +38,9 @@ description: "解析結果の構造"
   repoRoot: string,
   toolVersion: string,
   git: {
-    since: string,
+    since: string | null,      // calendar mode only
     until: string | null,
+    windowCommits: number | null, // intrinsic window (default mode): last N change units
     commitCount: number,    // 除外適用後
     shallow: boolean,       // true なら結果は信用できない
     exclusions: {
@@ -76,6 +78,18 @@ description: "解析結果の構造"
     firstSeen: string,
     lastChanged: string
   } | null,
+  changePattern: {          // 分解された変更パターン。意図的に合成スコアを
+                            // 持たない。各値はルートの changeContext と
+                            // 比べて判定する
+    activeDeciles: number,              // 期間内コミット列の等量スライス
+                                        // （リポジトリ固有時間）のうち、この
+                                        // ファイルに変更があったスライス数
+    recencyIndex: number,               // 最終変更からの経過変更単位数
+    coChangedFilesMedian: number | null,// 同一コミットの他ファイル数の中央値
+    partnerPackages: number,            // 共変更された他パッケージの異なり数
+    crossPackageShare: number | null,   // 他パッケージも触った変更の割合
+    largeCommitShare: number            // 巨大 changeset だった変更の割合
+  } | null,
   hotspot: {
     score: number,          // rank(freq) × rank(complexity)
     components: {
@@ -95,6 +109,7 @@ description: "解析結果の構造"
       changed: number,
       "rename-only": number,
       "format-only": number,
+      "value-only": number,  // リテラル値のみの変更(バージョンバンプ)
       identical: number,
       unknown: number
     }
@@ -181,6 +196,24 @@ description: "解析結果の構造"
     kind: "hidden" | "type-only" | "declared-only" | "obvious",
     dependencyDirection: "a->b" | "b->a" | "both" | null
   }]
+} | null
+```
+
+## changeContext
+
+`files[].changePattern` を判定するためのリポジトリ側の文脈。意図的に合成スコアは
+存在しない。各ファイルの数値はこの基準値と並べて初めて意味を持つ（共変更中央値 3
+は、リポジトリ自身の中央値が 1 のときと 9 のときでまったく意味が違う）。時間は
+カレンダーではなく**リポジトリ固有の時計**（コミット列上の位置）で測る — 絶対的な
+時間間隔は速度の違うリポジトリ間で比較できないため。
+
+```ts
+{
+  decileCount: number,               // 固有時間の分割スライス数:
+                                     // min(10, コミット数)
+  repoCoChangedFilesMedian: number,  // コミットあたり共変更ファイル数の中央値
+  commits: number,                   // 期間内の対象コミット数
+  largeChangesets: number            // 共変更の中央値計算から除外した件数
 } | null
 ```
 

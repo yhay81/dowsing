@@ -24,10 +24,10 @@ description: "git 履歴を汚すものと、dowsing の対処"
 
 - 空白だけのコミットを `git log -w` で検出して除外します。
 - 生成ディレクトリ（`generated/`、`__generated__/`）、生成ファイルのパターン（`*.gen.ts`、`*.generated.ts`）、ロックファイル、minified ファイル、`vendor/` は既定で対象外です。
-- `--verify-churn` を付けると各リビジョンの AST を比較し、行 diff では区別できないリネームや整形を実変更から分離します。
+- `--verify-churn` を付けると各リビジョンの AST を比較し、行 diff では区別できないリネーム・整形・**値のみのバンプ**(リリーススクリプトによるバージョン文字列の書き換えなど、リテラル値だけが変わる書き換え)を実変更から分離します。内訳が `value-only` に支配されるファイルは永久に再生成される値ファイルで、その churn はリリース自動化であってエンジニアリングではありません。
 
 ::: tip これはドッグフーディングで見つけました
-実際のリポジトリで、この除外を入れる前は生成された `openapi-types.ts` が hotspot 1 位でした。スコアの非常に高い、純粋なノイズです。
+実際のリポジトリで、この除外を入れる前は生成された `openapi-types.ts` が hotspot 1 位でした。スコアの非常に高い、純粋なノイズです。その後 storybook での検証でも、自動バンプされる `versions.ts` が同じ形であらゆる churn ランキングの首位に立っていました — value-only 判定はここから生まれています。
 :::
 
 ## 3. リネームと移動
@@ -60,9 +60,9 @@ description: "git 履歴を汚すものと、dowsing の対処"
 
 ## 7. bot のコミット
 
-**問題。** dependabot、renovate、CI の bot は大量のコミットを生み、churn と ownership の両方を歪めます。
+**問題。** dependabot、renovate、CI の bot は大量のコミットを生み、churn と ownership の両方を歪めます。括弧付き `[bot]` サフィックスを持たない機械アカウントも実在します: storybook-bot はリリースごとにバージョンファイルを書き換え、Angular Robot は 2 年間で 1,200 件の依存更新コミットを作っています。
 
-**dowsing の対処。** `[bot]` サフィックス、既知の bot 名、`noreply` アドレスを持つ author のコミットを、churn と ownership の計算**前**に除去します。除去した件数は表示されます。
+**dowsing の対処。** `[bot]` サフィックス、既知の bot 名、名前末尾の独立トークン `-bot`/`_bot`/`.bot`、メールのローカル部末尾が `-bot`/`-robot` の author のコミットを、churn と ownership の計算**前**に除去します。除去した件数は表示されます。部分文字列一致は意図的に使いません — `stevenprobot@gmail.com` は実在の人間で、オランダ語圏の姓 Bot も実在します。
 
 ## 8. shallow clone
 

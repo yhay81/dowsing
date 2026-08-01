@@ -12,15 +12,16 @@ npx dowsing <command> [options]
 
 大多数命令都可用。
 
-| 选项                  | 默认值          | 说明                                                      |
-| --------------------- | --------------- | --------------------------------------------------------- |
-| `--since <date>`      | `12 months ago` | git 时间窗口的起点。任何 git 能解析的表达式。             |
-| `--until <date>`      | —               | git 时间窗口的终点                                        |
-| `--complexity <type>` | `loc`           | 复杂度代理：`loc` \| `cyclomatic` \| `cognitive`          |
-| `--json`              | false           | 将 JSON 写到标准输出                                      |
-| `--config <path>`     | 自动探测        | 配置文件（`dowsing.config.ts` / `.mts` / `.mjs` / `.js`） |
-| `--refresh`           | false           | 忽略缓存，重新分析                                        |
-| `--no-cache`          | —               | 既不读也不写缓存                                          |
+| 选项                  | 默认值   | 说明                                                      |
+| --------------------- | -------- | --------------------------------------------------------- |
+| `--window <n>`        | `1000`   | 分析窗口（变更单位数）——仓库固有的时钟                    |
+| `--since <date>`      | —        | 日历窗口起点——用于以日期为主语的问题（如"发布以来"）      |
+| `--until <date>`      | —        | git 时间窗口的终点                                        |
+| `--complexity <type>` | `loc`    | 复杂度代理：`loc` \| `cyclomatic` \| `cognitive`          |
+| `--json`              | false    | 将 JSON 写到标准输出                                      |
+| `--config <path>`     | 自动探测 | 配置文件（`dowsing.config.ts` / `.mts` / `.mjs` / `.js`） |
+| `--refresh`           | false    | 忽略缓存，重新分析                                        |
+| `--no-cache`          | —        | 既不读也不写缓存                                          |
 
 分析结果缓存在 `.dowsing/cache`，以 HEAD、工作区状态和以上选项为键。命中缓存时会在 stderr 说明。
 
@@ -211,7 +212,7 @@ dowsing diff origin/main --markdown
 import { defineConfig } from "dowsing";
 
 export default defineConfig({
-  since: "12 months ago",
+  window: 1000,
   complexity: "cognitive",
   coupling: { minDegree: 0.3, minShared: 5 },
   health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },

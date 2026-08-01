@@ -23,6 +23,7 @@ Fields may be added or changed without notice. Be careful about building automat
   packages: [ ... ],      // descending hotspotSum
   packageGraph: { ... },  // declared dependencies + actual imports
   coupling: { ... },      // change coupling (null without git history)
+  changeContext: { ... }, // context for files[].changePattern (null without git)
   findings: [ ... ],      // synthesised insights, descending severity
   authors: [ ... ],       // contributors, after mailmap and bot removal
   config: { ... }         // the formulas, thresholds, and weights used
@@ -37,8 +38,9 @@ Fields may be added or changed without notice. Be careful about building automat
   repoRoot: string,
   toolVersion: string,
   git: {
-    since: string,
+    since: string | null,      // calendar mode only
     until: string | null,
+    windowCommits: number | null, // intrinsic window (default mode): last N change units
     commitCount: number,    // after exclusions
     shallow: boolean,       // if true, do not trust the result
     exclusions: {
@@ -76,6 +78,18 @@ Exclusion counts are always included because **a number whose scope you cannot s
     firstSeen: string,
     lastChanged: string
   } | null,
+  changePattern: {          // decomposed change pattern — deliberately no
+                            // combined score; judge each number against
+                            // changeContext at the report root
+    activeDeciles: number,              // occupied slices of the window's
+                                        // commit sequence (repo-intrinsic
+                                        // time), of changeContext.decileCount
+    recencyIndex: number,               // change units since its last change
+    coChangedFilesMedian: number | null,// median other files per commit
+    partnerPackages: number,            // distinct other packages co-changed
+    crossPackageShare: number | null,   // share of commits crossing packages
+    largeCommitShare: number            // share that were large changesets
+  } | null,
   hotspot: {
     score: number,          // rank(freq) × rank(complexity)
     components: {
@@ -95,6 +109,7 @@ Exclusion counts are always included because **a number whose scope you cannot s
       changed: number,
       "rename-only": number,
       "format-only": number,
+      "value-only": number,  // only literal values changed (version bumps)
       identical: number,
       unknown: number
     }
@@ -181,6 +196,26 @@ Exclusion counts are always included because **a number whose scope you cannot s
     kind: "hidden" | "type-only" | "declared-only" | "obvious",
     dependencyDirection: "a->b" | "b->a" | "both" | null
   }]
+} | null
+```
+
+## changeContext
+
+The repository-level context that `files[].changePattern` is judged against.
+There is deliberately no combined score: each per-file number is meaningful
+only next to these baselines (a median co-change of 3 means something very
+different when the repository's own median is 1 versus 9). Time is measured
+in the repository's own clock — position in the commit sequence — because
+absolute intervals are not comparable between repositories of different
+speeds.
+
+```ts
+{
+  decileCount: number,               // slices in the intrinsic-time split:
+                                     // min(10, commits)
+  repoCoChangedFilesMedian: number,  // median co-changed files per commit
+  commits: number,                   // qualifying commits in the window
+  largeChangesets: number            // excluded from co-change medians
 } | null
 ```
 

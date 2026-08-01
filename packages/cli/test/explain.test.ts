@@ -31,6 +31,7 @@ function history(commits: GitCommit[]): GitHistory {
     shallow: false,
     since: "2020-01-01",
     until: null,
+    windowCommits: null,
   };
 }
 

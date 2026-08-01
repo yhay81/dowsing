@@ -24,10 +24,10 @@ It is also the honest answer to "should I believe these numbers?". If your repos
 
 - Whitespace-only commits are detected with `git log -w` and excluded.
 - Generated directories (`generated/`, `__generated__/`), generated file patterns (`*.gen.ts`, `*.generated.ts`), lockfiles, minified files, and `vendor/` are out of scope by default.
-- With `--verify-churn`, the AST of each revision is compared, separating renames and reformatting that a line diff cannot tell apart from real edits.
+- With `--verify-churn`, the AST of each revision is compared, separating renames, reformatting, and **value-only bumps** — rewrites where only literal values changed, such as a release script bumping version strings — that a line diff cannot tell apart from real edits. A file whose breakdown is dominated by `value-only` is a perpetually re-generated value file: its churn is release automation, not engineering.
 
 ::: tip This one was found by dogfooding
-On a real repository, a generated `openapi-types.ts` ranked as the number one hotspot before these exclusions existed. Pure noise, with a very high score.
+On a real repository, a generated `openapi-types.ts` ranked as the number one hotspot before these exclusions existed. Pure noise, with a very high score. Later, validation on storybook found its auto-bumped `versions.ts` topping every churn ranking the same way — which is where the value-only verdict came from.
 :::
 
 ## 3. Renames and moves
@@ -60,9 +60,9 @@ On a real repository, a generated `openapi-types.ts` ranked as the number one ho
 
 ## 7. Bot commits
 
-**The problem.** dependabot, renovate, and CI bots produce large volumes of commits and distort both churn and ownership.
+**The problem.** dependabot, renovate, and CI bots produce large volumes of commits and distort both churn and ownership. Machine accounts without the bracketed `[bot]` suffix exist too: storybook-bot rewrites version files on every release, and Angular Robot authored 1,200 dependency-update commits in two years.
 
-**What dowsing does.** Commits from authors with a `[bot]` suffix, known bot names, or `noreply` addresses are removed **before** churn and ownership are computed. The number removed is printed.
+**What dowsing does.** Commits from authors with a `[bot]` suffix, known bot names, a name ending in a standalone `-bot`/`_bot`/`.bot` token, or an email whose local part ends in `-bot`/`-robot` are removed **before** churn and ownership are computed. The number removed is printed. Substring matching is deliberately not used — `stevenprobot@gmail.com` is a real human, and so is the Dutch surname Bot.
 
 ## 8. Shallow clones
 

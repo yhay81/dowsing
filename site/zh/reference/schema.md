@@ -23,6 +23,7 @@ description: "分析结果的结构"
   packages: [ ... ],      // 按 hotspotSum 降序
   packageGraph: { ... },  // 声明的依赖 + 实际的 import
   coupling: { ... },      // 变更耦合（无 git 历史时为 null）
+  changeContext: { ... }, // 判断 files[].changePattern 的上下文（无 git 历史时为 null）
   findings: [ ... ],      // 合成洞察，按 severity 降序
   authors: [ ... ],       // 贡献者，已做 mailmap 归一与 bot 剔除
   config: { ... }         // 所用的公式、阈值与权重
@@ -37,8 +38,9 @@ description: "分析结果的结构"
   repoRoot: string,
   toolVersion: string,
   git: {
-    since: string,
+    since: string | null,      // calendar mode only
     until: string | null,
+    windowCommits: number | null, // intrinsic window (default mode): last N change units
     commitCount: number,    // 排除之后
     shallow: boolean,       // 为 true 时不要相信结果
     exclusions: {
@@ -76,6 +78,16 @@ description: "分析结果的结构"
     firstSeen: string,
     lastChanged: string
   } | null,
+  changePattern: {          // 分解后的变更模式——刻意不设合成分数；
+                            // 各数值需对照报告根部的 changeContext 判断
+    activeDeciles: number,              // 窗口提交序列的等量切片（仓库固有
+                                        // 时间）中，该文件有变更的切片数
+    recencyIndex: number,               // 自上次变更以来经过的变更单位数
+    coChangedFilesMedian: number | null,// 同一提交中其他文件数的中位数
+    partnerPackages: number,            // 共同变更的其他包的去重数
+    crossPackageShare: number | null,   // 同时触及其他包的提交占比
+    largeCommitShare: number            // 属于超大 changeset 的提交占比
+  } | null,
   hotspot: {
     score: number,          // rank(freq) × rank(complexity)
     components: {
@@ -95,6 +107,7 @@ description: "分析结果的结构"
       changed: number,
       "rename-only": number,
       "format-only": number,
+      "value-only": number,  // 仅字面量值变化（版本 bump）
       identical: number,
       unknown: number
     }
@@ -181,6 +194,22 @@ description: "分析结果的结构"
     kind: "hidden" | "type-only" | "declared-only" | "obvious",
     dependencyDirection: "a->b" | "b->a" | "both" | null
   }]
+} | null
+```
+
+## changeContext
+
+用于判断 `files[].changePattern` 的仓库级上下文。刻意不设合成分数：每个文件的
+数值只有对照这些基线才有意义（共同变更中位数为 3，在仓库自身中位数是 1 和是 9
+时含义完全不同）。时间用**仓库固有的时钟**（提交序列中的位置）而非日历来度量——
+绝对时间间隔在速度不同的仓库之间不可比。
+
+```ts
+{
+  decileCount: number,               // 固有时间切片数: min(10, 提交数)
+  repoCoChangedFilesMedian: number,  // 每次提交共同变更文件数的中位数
+  commits: number,                   // 窗口内的合格提交数
+  largeChangesets: number            // 从共同变更中位数计算中排除的数量
 } | null
 ```
 

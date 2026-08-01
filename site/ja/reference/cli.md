@@ -12,15 +12,16 @@ npx dowsing <command> [options]
 
 ほとんどのコマンドで使えます。
 
-| オプション            | 既定            | 説明                                                          |
-| --------------------- | --------------- | ------------------------------------------------------------- |
-| `--since <date>`      | `12 months ago` | git 履歴の開始。git が解釈できる表現                          |
-| `--until <date>`      | —               | git 履歴の終了                                                |
-| `--complexity <type>` | `loc`           | 複雑度プロキシ: `loc` \| `cyclomatic` \| `cognitive`          |
-| `--json`              | false           | JSON を標準出力へ                                             |
-| `--config <path>`     | 自動検出        | 設定ファイル（`dowsing.config.ts` / `.mts` / `.mjs` / `.js`） |
-| `--refresh`           | false           | キャッシュを無視して測り直す                                  |
-| `--no-cache`          | —               | キャッシュを読み書きしない                                    |
+| オプション            | 既定     | 説明                                                           |
+| --------------------- | -------- | -------------------------------------------------------------- |
+| `--window <n>`        | `1000`   | 解析窓（変更単位数）。リポジトリ固有の時計                     |
+| `--since <date>`      | —        | カレンダー窓の開始。「リリース以降」など日付が主語の問いに使う |
+| `--until <date>`      | —        | git 履歴の終了                                                 |
+| `--complexity <type>` | `loc`    | 複雑度プロキシ: `loc` \| `cyclomatic` \| `cognitive`           |
+| `--json`              | false    | JSON を標準出力へ                                              |
+| `--config <path>`     | 自動検出 | 設定ファイル（`dowsing.config.ts` / `.mts` / `.mjs` / `.js`）  |
+| `--refresh`           | false    | キャッシュを無視して測り直す                                   |
+| `--no-cache`          | —        | キャッシュを読み書きしない                                     |
 
 解析結果は `.dowsing/cache` に、HEAD・作業ツリーの状態・上記オプションをキーにしてキャッシュされます。キャッシュを使った場合は stderr にその旨を表示します。
 
@@ -211,7 +212,7 @@ dowsing diff origin/main --markdown
 import { defineConfig } from "dowsing";
 
 export default defineConfig({
-  since: "12 months ago",
+  window: 1000,
   complexity: "cognitive",
   coupling: { minDegree: 0.3, minShared: 5 },
   health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },

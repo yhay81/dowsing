@@ -46,9 +46,147 @@ hotspot_score(f)    = normalize(change_frequency) × normalize(complexity)
 ```
 
 - **normalize**: ランク正規化（パーセンタイル）または min-max。両方を内訳として保持し、可視化で「面積=複雑度・色=頻度」を再現できるようにする。
-- **期間**: `--since`（既定: 直近12か月）。sliding window 対応。
+- **期間**: 既定は固有時間窓（直近 1000 変更単位、`--window`）。日付が主語の問いには `--since`/`--until` のカレンダーモード（§B-2）。
 - **package 集約**: `hotspot_score(pkg) = Σ_{f ∈ pkg} hotspot_score(f)`、または LoC 重み平均（両方出す）。
 - **出力**: ファイル/パッケージのランキング表 ＋ circle packing。
+
+---
+
+## B-2. Change pattern — decomposed, agent-judged (2026-08-01)
+
+Implemented in `packages/cli/src/core/metrics/change-pattern.ts`, emitted as
+`files[].changePattern` + `changeContext` in the report JSON.
+
+**Design rule.** No composite score, no weights. The decision-value study
+([docs/11](./11-validation-methodology.md), addendum) showed that multiplying
+factors into one ranking added nothing over its own inputs; the response is
+decomposition: every metric is a plain count, share, or median with units,
+emitted independently, and **judgment is the consumer's job** — an AI agent
+first of all (`--help` carries the reading guidance). Each number is a
+sentence: "present in 9 of the 10 slices of the repo's recent history", "its
+median change drags in 18 other files (repo median 1)".
+
+**Time is repository-intrinsic — including the window.** Absolute intervals
+(months, days) are not comparable across repositories — a repo shipping 50
+commits a day and one shipping 5 a month do not share a clock; code time
+passes when commits happen, not when the calendar turns. Two consequences,
+both implemented:
+
+- Chronicity is measured as occupancy of **equal-count slices of the
+  window's commit sequence** (`decileCount = min(10, commits)`), and recency
+  as **change units since the last touch** (`recencyIndex`).
+- The **analysis window itself is the last 1000 qualifying change units** by
+  default (`--window <n>` resizes). 1000 is a sample-size/resolution choice
+  like the ten deciles, not a clock. **Calendar windowing (`--since` /
+  `--until`) stays as a first-class second mode**, chosen per use case
+  (2026-08-01 decision): intrinsic for "where does this codebase hurt" and
+  cross-repository comparison; calendar when the _question_ is
+  date-anchored — "what changed since the release / this quarter", team-memory
+  horizons, and point-in-time evaluation (the decision-value harness needs
+  date splits). Every metric computes identically in both modes and
+  `meta.git` records which mode produced the numbers. Only the window
+  boundary may be calendar-based — metric definitions never are.
+
+| Field                  | Definition                                                                                                      | Reads as                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `activeDeciles`        | of the window's commit sequence split into `decileCount` equal slices, slices containing ≥1 commit to this file | 10/10 = it never settles (chronic); 1–2/10 with many commits = one burst       |
+| `recencyIndex`         | qualifying change units landed since the file's last change (0 = newest commit)                                 | the intrinsic "recently touched"; grows as the repo moves on, not the calendar |
+| `coChangedFilesMedian` | median count of OTHER files in the same commit, over the file's non-large commits                               | vs `repoCoChangedFilesMedian` (≈1): high = editing it forces shotgun edits     |
+| `partnerPackages`      | distinct other packages among co-changed files                                                                  | many = the file sits across concerns                                           |
+| `crossPackageShare`    | share of non-large commits that also touch another package                                                      | high = its package boundary does not contain the change                        |
+| `largeCommitShare`     | share of the file's commits that were large changesets (excluded from the medians)                              | high = thin evidence for the other numbers                                     |
+
+Exclusions are identical to churn (bots / format-only / ignore-revs), and
+co-change metrics additionally skip large changesets, mirroring the coupling
+policy ([09-pitfalls.md](./09-pitfalls.md) #1) — the skipped share is itself a
+published number, per the transparency principle.
+
+**Validation status (honest, as of 2026-08-01).**
+
+- _Face validity_ (12-month probe on vite / nx / angular timelines): the
+  chronic × amplified view surfaces different files than churn, with
+  explainable meaning — vite's `plugins/worker.ts` (amp 5) over churn-king
+  `config.ts` (amp 2, accretion-style solo changes); nx generator specs at
+  amp 40–52 (regeneration coupling); angular's in-construction
+  `forms/signals/*` cluster. Churn-top files with amp 0 (scaffolding CLIs,
+  docs data) correctly drop out.
+- _Test–retest stability_ (adjacent 12-month windows, files with ≥5 commits
+  in both; vite / nx / angular): Spearman ≈ 0.45–0.49 for
+  `coChangedFilesMedian`, ≈ 0.28–0.32 for `activeDeciles`; top-20 Jaccard
+  0.00–0.33. **These are observations of the current window, not stable
+  traits of files** — the amplification tail follows whatever subsystem is
+  under construction right now. Claims must be phrased as "where entanglement
+  is happening now", never "permanently problematic files". Note honestly:
+  intrinsic-time deciles are no more year-over-year stable than calendar
+  months were (0.28–0.32 vs 0.26–0.36); what the switch buys is
+  cross-repository comparability and the removal of an arbitrary clock, not
+  stability.
+- _Predictive validity_ (does high amplification now predict wide edits
+  later? does it predict fix-episode length better than the withdrawn
+  complexity sub-claim?): pending; the harness in
+  `benchmarks/decision-value` accepts these as rankings and is the designated
+  instrument.
+- Planned TS-specific axis not yet implemented: symbol-level type blast
+  radius (files referencing a file's exports) — the axis a language-agnostic
+  competitor cannot compute.
+
+---
+
+## B-3. Clock-free metric inventory (what can be emitted, and status)
+
+The complete menu of decomposed, calendar-free, agent-judged numbers this
+project can produce, organised by data source. Constraints every entry
+satisfies: one line of arithmetic (count / share / median / quantile
+occupancy), no composite scores, no calendar units, judged against a repo
+baseline in `changeContext`.
+
+**1. Persistence of change** — from the commit sequence alone
+
+| Metric           | One-line definition                                                        | Status                                                                                       |
+| ---------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `activeDeciles`  | occupied slices of the window's commit-sequence split                      | **shipped**                                                                                  |
+| `recencyIndex`   | change units since the file's last change                                  | **shipped**                                                                                  |
+| touch-gap median | median CUs between consecutive touches of the file (its recurrence period) | candidate — partially redundant with deciles+commits; add only if agents ask for burst shape |
+| span share       | (last touch idx − first touch idx) / window CUs                            | candidate — mostly covered by deciles                                                        |
+
+**2. Entanglement** — from commit file-sets (who travels together)
+
+| Metric                 | One-line definition                                                                                | Status                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `coChangedFilesMedian` | median other-files-per-commit for the file                                                         | **shipped**                                             |
+| `partnerPackages`      | distinct other packages co-changed                                                                 | **shipped**                                             |
+| `crossPackageShare`    | share of the file's commits crossing a package boundary                                            | **shipped**                                             |
+| `largeCommitShare`     | share of commits excluded as large changesets (evidence-thinness flag)                             | **shipped**                                             |
+| top-partner share      | co-changes with the most frequent partner / all co-changes — separates stable pairing from scatter | candidate — pairwise view already exists in §C coupling |
+
+**3. Structure (TS-specific, snapshot — clock-free by nature)**
+
+| Metric                  | One-line definition                                                        | Status                                                           |
+| ----------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| type blast radius       | files referencing this file's exports (symbol-level, via the type checker) | **planned next** — the axis CodeScene cannot compute             |
+| file fan-in / fan-out   | import-graph degree (cheap approximation of blast radius)                  | ready — graph exists at package level, needs file-level emission |
+| boundary-leaked exports | exported symbols referenced from other packages                            | planned, after blast radius                                      |
+
+**4. History × structure joins** — the sharpest separation-of-concerns signals
+
+| Metric                      | One-line definition                                             | Status                                                                 |
+| --------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| unexplained co-change share | share of co-change partners with **no import path** to the file | candidate (file-level); package-level hidden coupling **shipped** (§C) |
+| package hidden coupling     | co-change without a dependency edge                             | **shipped** (§C)                                                       |
+
+**5. Rework / line-survival family** — deliberately **not** product metrics
+
+Measured in `benchmarks/decision-value` (short-lived lines, fix follow-ups,
+reverts) and used there as evaluation outcome proxies. Excluded from the
+product by decision (2026-08-01): survival conflates "fixed" with "problem
+nobody has noticed yet" — a survivorship blind spot (docs/11 §11). They stay
+as the harness's measuring stick, never as a quality claim.
+
+Validation obligations per family: persistence and entanglement metrics are
+window observations (§B-2 stability note); structural metrics are exact
+counts needing no statistical validation but needing **relevance** validation
+(does high blast radius predict wide future edits? — the designated
+instrument is the decision-value harness, which accepts any per-file ranking).
 
 ---
 
@@ -83,17 +221,25 @@ SOC(A) = Σ_{B≠A} |A∩B|
 変更頻度は hotspot の半分を占める入力だが、**git の行 diff は意味の変化を判定できない**。
 リネーム・整形・コメント修正は行 diff 上は大きな変更に見え、churn を膨らませる
 （CodeScene も「型リネームで churn が誇張される」ことを弱点として認めている）。
+さらにリリース自動化が**リテラル値だけを永久に書き換え続ける生成値ファイル**
+（バージョン文字列・ビルドスタンプ）は、実工数ゼロのまま churn 首位を占拠する
+（storybook の `versions.ts` / `version.ts` で実測。
+[docs/11](./11-validation-methodology.md) addendum「Known contaminant」）。
 
-各リビジョンの内容を AST 比較して判定する:
+各リビジョンの内容を AST 比較して判定する。フィンガープリントは 3 種:
 
 ```
-fingerprint(src) = hash(AST を走査し、識別子ノードの name/value だけ除外した構造)
-                   ※ 演算子・リテラル値・修飾子は意味を持つので構造に含める
+shape              = hash(構造。識別子名のみ除外。リテラル値・演算子は含む)
+shapeWithNames     = hash(構造 + 識別子名 + リテラル値)          # 完全な AST
+shapeWithoutValues = hash(構造 + 識別子名。リテラル値のみ除外)
+                     ※ リテラル値 = Literal の value/raw/bigint、
+                       テンプレートリテラル本文、JSX テキスト
 
 identical    : before === after                      # ファイル移動・モード変更
-format-only  : AST が名前まで完全一致                 # 空白・コメント・セミコロン
-rename-only  : 構造ハッシュ一致 かつ ノード数一致      # 識別子のリネーム
-changed      : 上記以外
+format-only  : shapeWithNames 一致                   # 空白・コメント・セミコロン
+value-only   : shapeWithoutValues 一致 かつ ノード数一致  # リテラル値バンプ
+rename-only  : shape 一致 かつ ノード数一致            # 識別子のリネーム
+changed      : 上記以外（リネーム + 値変更の複合もここ = 安全側）
 unknown      : パース失敗 / ノード数 < 5
 
 effective_commits(f) = |changed| + |unknown| + 1     # 最古リビジョンは比較相手がないため +1
@@ -104,8 +250,31 @@ effective_ratio(f)   = effective_commits / raw_commits
 判定不能な変更を「偽 churn」と誤って除外する（偽陰性）ほうが、
 churn をやや過大評価する（偽陽性）より危険なため、安全側に倒している。
 
+**value-only の非対称性（これも意図的、逆向き）**: 値の変更は意味を変える
+（`'9.1.0'` → `'9.2.0'` は挙動を変える）が、**構造的なリファクタリング対象を
+指す指標としての churn には数えない**。手作業の定数チューニング
+（`timeout: 3000` → `30000` のような真正の修正）も巻き込まれるが、
+(1) 実測ではバンプ自動化の件数が定数修正を桁で圧倒し、(2) 値しか変わらない
+ファイルには リファクタリングすべき構造がそもそもない。内訳（breakdown）は
+常に出力されるので、判断は消費者（エージェント）が覆せる — 合成スコアに
+埋めない、という本プロジェクトの原則どおり。
+
+**判定の集約がそのまま「生成値ファイル」検出になる**: breakdown が
+value-only に支配され effective_ratio が崩壊したファイルが、
+永久再生成される値ファイルである。`analyze` は effective_ratio < 0.95 の
+上位ファイルに警告を出す。
+
 **コスト**: リビジョンごとに `git show` が必要なため全ファイルには適用できない。
 hotspot 上位 N 件のみを対象とするオプトイン（`--verify-churn`、既定 OFF）。
+バンプファイルは churn 首位に来るからこそ、上位 N 検証で捕捉できる。
+
+**補助フィルタ（履歴収集側・全ファイル対象）**: バンプ自動化の多くは機械
+アカウントで走るため、bot 除外（[09-pitfalls.md](./09-pitfalls.md) #7）が
+第一の防衛線になる。`[bot]` 括弧付きに加え、名前末尾の独立トークン
+`-bot`/`_bot`/`.bot`、メールローカル部末尾の `-bot@`/`+…-bot@`/`-robot@` を
+除外する（storybook-bot / Angular Robot で実証）。部分文字列一致は使わない
+（実在の反例: `stevenprobot@gmail.com` は人間、`universal-robots.com` は
+ドメイン、"Jan Bot" は実在人名 — 名前側で空白区切りを対象外にする理由)。
 
 **型情報は不要**。構文 AST の比較だけで成立する。
 

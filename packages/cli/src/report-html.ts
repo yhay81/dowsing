@@ -208,7 +208,11 @@ ${f.health.smells
   const exclusionNote =
     git === null
       ? "No git history (churn and coupling were not computed)"
-      : `${git.commitCount} commits since ${escapeHtml(git.since)} — excluded: ${
+      : `${git.commitCount} commits ${
+          git.since !== null
+            ? `since ${escapeHtml(git.since)}`
+            : `in the last ${String(git.windowCommits)} change units`
+        } — excluded: ${
           git.exclusions.merges
         } merge, ${git.exclusions.bots} bot, ${git.exclusions.formatOnly} format-only, ${
           git.exclusions.ignoreRevs

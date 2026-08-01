@@ -4,6 +4,7 @@ import type { GitHistory } from "./git/types.js";
 import { packageOf, scanWorkspaceFiles, type ScannedFile } from "./ast/scan.js";
 import { buildPackageGraph } from "./graph/package-graph.js";
 import { computeChurn, type FileChurn } from "./metrics/churn.js";
+import { computeChangePattern } from "./metrics/change-pattern.js";
 import {
   aggregateHotspotsByPackage,
   computeHotspots,
@@ -41,9 +42,11 @@ export interface BuildReportOptions {
   /** 出力の meta.generatedAt（テスト用に注入可能） */
   now?: Date;
   toolVersion?: string;
-  /** git が解釈できる日付表現。既定 "12 months ago" */
+  /** git が解釈できる日付表現。指定するとカレンダーモード（評価・過去時点用） */
   since?: string;
   until?: string;
+  /** 固有時間モード（既定）の窓幅。既定 1000 変更単位 */
+  maxCommits?: number;
   complexity?: ComplexityProxy;
   /** git 履歴収集をスキップ（テスト・非 git 環境用） */
   skipGit?: boolean;
@@ -85,10 +88,17 @@ export async function buildReport(
       history = await collectGitHistory(workspace.root, {
         ...(options.since !== undefined ? { since: options.since } : {}),
         ...(options.until !== undefined ? { until: options.until } : {}),
+        ...(options.maxCommits !== undefined
+          ? { maxCommits: options.maxCommits }
+          : {}),
       });
       const e = history.exclusions;
       log(
-        `Reading git history (since ${history.since})... ${history.commits.length} commits`,
+        `Reading git history (${
+          history.since !== null
+            ? `since ${history.since}`
+            : `last ${String(history.windowCommits)} change units`
+        })... ${history.commits.length} commits`,
       );
       log(
         `  excluded: ${e.merges} merge, ${e.bots} bot, ${e.formatOnly} format-only, ${e.ignoreRevs} ignore-revs (${e.largeChangesets} large changesets flagged)`,
@@ -111,6 +121,10 @@ export async function buildReport(
 
   const churn: Map<string, FileChurn> =
     history !== null ? computeChurn(history) : new Map();
+  const changePattern =
+    history === null
+      ? null
+      : computeChangePattern(history, (p) => packageOf(workspace, p));
   const hotspots = computeHotspots(files, churn, complexity);
   const packages = aggregateHotspotsByPackage(files, hotspots, churn);
 
@@ -217,17 +231,18 @@ export async function buildReport(
       targets,
       options.since !== undefined ? { since: options.since } : {},
     );
-    let renameOnly = 0;
+    let inflated = 0;
     let compared = 0;
     for (const v of verifications.values()) {
-      renameOnly +=
+      inflated +=
         v.breakdown["rename-only"] +
         v.breakdown["format-only"] +
+        v.breakdown["value-only"] +
         v.breakdown.identical;
       compared += v.rawCommits;
     }
     log(
-      `Verifying churn (AST diff, top ${targets.length})... ${renameOnly} / ${compared} revisions were rename or reorder only`,
+      `Verifying churn (AST diff, top ${targets.length})... ${inflated} / ${compared} revisions were rename, format, or value-bump only`,
     );
   }
 
@@ -258,6 +273,18 @@ export async function buildReport(
                 firstSeen: c.firstSeen,
                 lastChanged: c.lastChanged,
               },
+        changePattern: ((): DowsingReport["files"][number]["changePattern"] => {
+          const cp = changePattern?.files.get(f.path);
+          if (cp === undefined) return null;
+          return {
+            activeDeciles: cp.activeDeciles,
+            recencyIndex: cp.recencyIndex,
+            coChangedFilesMedian: cp.coChangedFilesMedian,
+            partnerPackages: cp.partnerPackages,
+            crossPackageShare: cp.crossPackageShare,
+            largeCommitShare: cp.largeCommitShare,
+          };
+        })(),
         hotspot: {
           score: hotspot?.score ?? 0,
           components: hotspot?.components ?? {
@@ -326,6 +353,7 @@ export async function buildReport(
           : {
               since: history.since,
               until: history.until,
+              windowCommits: history.windowCommits,
               commitCount: history.commits.length,
               shallow: history.shallow,
               exclusions: history.exclusions,
@@ -366,6 +394,7 @@ export async function buildReport(
     }),
     packageGraph: { nodes: graph.nodes, edges: graph.edges },
     coupling,
+    changeContext: changePattern?.context ?? null,
     findings: buildFindings({
       files: fileEntries,
       packages,

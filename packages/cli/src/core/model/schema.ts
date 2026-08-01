@@ -28,8 +28,11 @@ export const workspaceSchema = z.object({
 
 /** 透明性原則: 除外・補正の件数をすべて出力に含める（docs/09-pitfalls.md） */
 export const gitMetaSchema = z.object({
-  since: z.string(),
+  /** カレンダーモードの下限。固有時間モード（既定）では null */
+  since: z.string().nullable(),
   until: z.string().nullable(),
+  /** 固有時間モードの窓幅（変更単位数）。カレンダーモードでは null */
+  windowCommits: z.number().int().positive().nullable().default(null),
   /** 除外適用後のコミット数 */
   commitCount: z.number().int().nonnegative(),
   shallow: z.boolean(),
@@ -59,6 +62,39 @@ export const fileChurnSchema = z.object({
   lastChanged: z.string(),
 });
 
+/**
+ * Decomposed change-pattern metrics (docs/04-metrics.md §B-2). Deliberately
+ * no combined score: each number is judged independently against
+ * `changeContext` at the report root.
+ */
+export const fileChangePatternSchema = z.object({
+  /**
+   * Of the window's commit sequence split into changeContext.decileCount
+   * equal-count slices, slices containing >=1 commit to this file.
+   * Repository-intrinsic time: commits, not calendar units.
+   */
+  activeDeciles: z.number().int().nonnegative(),
+  /** Change units since the file's last change (0 = in the newest commit) */
+  recencyIndex: z.number().int().nonnegative(),
+  /** Median other-files-per-commit; null when only large changesets touched it */
+  coChangedFilesMedian: z.number().nullable(),
+  /** Distinct other packages co-changed with (non-large commits) */
+  partnerPackages: z.number().int().nonnegative(),
+  /** Share of non-large commits that also touched another package */
+  crossPackageShare: z.number().nullable(),
+  /** Share of this file's commits that were large changesets */
+  largeCommitShare: z.number(),
+});
+
+/** Repository context the per-file change patterns are judged against */
+export const changeContextSchema = z.object({
+  /** Slices in the intrinsic-time split: min(10, commits) */
+  decileCount: z.number().int().nonnegative(),
+  repoCoChangedFilesMedian: z.number(),
+  commits: z.number().int().nonnegative(),
+  largeChangesets: z.number().int().nonnegative(),
+});
+
 export const hotspotSchema = z.object({
   score: z.number(),
   components: z.object({
@@ -80,6 +116,8 @@ export const churnVerificationSchema = z.object({
     changed: z.number().int().nonnegative(),
     "rename-only": z.number().int().nonnegative(),
     "format-only": z.number().int().nonnegative(),
+    /** リテラル値だけの書き換え（バージョンバンプ・生成値ファイルの再生成） */
+    "value-only": z.number().int().nonnegative(),
     /** 内容が完全に同一（ファイル移動・モード変更） */
     identical: z.number().int().nonnegative(),
     unknown: z.number().int().nonnegative(),
@@ -142,6 +180,8 @@ export const fileEntrySchema = z.object({
     cognitiveMax: z.number().int().nonnegative(),
   }),
   churn: fileChurnSchema.nullable(),
+  /** Decomposed change pattern; null without git history */
+  changePattern: fileChangePatternSchema.nullable().default(null),
   hotspot: hotspotSchema,
   /** 偽 churn 検証（オプトイン）。未実行なら null */
   churnVerification: churnVerificationSchema.nullable().default(null),
@@ -246,6 +286,8 @@ export const dowsingReportSchema = z.object({
   }),
   /** change coupling。git 履歴がなければ null */
   coupling: couplingSchema.nullable(),
+  /** Context for judging files[].changePattern; null without git history */
+  changeContext: changeContextSchema.nullable().default(null),
   /** 合成インサイト（severity 降順） */
   findings: z.array(findingSchema),
   /** 貢献者一覧（mailmap 正規化・bot 除外後）。git 履歴がなければ空 */

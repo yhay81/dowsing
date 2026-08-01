@@ -13,6 +13,8 @@ import { TOOL_VERSION } from "./version.js";
 export interface CommonOptions {
   since?: string;
   until?: string;
+  /** Intrinsic window size in change units (default mode; default 1000) */
+  window?: string;
   complexity?: string;
   json?: boolean;
   /** Coupling thresholds. Defaults are published; every one of them is a hypothesis you may tune. */
@@ -147,6 +149,9 @@ export async function analyzeToReport(
   };
   const since = opts.since ?? resolved.since;
   const until = opts.until ?? resolved.until;
+  const maxCommitsRaw = opts.window ?? resolved.window;
+  const maxCommits =
+    maxCommitsRaw === undefined ? undefined : Number(maxCommitsRaw);
   const verify = verifyChurnTop(opts.verifyChurn ?? resolved.verifyChurn);
   const calibrate =
     calibratePercentile(opts.calibrate) ?? resolved.health?.calibrate;
@@ -165,6 +170,9 @@ export async function analyzeToReport(
       toolVersion: TOOL_VERSION,
       ...(since !== undefined ? { since } : {}),
       ...(until !== undefined ? { until } : {}),
+      ...(maxCommits !== undefined && Number.isFinite(maxCommits)
+        ? { maxCommits }
+        : {}),
       complexity: asProxy(opts.complexity ?? resolved.complexity),
       coupling: couplingFilters(opts, resolved),
       ...(verify !== undefined ? { verifyChurnTop: verify } : {}),
@@ -226,6 +234,7 @@ function printChurnVerification(report: DowsingReport): void {
   let effective = 0;
   let renameOnly = 0;
   let formatOnly = 0;
+  let valueOnly = 0;
   let identical = 0;
   let unknown = 0;
   for (const f of verified) {
@@ -235,6 +244,7 @@ function printChurnVerification(report: DowsingReport): void {
     effective += v.effectiveCommits;
     renameOnly += v.breakdown["rename-only"];
     formatOnly += v.breakdown["format-only"];
+    valueOnly += v.breakdown["value-only"];
     identical += v.breakdown.identical;
     unknown += v.breakdown.unknown;
   }
@@ -247,10 +257,11 @@ function printChurnVerification(report: DowsingReport): void {
   const parts = [
     renameOnly > 0 ? `${renameOnly} rename-only` : null,
     formatOnly > 0 ? `${formatOnly} formatting-only` : null,
+    valueOnly > 0 ? `${valueOnly} value-bump-only` : null,
     identical > 0 ? `${identical} identical (moved, etc.)` : null,
   ].filter((p): p is string => p !== null);
   console.log(
-    `  ${pc.bold(String(effective))} of ${raw} revisions were real changes` +
+    `  ${pc.bold(String(effective))} of ${raw} revisions were structural changes` +
       (inflated > 0
         ? pc.dim(` (${inflated} inflated: ${parts.join(" / ")})`)
         : pc.dim(" (no inflated churn)")),
@@ -268,7 +279,7 @@ function printChurnVerification(report: DowsingReport): void {
     if (v === null || v.effectiveRatio >= 0.95) continue;
     console.log(
       pc.dim(
-        `  ⚠ ${f.path}: ${Math.round((1 - v.effectiveRatio) * 100)}% of its churn does not change meaning`,
+        `  ⚠ ${f.path}: ${Math.round((1 - v.effectiveRatio) * 100)}% of its churn changes no code structure`,
       ),
     );
   }
@@ -427,9 +438,13 @@ export async function runHotspots(
   hotspotTable(report, top).printTable();
   if (report.meta.git !== null) {
     const e = report.meta.git.exclusions;
+    const window =
+      report.meta.git.since !== null
+        ? `since ${report.meta.git.since}`
+        : `last ${String(report.meta.git.windowCommits)} change units`;
     console.log(
       pc.dim(
-        `since ${report.meta.git.since} / ${report.meta.git.commitCount} commits | excluded: ${e.merges} merge, ${e.bots} bot, ${e.formatOnly} format-only`,
+        `${window} / ${report.meta.git.commitCount} commits | excluded: ${e.merges} merge, ${e.bots} bot, ${e.formatOnly} format-only`,
       ),
     );
   }
@@ -510,7 +525,7 @@ export async function runCoupling(
       pc.dim(
         `  Nothing matched. Widen the search by lowering --min-degree ${Math.round(
           report.coupling.filters.minDegree * 100,
-        )} or extending --since.`,
+        )} or widening the window (--window, or --since for a calendar range).`,
       ),
     );
   } else {

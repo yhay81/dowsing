@@ -81,6 +81,24 @@ beforeAll(async () => {
     GIT_AUTHOR_DATE: "2026-01-20T12:00:00+09:00",
     GIT_COMMITTER_DATE: "2026-01-20T12:00:00+09:00",
   });
+  // 10: 括弧なし機械アカウント（storybook-bot 実例）— bot として除外されること
+  await writeFile(join(repo, "version.ts"), "export const v = '1.0.1';\n");
+  await commit('Bump version from "1.0.0" to "1.0.1" [skip ci]', {
+    author: "storybook-bot",
+    email: "32066757+storybook-bot@users.noreply.github.com",
+  });
+  // 11: robot 型メール（Angular Robot 実例）— bot として除外されること
+  await appendFile(join(repo, "version.ts"), "export const meta = 'x';\n");
+  await commit("build: update deps", {
+    author: "Angular Robot",
+    email: "angular-robot@google.com",
+  });
+  // 12: メールに 'bot' を部分文字列として含む人間（実在の反例）— 除外されないこと
+  await writeFile(join(repo, "e.ts"), "export const e = 1;\n");
+  await commit("fix: real work", {
+    author: "Boy Steven",
+    email: "stevenprobot@gmail.com",
+  });
 }, 30000);
 
 afterAll(async () => {
@@ -93,18 +111,42 @@ describe("collectGitHistory", () => {
 
     expect(history.shallow).toBe(false);
     expect(history.exclusions.merges).toBe(1);
-    expect(history.exclusions.bots).toBe(1);
+    // renovate[bot]（括弧付き）+ storybook-bot（括弧なし）+ Angular Robot
+    expect(history.exclusions.bots).toBe(3);
     expect(history.exclusions.formatOnly).toBe(1);
 
     const subjects = history.commits.map((c) => c.subject);
     expect(subjects).not.toContain("merge feature");
     expect(subjects).not.toContain("chore(deps): bump");
     expect(subjects).not.toContain("chore: format");
+    expect(subjects).not.toContain(
+      'Bump version from "1.0.0" to "1.0.1" [skip ci]',
+    );
+    expect(subjects).not.toContain("build: update deps");
     expect(subjects).toContain("add d on feature");
+    // 'bot' を部分文字列として含むだけの人間は除外しない
+    expect(subjects).toContain("fix: real work");
 
     // lockfile は除外パス
     const allPaths = history.commits.flatMap((c) => c.files.map((f) => f.path));
     expect(allPaths).not.toContain("pnpm-lock.yaml");
+  });
+
+  it("既定は固有時間モード: 直近 N 変更単位で窓を切る", async () => {
+    const h = await collectGitHistory(repo, { maxCommits: 2 });
+    expect(h.commits).toHaveLength(2);
+    expect(h.since).toBeNull();
+    expect(h.until).toBeNull();
+    expect(h.windowCommits).toBe(2);
+    // 新しい順で、除外(bot/format-only)を数えた後の直近 2 件だけが残る
+    const subjects = h.commits.map((c) => c.subject);
+    expect(subjects).toEqual(["fix: real work", "add d on feature"]);
+  });
+
+  it("since / until を明示するとカレンダーモードになる", async () => {
+    const h = await collectGitHistory(repo, { since: "2020-01-01" });
+    expect(h.since).toBe("2020-01-01");
+    expect(h.windowCommits).toBeNull();
   });
 
   it("リネームを追跡して churn を現在パスへ統合する", async () => {

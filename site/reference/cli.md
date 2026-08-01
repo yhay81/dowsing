@@ -12,15 +12,16 @@ npx dowsing <command> [options]
 
 Available on most commands.
 
-| Option                | Default         | Description                                                 |
-| --------------------- | --------------- | ----------------------------------------------------------- |
-| `--since <date>`      | `12 months ago` | Start of the git window. Anything git can parse.            |
-| `--until <date>`      | —               | End of the git window                                       |
-| `--complexity <type>` | `loc`           | Complexity proxy: `loc` \| `cyclomatic` \| `cognitive`      |
-| `--json`              | false           | Write JSON to stdout                                        |
-| `--config <path>`     | auto-detected   | Config file (`dowsing.config.ts` / `.mts` / `.mjs` / `.js`) |
-| `--refresh`           | false           | Ignore the cache and re-analyse                             |
-| `--no-cache`          | —               | Neither read nor write the cache                            |
+| Option                | Default       | Description                                                               |
+| --------------------- | ------------- | ------------------------------------------------------------------------- |
+| `--window <n>`        | `1000`        | Analysis window in change units — the repository's own clock              |
+| `--since <date>`      | —             | Calendar window start — for date-anchored questions ("since the release") |
+| `--until <date>`      | —             | End of the git window                                                     |
+| `--complexity <type>` | `loc`         | Complexity proxy: `loc` \| `cyclomatic` \| `cognitive`                    |
+| `--json`              | false         | Write JSON to stdout                                                      |
+| `--config <path>`     | auto-detected | Config file (`dowsing.config.ts` / `.mts` / `.mjs` / `.js`)               |
+| `--refresh`           | false         | Ignore the cache and re-analyse                                           |
+| `--no-cache`          | —             | Neither read nor write the cache                                          |
 
 Analysis results are cached in `.dowsing/cache`, keyed by HEAD, working-tree state, and the options above. A cache hit is announced on stderr.
 
@@ -211,7 +212,7 @@ Everything above can be fixed in `dowsing.config.ts` so that it does not have to
 import { defineConfig } from "dowsing";
 
 export default defineConfig({
-  since: "12 months ago",
+  window: 1000,
   complexity: "cognitive",
   coupling: { minDegree: 0.3, minShared: 5 },
   health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },
