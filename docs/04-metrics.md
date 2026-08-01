@@ -121,11 +121,18 @@ published number, per the transparency principle.
   months were (0.28–0.32 vs 0.26–0.36); what the switch buys is
   cross-repository comparability and the removal of an arbitrary clock, not
   stability.
-- _Predictive validity_ (does high amplification now predict wide edits
-  later? does it predict fix-episode length better than the withdrawn
-  complexity sub-claim?): pending; the harness in
-  `benchmarks/decision-value` accepts these as rankings and is the designated
-  instrument.
+- _Predictive validity — measured, and negative (2026-08-01 v2 run)_: used
+  **alone as predictive rankings**, none of the decomposed metrics beats
+  churn or persistence on future rework (p3b30) or future shotgun-edit mass
+  (p6wide) — every sign test fails (amp 0–2/8, chronic 2–5/8, dependents and
+  transitive 0–1/8). Chronicity comes closest (p6wide OCap 0.446 vs churn
+  0.460); amplification's own target outcome is best predicted by its
+  trivial persistence (past wideness, OCap 0.588). **This confirms the
+  framing, not a defect in it**: these are observations of the current
+  window and exposure measures — a lightning rod, not a weather forecast —
+  and the product must never present them as predictions. For "what will be
+  worked on next", plain churn/persistence remains the honest recommendation
+  the tool already surfaces.
 - Planned TS-specific axis not yet implemented: symbol-level type blast
   radius (files referencing a file's exports) — the axis a language-agnostic
   competitor cannot compute.
@@ -184,9 +191,13 @@ as the harness's measuring stick, never as a quality claim.
 
 Validation obligations per family: persistence and entanglement metrics are
 window observations (§B-2 stability note); structural metrics are exact
-counts needing no statistical validation but needing **relevance** validation
-(does high blast radius predict wide future edits? — the designated
-instrument is the decision-value harness, which accepts any per-file ranking).
+counts needing no statistical validation. Their **relevance** as standalone
+forecasters was measured in the 2026-08-01 v2 run and is **negative** (§B-2):
+high blast radius does not predict future wide edits (transitive reach OCap
+0.006–0.079 — deep type contracts are the _stable_ part of a codebase). The
+correct reading is conditional: blast radius is the exposure **if** a change
+happens; cross it with churn/chronicity for likelihood, and keep the two
+judgments separate.
 
 ---
 

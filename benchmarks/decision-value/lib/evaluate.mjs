@@ -42,6 +42,7 @@ export function accumulateMasses(timeline, fromSec, toSec) {
         p3b60: 0,
         p3a: 0,
         p4: 0,
+        p6wide: 0,
       };
       mass.set(id, m);
     }
@@ -72,6 +73,9 @@ export function accumulateMasses(timeline, fromSec, toSec) {
     for (const f of visible) {
       const m = get(f.id);
       m.p1 += 1;
+      // p6wide: how many other files this CU dragged along — the future
+      // shotgun-edit mass that amplification claims to predict.
+      m.p6wide += visible.length - 1;
       if (cu.fixStrict) m.p2s += (f.add + f.del) / totalChanged;
       if (cu.fixLoose) m.p2l += (f.add + f.del) / totalChanged;
       let ts = touchTimes.get(f.id);
@@ -139,6 +143,40 @@ export function churnVariants(timeline, splitSec) {
 }
 
 /**
+ * Input-window decomposed metrics as rankings — the predictive-validity
+ * probe (docs/04 §B-2 "predictive validity: pending"). `amp` ranks by the
+ * file's median co-changed-file count, with a visibility floor of 3 touches
+ * (the coupling min-revisions precedent) so single-touch files don't flood
+ * the menu with ties; `chronic` ranks by intrinsic-time decile occupancy.
+ */
+export function decomposedRankings(timeline, splitSec) {
+  const from = splitSec - 365.25 * 86400;
+  const cus = timeline.cus.filter(
+    (cu) => cu.t >= from && cu.t < splitSec && cuIncluded(cu),
+  );
+  const B = Math.min(10, cus.length);
+  const coCounts = new Map();
+  const deciles = new Map();
+  cus.forEach((cu, idx) => {
+    const visible = cu.files.filter((f) => f.add + f.del > 0);
+    const dec = cus.length === 0 ? 0 : Math.floor((idx * B) / cus.length);
+    for (const f of visible) {
+      let cc = coCounts.get(f.id);
+      if (cc === undefined) coCounts.set(f.id, (cc = []));
+      cc.push(visible.length - 1);
+      let d = deciles.get(f.id);
+      if (d === undefined) deciles.set(f.id, (d = new Set()));
+      d.add(dec);
+    }
+  });
+  const amp = new Map();
+  for (const [id, cc] of coCounts) amp.set(id, cc.length >= 3 ? median(cc) : 0);
+  const chronic = new Map();
+  for (const [id, d] of deciles) chronic.set(id, d.size);
+  return { amp, chronic };
+}
+
+/**
  * Build one cell: population, masses, rankings.
  *
  * analyzeReport: parsed `dowsing analyze --json` at the split, or null.
@@ -173,6 +211,8 @@ export function buildCell(timeline, splitISO, opts = {}) {
         loc: f.loc,
         cognitive: f.complexity?.cognitive ?? null,
         cliScore: f.hotspot?.score ?? null,
+        graphDependents: f.graph?.dependents ?? null,
+        graphTransitive: f.graph?.transitiveDependents ?? null,
       });
     }
     popOnlyTimeline = Object.keys(snap).length - population.size - 0;
@@ -238,6 +278,16 @@ export function buildCell(timeline, splitISO, opts = {}) {
     rankings.hotspot_cli = raw((id) => population.get(id).cliScore ?? 0);
     rankings.cognitive = raw((id) => population.get(id).cognitive ?? 0);
   }
+  const decomposed = decomposedRankings(timeline, splitSec);
+  rankings.amp = raw(churnOf(decomposed.amp));
+  rankings.chronic = raw(churnOf(decomposed.chronic));
+  if (
+    analyzeReport !== null &&
+    analyzeReport.files.some((f) => f.graph !== null && f.graph !== undefined)
+  ) {
+    rankings.dependents = raw((id) => population.get(id).graphDependents ?? 0);
+    rankings.transitive = raw((id) => population.get(id).graphTransitive ?? 0);
+  }
   for (const key of PROXIES)
     rankings[`persist_${key}`] = raw((id) => input.mass.get(id)?.[key] ?? 0);
 
@@ -259,6 +309,7 @@ export function buildCell(timeline, splitISO, opts = {}) {
 
 export const PROXIES = [
   "p1",
+  "p6wide",
   "p2s",
   "p2l",
   "p3b14",

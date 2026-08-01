@@ -120,7 +120,7 @@ async function timelineFor(repo, clone) {
 async function analyzeAt(repo, clone, splitISO) {
   const cachePath = join(
     CACHE,
-    `${repo.name.replace("/", "__")}.analyze.${splitISO}.json`,
+    `${repo.name.replace("/", "__")}.analyze2.${splitISO}.json`,
   );
   if (existsSync(cachePath))
     return JSON.parse(await readFile(cachePath, "utf8"));
@@ -171,6 +171,7 @@ async function analyzeAt(repo, clone, splitISO) {
           cognitive: f.complexity?.cognitive ?? null,
           hotspot: { score: f.hotspot?.score ?? 0 },
           complexity: { cognitive: f.complexity?.cognitive ?? null },
+          graph: f.graph ?? null,
         })),
     };
     log(
@@ -306,7 +307,7 @@ const rel = (a, b) => {
  * Win rule (docs/11 §8 F1): sign-test victory on OCap with median relative
  * Dens loss above tolerance, or the same with the metrics swapped.
  */
-function compare(repoResults, { proxy, T, k, baselineOf }) {
+function compare(repoResults, { proxy, T, k, baselineOf, ranking }) {
   const perRepo = [];
   for (const r of repoResults) {
     const dOcap = [];
@@ -315,7 +316,7 @@ function compare(repoResults, { proxy, T, k, baselineOf }) {
     const relDens = [];
     for (const cell of r.cells) {
       if (cell.T !== T) continue;
-      const tool = cell.metrics[cell.toolName]?.[k]?.[proxy];
+      const tool = cell.metrics[ranking ?? cell.toolName]?.[k]?.[proxy];
       const base = cell.metrics[baselineOf(proxy)]?.[k]?.[proxy];
       if (!tool || !base || tool.ocap === null || base.ocap === null) continue;
       dOcap.push(tool.ocap - base.ocap);
@@ -613,6 +614,64 @@ async function main() {
       if (vals.length > 0) meds.push(median(vals));
     }
     out.push(`- ${name}: ${fmt(median(meds))} (n=${meds.length} repos)`);
+  }
+  out.push("");
+
+  // ---- predictive validity of the decomposed metrics (docs/04 §B-2) ----
+  out.push("## Predictive validity — decomposed metrics as rankings");
+  out.push("");
+  out.push(
+    "Menus built from each input-window metric alone, scored against future" +
+      " rework (p3b30) and future shotgun-edit mass (p6wide). T=12m, k=20.",
+  );
+  out.push("");
+  const PRED_RANKINGS = [
+    "amp",
+    "chronic",
+    "dependents",
+    "transitive",
+    "churn",
+    "persist_p3b30",
+    "persist_p6wide",
+  ];
+  out.push("| ranking | p3b30 median OCap | p6wide median OCap |");
+  out.push("| --- | ---: | ---: |");
+  for (const name of PRED_RANKINGS) {
+    const med = (proxy) => {
+      const meds = [];
+      for (const r of ok) {
+        const vals = r.cells
+          .filter((c) => c.T === pT)
+          .map((c) => c.metrics[name]?.[pK]?.[proxy]?.ocap)
+          .filter((v) => v !== null && v !== undefined);
+        if (vals.length > 0) meds.push(median(vals));
+      }
+      return median(meds);
+    };
+    out.push(`| ${name} | ${fmt(med("p3b30"))} | ${fmt(med("p6wide"))} |`);
+  }
+  out.push("");
+  for (const name of ["amp", "chronic", "dependents", "transitive"]) {
+    for (const proxy of ["p3b30", "p6wide"]) {
+      const vsChurn = compare(ok, {
+        proxy,
+        T: pT,
+        k: pK,
+        baselineOf: () => "churn",
+        ranking: name,
+      });
+      const vsPersist = compare(ok, {
+        proxy,
+        T: pT,
+        k: pK,
+        baselineOf: (p) => `persist_${p}`,
+        ranking: name,
+      });
+      out.push(
+        `- ${name} on ${proxy}: vs churn OCap ${vsChurn.winsOcap}/${vsChurn.n} (p=${fmt(vsChurn.pOcap, 3)}) → ${vsChurn.win ? "WIN" : "no"}; ` +
+          `vs persistence OCap ${vsPersist.winsOcap}/${vsPersist.n} (p=${fmt(vsPersist.pOcap, 3)}) → ${vsPersist.win ? "WIN" : "no"}`,
+      );
+    }
   }
 
   const reportText = out.join("\n");

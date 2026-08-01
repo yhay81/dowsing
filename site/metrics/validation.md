@@ -83,11 +83,14 @@ the study survives as a continuity appendix in
 
 ## What remains unproven
 
-- The decomposed metrics are validated as **observations of the current
-  window** — face validity and test–retest stability are published in
+- The decomposed metrics are **observations and exposure measures, not
+  forecasts — and this has now been measured, not just claimed**: used alone
+  as predictive rankings they beat neither churn nor persistence on future
+  rework or future shotgun-edit mass (every sign test failed, 2026-08 v2
+  run). Chronicity came closest; transitive blast radius predicts almost
+  nothing — deep type contracts are the _stable_ part of a codebase, so read
+  it as "exposure if changed", never as likelihood. Numbers in
   [docs/04 §B-2](https://github.com/yhay81/dowsing/blob/main/docs/04-metrics.md).
-  Their _predictive_ value is not yet established; the harness accepts any
-  per-file ranking, and that run is next.
 - Repository expansion to 16 with a sealed holdout has not happened; today's
   subjects are 8 popular OSS TypeScript projects, which is a monoculture.
 - Nothing here measures whether _acting_ on any recommendation pays off.

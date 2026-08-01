@@ -329,6 +329,11 @@ async function main() {
   eq(m(aId).p3a, 1, "a: one within-episode return");
   eq(m(aId).p4, 5 / 6, "revert credit on a");
   eq(m(utilId).p4, 1 / 6, "revert credit on util");
+  eq(m(aId).p6wide, 1, "p6wide(a): C5 dragged one other file");
+  eq(m(utilId).p6wide, 1, "p6wide(util): dragged along by C5");
+  eq(m(bigId).p6wide ?? 0, 0, "p6wide(big): solo edits drag nothing");
+  eq(cell.rankings.amp.get(aId) ?? 0, 0, "amp floor: under 3 touches scores 0");
+  eq(cell.rankings.chronic.get(aId), 1, "chronic: one occupied input decile");
 
   const b = tl.files.find((f) => f.pathHistory[0].path === "b.ts");
   eq(m(b.id).p3b30 ?? 0, 0, "newborn death excluded; 37 d death not in W30");

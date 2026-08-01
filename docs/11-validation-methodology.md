@@ -955,3 +955,29 @@ better than another exponent tweak. The shipped 12-month window is the worst
 of the tested memories; a decayed churn (90 d half-life) is the simplest
 same-family replacement. Both moves stay inside the "simple formulas only"
 constraint.
+
+### Second run (2026-08-01 v2 — value-bump filter in, decomposed metrics probed)
+
+Re-run with the improved CLI (value-only bump exclusion, bracket-less bot
+detection) and four new rankings built from the decomposed metrics.
+
+- **The storybook contamination is resolved, and the verdict survives the
+  cleanup.** 372 bump CUs are now excluded there; the churn baseline's OCap
+  fell from 0.885–0.935 (version-file artifact) to 0.144–0.489, and the
+  shipped ranking's own OCap rose (0.03–0.07 → 0.195–0.473). On the cleaned
+  data **F1 still fires**: vs churn, OCap 4/8 and density 1/8 — the size
+  factor's cost problem was never the contamination's fault.
+- **Predictive validity of the decomposed metrics: measured, negative.**
+  Used alone as forecasting rankings (T=12 m, k=20), none beats churn or
+  persistence on future rework (p3b30) or future shotgun-edit mass (p6wide);
+  every sign test fails. Median OCap on p3b30 / p6wide: amp 0.019 / 0.307,
+  chronic 0.136 / 0.446, dependents 0.036 / 0.260, transitive 0.006 / 0.079,
+  vs churn 0.284 / 0.460 and persist(p6wide) 0.588. Amplification's own
+  target outcome is best predicted by its trivial persistence. This is the
+  empirical confirmation of the framing shipped with the metrics: they are
+  **observations of the current window and exposure measures, not
+  forecasts**, and the product must not present them otherwise (docs/04
+  §B-2/§B-3 updated with the same numbers).
+- Product consequence landed the same day: the hotspots table is ordered by
+  change frequency with size as a cost column; the composite score is a
+  trailing continuity column.
