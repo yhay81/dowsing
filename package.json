@@ -15,7 +15,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
     "@changesets/cli": "^2.31.1",
-    "publint": "0.3.22",
+    "publint": "0.3.23",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
