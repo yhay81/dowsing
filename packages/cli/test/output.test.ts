@@ -49,6 +49,20 @@ describe("ensureOutputDir", () => {
     }
   });
 
+  it("たまたま .dowsing 配下にあるリポジトリの外へは書かない", async () => {
+    // 祖先まで遡って一致させると、`~/.dowsing/myrepo` に置かれたリポジトリで
+    // 自分の持ち物でない場所に .gitignore を書いてしまう。
+    const root = await fixture();
+    try {
+      await ensureOutputDir(join(root, OUTPUT_DIR, "myrepo", "reports"));
+      await expect(
+        readFile(join(root, OUTPUT_DIR, ".gitignore"), "utf8"),
+      ).rejects.toThrow(/ENOENT/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("--out で指定された利用者のディレクトリには書かない", async () => {
     // 相手のパスに勝手に .gitignore を置いてはいけない
     const root = await fixture();

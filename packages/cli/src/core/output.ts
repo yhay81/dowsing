@@ -4,11 +4,22 @@ import { join, sep } from "node:path";
 /** The directory dowsing writes into, inside the repository being analysed. */
 export const OUTPUT_DIR = ".dowsing";
 
-/** The `.dowsing` ancestor of `dir`, or null when the path is somewhere else. */
+/**
+ * The `.dowsing` directory we are writing into, or null.
+ *
+ * Only `<repo>/.dowsing` and its immediate children (`cache/`) count. Matching
+ * any ancestor would mean a repository that happens to live under a directory
+ * called `.dowsing` gets a `.gitignore` written outside itself — writing into
+ * somewhere we do not own is worse than skipping the convenience.
+ */
 function outputRootOf(dir: string): string | null {
   const segments = dir.split(sep);
-  const index = segments.lastIndexOf(OUTPUT_DIR);
-  return index === -1 ? null : segments.slice(0, index + 1).join(sep);
+  const last = segments.length - 1;
+  if (segments[last] === OUTPUT_DIR) return dir;
+  if (segments[last - 1] === OUTPUT_DIR) {
+    return segments.slice(0, last).join(sep);
+  }
+  return null;
 }
 
 /**
