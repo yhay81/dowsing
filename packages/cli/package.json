@@ -39,7 +39,7 @@
   "dependencies": {
     "commander": "catalog:",
     "console-table-printer": "catalog:",
-    "oxc-parser": "^0.142.0",
+    "oxc-parser": "^0.143.0",
     "picocolors": "catalog:",
     "tinyglobby": "catalog:",
     "yaml": "catalog:",
