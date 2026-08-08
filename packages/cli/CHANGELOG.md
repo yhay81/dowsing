@@ -1,5 +1,38 @@
 # dowsing
 
+## 0.3.0
+
+### Minor Changes
+
+- 707982c: Add decomposed change-pattern metrics: `files[].changePattern` (activeDeciles, coChangedFilesMedian, partnerPackages, crossPackageShare, largeCommitShare) and repo-level `changeContext` in the report JSON. Each is a plain count, share, or median judged independently against the repo context — deliberately no composite score, and no calendar units: chronicity is measured in repository-intrinsic time (occupancy of equal-count slices of the window's commit sequence), so repositories of different speeds compare. `--help` documents how agents should read each axis. Exclusions mirror churn; co-change medians skip large changesets like coupling does.
+- d9e8bd9: The hotspots table is now ordered by change frequency, with decomposed columns (occupied slices, recency, co-change median, dependents) and size (loc) shown as a cost — not multiplied into a rank. The composite score failed its own falsification harness and survives only as a trailing column and unchanged JSON field; JSON ordering is untouched.
+- 0cbd3e7: Add the file-level blast radius: `files[].graph` reports `dependents` (files importing this one), `typeOnlyDependents` (compile-time-only exposure), `transitiveDependents` (the ripple upper bound through imports) and `dependencies`, computed by static import resolution over the existing oxc scan — no type checker required. Resolution misses (tsconfig aliases, dynamic imports) are counted in the report-level `fileGraph.unresolvedImports` rather than guessed at.
+- 707982c: The default analysis window is now the last 1000 qualifying change units instead of "12 months ago" — measured in the repository's own clock, so fast and slow repositories compare. Resize with `--window <n>` (or `window` in the config file). Calendar windowing stays as a first-class second mode: use `--since`/`--until` when the question is date-anchored ("since the release", point-in-time evaluation). `meta.git` now carries `since: string | null` plus `windowCommits: number | null` so the mode is visible in the output. `changePattern` also gains `recencyIndex`: qualifying change units since the file's last change (0 = the newest commit) — the intrinsic replacement for "recently touched".
+- 707982c: Detect release-automation churn. `--verify-churn` gains a `value-only` verdict: a revision whose structure and identifier names are unchanged and only literal values differ (version strings, build stamps) no longer counts toward `effectiveCommits`, and appears as `"value-only"` in `churnVerification.breakdown`. A perpetually re-bumped generated-value file — storybook's `versions.ts` topped every churn ranking this way — now collapses to a tiny `effectiveRatio` with the reason visible. Template-literal text is now part of the AST fingerprint too (previously a template-only edit was misclassified as `format-only`). Bot exclusion additionally catches bracket-less machine accounts: names ending in a standalone `-bot`/`_bot`/`.bot` token and emails whose local part ends in `-bot`/`-robot` (observed: storybook-bot, Angular Robot), while substring matches stay excluded on purpose (`stevenprobot@gmail.com` is a person).
+
+### Patch Changes
+
+- f89bbb0: Stop the HTML report from carrying email addresses, and make `.dowsing/` ignore itself.
+
+  - **`dowsing report`** embeds the analysis as JSON so the file is self-contained
+    and shareable. The tables only ever showed the local part of an address, but
+    the embedded payload carried the full address of the main developer of _every_
+    file, so opening the report in a text editor produced the contributor list.
+    Addresses in the payload are now reduced to the same local part the tables
+    show. `findings[].evidence` is matched on shape rather than key name, so a
+    finding added later cannot reintroduce the leak. `.dowsing/dowsing.json` is
+    unchanged — it stays in the repository being analysed.
+  - **`.dowsing/` now contains a `.gitignore`** that ignores itself. dowsing writes
+    into the repository it analyses, and without this the first run left an
+    untracked directory in the user's `git status` — noise at best, and a
+    multi-megabyte cache committed by `git add .` at worst. An existing
+    `.gitignore` is never overwritten, and a `--out` path outside `.dowsing/`
+    is left alone.
+  - **`dowsing init`** used to print "already up to date" and change nothing when
+    the section's closing marker was missing, leaving the file broken while
+    reporting success. It now fails with a message naming the file, rather than
+    guessing where a damaged block ends.
+
 ## 0.2.0
 
 ### Minor Changes
