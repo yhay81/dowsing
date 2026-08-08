@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   deploy:
+    timeout-minutes: 1
     runs-on: ubuntu-latest
     environment:
       name: docs
