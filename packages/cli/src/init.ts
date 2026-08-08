@@ -69,12 +69,18 @@ export async function runInit(opts: InitCommandOptions): Promise<void> {
     // Idempotent: replace the existing block with the current content
     const start = existing.indexOf(MARKER);
     const end = existing.indexOf(MARKER, start + MARKER.length);
+    if (end === -1) {
+      // One marker but no closing one: the block was edited or truncated. We
+      // cannot tell where it was meant to stop, and guessing would eat whatever
+      // the user wrote after it. Say so instead of reporting success — the
+      // previous behaviour printed "already up to date" and changed nothing.
+      throw new Error(
+        `${target} has an unterminated dowsing section: found ${MARKER} without a closing one.\n` +
+          "Remove the stray marker (or the whole section) and run init again.",
+      );
+    }
     const updated =
-      end === -1
-        ? existing
-        : existing.slice(0, start) +
-          snippet +
-          existing.slice(end + MARKER.length);
+      existing.slice(0, start) + snippet + existing.slice(end + MARKER.length);
     if (updated === existing) {
       console.log(pc.dim(`${target} is already up to date`));
       return;

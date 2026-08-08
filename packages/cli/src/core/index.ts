@@ -143,6 +143,7 @@ export {
   type DowsingAuthor,
 } from "./model/schema.js";
 export { buildReport, type BuildReportOptions } from "./report.js";
+export { ensureOutputDir, OUTPUT_DIR } from "./output.js";
 export {
   DOCS_URL,
   METRICS_URL,

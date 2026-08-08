@@ -23,7 +23,7 @@ npx dowsing <command> [options]
 | `--refresh`           | false    | キャッシュを無視して測り直す                                   |
 | `--no-cache`          | —        | キャッシュを読み書きしない                                     |
 
-解析結果は `.dowsing/cache` に、HEAD・作業ツリーの状態・上記オプションをキーにしてキャッシュされます。キャッシュを使った場合は stderr にその旨を表示します。
+解析結果は `.dowsing/cache` に、HEAD・作業ツリーの状態・上記オプションをキーにしてキャッシュされます。キャッシュを使った場合は stderr にその旨を表示します。 `.dowsing/` は自分自身を ignore するので、`git status` を汚しません。
 
 このページの要約は `dowsing --help` で得られます（前提・出力形式・終了コード・キャッシュも含みます）。
 
@@ -139,6 +139,9 @@ dowsing knowledge [dir] --top 15
 ```bash
 dowsing report [dir] --out report.html
 ```
+
+人に渡すためのファイルなので、埋め込み JSON も含めてメールアドレスはローカル部だけに
+マスクされます。完全な解析結果は `.dowsing/dowsing.json` に残ります。
 
 ---
 

@@ -23,7 +23,7 @@ Available on most commands.
 | `--refresh`           | false         | Ignore the cache and re-analyse                                           |
 | `--no-cache`          | —             | Neither read nor write the cache                                          |
 
-Analysis results are cached in `.dowsing/cache`, keyed by HEAD, working-tree state, and the options above. A cache hit is announced on stderr.
+Analysis results are cached in `.dowsing/cache`, keyed by HEAD, working-tree state, and the options above. A cache hit is announced on stderr. `.dowsing/` ignores itself, so it never shows up in your `git status`.
 
 For a summary of this whole page — plus requirements, output shapes, exit codes, and caching — run `dowsing --help`.
 
@@ -139,6 +139,10 @@ Generates a self-contained single-file HTML report. It makes no external request
 ```bash
 dowsing report [dir] --out report.html
 ```
+
+Because it is meant to be handed to someone else, email addresses in the report —
+including the embedded JSON — are reduced to their local part. The full analysis
+stays in `.dowsing/dowsing.json`.
 
 ---
 

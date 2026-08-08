@@ -1,11 +1,17 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type {
   ComplexityProxy,
   DowsingConfig,
   DowsingReport,
 } from "./core/index.js";
-import { buildReportCached, loadConfig, METRICS_URL } from "./core/index.js";
+import {
+  buildReportCached,
+  ensureOutputDir,
+  loadConfig,
+  METRICS_URL,
+  OUTPUT_DIR,
+} from "./core/index.js";
 import { Table } from "console-table-printer";
 import pc from "picocolors";
 import { TOOL_VERSION } from "./version.js";
@@ -375,8 +381,8 @@ export async function runAnalyze(
     return;
   }
 
-  const outPath = resolve(dir, opts.out ?? join(".dowsing", "dowsing.json"));
-  await mkdir(dirname(outPath), { recursive: true });
+  const outPath = resolve(dir, opts.out ?? join(OUTPUT_DIR, "dowsing.json"));
+  await ensureOutputDir(dirname(outPath));
   await writeFile(outPath, `${JSON.stringify(report, null, 2)}\n`);
 
   const { workspace } = report;
@@ -492,8 +498,8 @@ export async function runReport(
 ): Promise<void> {
   const { renderHtmlReport } = await import("./report-html.js");
   const report = await analyzeToReport(dir, opts, false);
-  const outPath = resolve(dir, opts.out ?? join(".dowsing", "report.html"));
-  await mkdir(dirname(outPath), { recursive: true });
+  const outPath = resolve(dir, opts.out ?? join(OUTPUT_DIR, "report.html"));
+  await ensureOutputDir(dirname(outPath));
   await writeFile(outPath, renderHtmlReport(report));
   console.log(`\n${pc.bold("report:")} ${outPath}`);
   console.log(

@@ -62,6 +62,18 @@ describe("runInit", () => {
     expect(content).toContain("残ってほしい。");
   });
 
+  it("閉じマーカーが失われていたら、成功と偽らず落ちる", async () => {
+    // 以前はここで「already up to date」と表示して何もしなかった。壊れたまま
+    // 放置されるうえ、メッセージが嘘になる。どこまでが自分の領域か決められない
+    // 以上、利用者のファイルを推測で切り詰めるより落ちるほうが正しい。
+    const dir = await fixture({
+      "AGENTS.md": "# Rules\n\n<!-- dowsing -->\n## Refactoring priorities\n",
+    });
+    await expect(runInit({ cwd: dir })).rejects.toThrow(/unterminated/);
+    // 元の内容は保たれている
+    expect(await agentsMd(dir)).toContain("# Rules");
+  });
+
   it("--dry-run では書き込まない", async () => {
     const dir = await fixture();
     await runInit({ cwd: dir, dryRun: true });

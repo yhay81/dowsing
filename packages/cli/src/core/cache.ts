@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  mkdir,
   readdir,
   readFile,
   rename,
@@ -12,6 +11,7 @@ import {
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { buildReport, type BuildReportOptions } from "./report.js";
+import { ensureOutputDir, OUTPUT_DIR } from "./output.js";
 import {
   SCHEMA_VERSION,
   dowsingReportSchema,
@@ -140,7 +140,7 @@ export async function computeCacheKey(
 }
 
 function cacheDirOf(rootDir: string, cache: ReportCacheOptions): string {
-  return cache.dir ?? join(rootDir, ".dowsing", "cache");
+  return cache.dir ?? join(rootDir, OUTPUT_DIR, "cache");
 }
 
 /** 古いエントリを落とす。失敗しても解析そのものは続行する */
@@ -202,7 +202,7 @@ export async function buildReportCached(
 
   const report = await buildReport(rootDir, options);
   try {
-    await mkdir(dir, { recursive: true });
+    await ensureOutputDir(dir);
     // 同時実行で壊れた JSON を読ませないよう、書いてから rename する
     const tmp = `${path}.${String(process.pid)}.tmp`;
     await writeFile(tmp, `${JSON.stringify(report)}\n`);

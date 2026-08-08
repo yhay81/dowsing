@@ -41,7 +41,7 @@ Caching:
   Results are cached under .dowsing/cache, keyed by HEAD, working-tree state, and
   options. A matching key is not re-analysed, so calling several commands in a row
   is cheap. Cache hits are announced on stderr. Use --refresh to re-measure, or
-  --no-cache to disable it.
+  --no-cache to disable it. .dowsing/ ignores itself, so it stays out of git status.
 
 Exit codes:
   0 = success. 1 = a check threshold was violated, or an error.

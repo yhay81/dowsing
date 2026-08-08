@@ -23,7 +23,7 @@ npx dowsing <command> [options]
 | `--refresh`           | false    | 忽略缓存，重新分析                                        |
 | `--no-cache`          | —        | 既不读也不写缓存                                          |
 
-分析结果缓存在 `.dowsing/cache`，以 HEAD、工作区状态和以上选项为键。命中缓存时会在 stderr 说明。
+分析结果缓存在 `.dowsing/cache`，以 HEAD、工作区状态和以上选项为键。命中缓存时会在 stderr 说明。 `.dowsing/` 会自我 ignore，因此不会出现在你的 `git status` 里。
 
 这一页的摘要可以用 `dowsing --help` 得到（也包含前提、输出格式、退出码与缓存）。
 
@@ -139,6 +139,9 @@ dowsing knowledge [dir] --top 15
 ```bash
 dowsing report [dir] --out report.html
 ```
+
+因为它就是用来交给别人的，报告中的邮箱地址（包括内嵌的 JSON）都会被缩减为本地部分。
+完整的分析结果保留在 `.dowsing/dowsing.json` 中。
 
 ---
 

@@ -1,7 +1,8 @@
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import {
   assessDiff,
+  ensureOutputDir,
   evaluateGate,
   renderDiffMarkdown,
   toSarif,
@@ -69,7 +70,7 @@ export async function runCheck(
 
   if (opts.sarif !== undefined) {
     const sarifPath = resolve(dir, opts.sarif);
-    await mkdir(dirname(sarifPath), { recursive: true });
+    await ensureOutputDir(dirname(sarifPath));
     await writeFile(sarifPath, `${JSON.stringify(toSarif(report), null, 2)}\n`);
     if (!json) console.error(pc.dim(`  SARIF: ${sarifPath}`));
   }
@@ -163,7 +164,7 @@ export async function runDiff(
   const markdown = renderDiffMarkdown(assessment);
   if (opts.out !== undefined) {
     const outPath = resolve(dir, opts.out);
-    await mkdir(dirname(outPath), { recursive: true });
+    await ensureOutputDir(dirname(outPath));
     await writeFile(outPath, `${markdown}\n`);
     console.error(pc.dim(`  Markdown: ${outPath}`));
     return;

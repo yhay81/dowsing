@@ -222,6 +222,34 @@ describe("renderHtmlReport", () => {
     expect(html).toContain("minShared=5");
   });
 
+  it("共有される HTML にメールアドレスを埋め込まない", () => {
+    // このファイルは「そのまま共有できる」ものとして提供している。表側は
+    // ローカル部だけを出していたが、埋め込み JSON には全ファイル分の
+    // mainDeveloper が生アドレスで入っており、テキストエディタで開けば
+    // 貢献者名簿がそのまま読めていた。
+    expect(html).not.toContain("alice@example.com");
+    expect(html).toContain("alice");
+  });
+
+  it("findings の evidence も形で判定してマスクする", () => {
+    // evidence は型のない bag なので、キー名ではなく値の形で判定する。
+    // そうしないと finding を足すたびに漏れが復活する。
+    const withKeyDeveloper = renderHtmlReport({
+      ...baseReport,
+      findings: [
+        {
+          kind: "bus-factor",
+          target: "@x/a",
+          severity: 0.9,
+          summary: "Knowledge is concentrated in one person",
+          evidence: { keyDeveloper: "bob@example.com", ownedFiles: 3 },
+        },
+      ],
+    });
+    expect(withKeyDeveloper).not.toContain("bob@example.com");
+    expect(withKeyDeveloper).toContain('"keyDeveloper":"bob"');
+  });
+
   it("git 履歴がない場合も破綻せず縮退表示する", () => {
     const degraded = renderHtmlReport({
       ...baseReport,
