@@ -84,7 +84,8 @@ function themeConfig(p: string, l: Labels): DefaultTheme.Config {
     sidebar: sidebar(p, l),
     outline: { level: [2, 3], label: l.outline },
     docFooter: { prev: l.prev, next: l.next },
-    lastUpdatedText: l.lastUpdated,
+    // alpha.19 で `lastUpdatedText` が `lastUpdated.text` に移った
+    lastUpdated: { text: l.lastUpdated },
     darkModeSwitchLabel: l.darkMode,
     returnToTopLabel: l.returnToTop,
     sidebarMenuLabel: l.menu,

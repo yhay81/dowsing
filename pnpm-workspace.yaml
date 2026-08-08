@@ -17,12 +17,12 @@ catalog:
   picocolors: ^1.1.1
   tinyglobby: ^0.2.17
   typescript: ^7.0.2
-  vitepress: ^2.0.0-alpha.18
+  vitepress: ^2.0.0-alpha.19
   wrangler: ^4.118.0
   yaml: ^2.9.0
   zod: ^4.4.3
-  vite: npm:@voidzero-dev/vite-plus-core@0.2.6
-  vite-plus: 0.2.6
+  vite: npm:@voidzero-dev/vite-plus-core@0.2.8
+  vite-plus: 0.2.8
 
 # pnpm 11 は公開直後のバージョンを既定で避ける（サプライチェーン対策）。
 # wrangler は Cloudflare の日次リリースに追随する必要があるので明示的に許可する。
