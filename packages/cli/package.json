@@ -36,6 +36,9 @@
       "default": "./dist/index.mjs"
     }
   },
+  "publishConfig": {
+    "provenance": true
+  },
   "dependencies": {
     "commander": "catalog:",
     "console-table-printer": "catalog:",
