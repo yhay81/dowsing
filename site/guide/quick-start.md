@@ -26,23 +26,26 @@ Within seconds you get something like this — about 7 seconds for a monorepo of
 
 ```
   Discovering workspace... 40 packages (pnpm)
-  Reading git history (since 12 months ago)... 3920 commits
+  Reading git history (last 1000 change units)... 3920 commits
     excluded: 6 merge, 0 bot, 1 format-only, 0 ignore-revs
   Parsing AST (oxc)... 2238 files
   Building package graph... 40 packages, 168 edges
   Computing change coupling... 500 file pairs, 25 package pairs (1 hidden)
 
-⚠ Top hotspots (complexity=loc):
-┌───┬─────────────────────────────┬───────┬────────┬────────┬─────────┐
-│ # │ file                        │ score │   freq │     cx │ commits │
-├───┼─────────────────────────────┼───────┼────────┼────────┼─────────┤
-│ 1 │ services/api/src/runtime.ts │ 0.999 │ 100pct │ 100pct │     255 │
-└───┴─────────────────────────────┴───────┴────────┴────────┴─────────┘
+⚠ Most-changed files (complexity=loc):
+┌───┬─────────────────────────────┬─────────┬────────┬─────┬────────┬──────┬─────┬───────┬───────────┐
+│ # │ file                        │ commits │ slices │ rec │ co-med │ deps │ loc │ score │ package   │
+├───┼─────────────────────────────┼─────────┼────────┼─────┼────────┼──────┼─────┼───────┼───────────┤
+│ 1 │ services/api/src/runtime.ts │     255 │  10/10 │   0 │      3 │   12 │ 857 │ 0.999 │ @acme/api │
+└───┴─────────────────────────────┴─────────┴────────┴─────┴────────┴──────┴─────┴───────┴───────────┘
+  ordered by change frequency; loc is a cost, not a multiplier — dowsing.yhay81.com/metrics/validation
 
 📌 Top findings (where to look first):
-  🔥 services/api/src/runtime.ts — changed often and complex (255 commits, 857 LoC)
-  🔗 @acme/admin-web ↔ @acme/customer-web — changed together 91 times with no dependency
+  🔥 services/api/src/runtime.ts — Changed often and complex (255 commits, 857 LoC)
+  🔗 @acme/admin-web ↔ @acme/customer-web — Changed together 91 times with no dependency between them (degree 33%)
 ```
+
+The table is **ordered by plain change frequency** — the columns after it (`slices` = chronicity, `rec` = recency in change units, `co-med` = other files dragged into the median commit, `deps` = importers, `loc` = size as a cost) are separate observations for you to judge. The trailing `score` is the legacy composite, kept only for continuity: it [failed its own falsification harness](../metrics/validation) and is not the ordering.
 
 The full result is also written to `.dowsing/dowsing.json`.
 
@@ -81,11 +84,33 @@ It compares ASTs to separate real edits from renames and reformatting.
 
 ```
 🔍 Churn verification (AST comparison, top 20 files):
-  513 of 568 revisions were real changes (55 false: 12 renames / 35 format-only / 8 unchanged)
-  ⚠ customer-detail-panel.tsx: 42% of its churn did not change meaning
+  513 of 568 revisions were structural changes (55 inflated: 12 rename-only / 35 formatting-only / 8 identical (moved, etc.))
+  ⚠ customer-detail-panel.tsx: 42% of its churn changes no code structure
 ```
 
 This runs `git show` per revision, so it is opt-in and limited to the top N files.
+
+### What does this file expose, if I change it?
+
+Before editing a load-bearing file, ask which of its exports actually carry the reach.
+
+```bash
+npx dowsing impact src/core/config.ts
+```
+
+```
+src/core/config.ts (@acme/core)
+  file blast radius: 12 direct dependents (9 type-only), 38 transitive
+┌───────────────┬───────┬───────────┬───────────┬────────────────┐
+│ export        │ kind  │ importers │ type-only │ re-exported by │
+├───────────────┼───────┼───────────┼───────────┼────────────────┤
+│ defineConfig  │ value │         9 │         6 │              1 │
+│ DowsingConfig │ type  │         7 │         7 │              1 │
+└───────────────┴───────┴───────────┴───────────┴────────────────┘
+  no static importer found for: loadLegacyConfig (aliases, dynamic imports, `import x = require()`, and external consumers are invisible here)
+```
+
+Type-only importers are compile-time exposure with no runtime blast. "No static importer found" is deliberately not "unused" — static resolution cannot see everything, and the run prints its own blind spots. This is the exposure **if** you change the file, not a prediction that you will. See [Reading the results](./reading-results) for how to read the columns.
 
 ### Why is this file complex?
 
@@ -126,15 +151,24 @@ Install the optional Agent Skill so your agent knows when to reach for it and ho
 gh skill install yhay81/dowsing dowsing --agent claude-code --scope user
 ```
 
-From then on you can ask "where should I refactor next in this repo?" inside a session and get an answer grounded in the analysis. See [Coding agents](./agents).
+From then on the agent can check its own work — `dowsing impact` before editing a load-bearing file, `dowsing diff` before declaring a change complete — and answer "what usually changes together with this?" with the commits to back it. See [Coding agents](./agents).
 
-## Check whether the refactor helped
+## Check a change before you call it done
 
 ```bash
 npx dowsing diff origin/main
 ```
 
-It re-measures every changed file at both revisions and reports how the complexity actually moved.
+Two things come back. First, if a file you changed has a historical co-change partner that was left untouched, dowsing says so — with the receipt commits:
+
+```
+🔗 Files that usually change together with these — untouched here:
+  admin-web/src/lib/server-api.ts → customer-web/src/lib/server-api.ts
+    (together in 41/45 recent changes, 91%, no dependency edge)
+    e.g. 3f21ab90 2026-05-02, b7c44e12 2026-04-19, 91d0f3aa 2026-03-30
+```
+
+It may not need changing — the warning is a question backed by history, not an instruction. At most three per run, silent when nothing is missed, and it never fails the build. Second, every changed file is re-measured at both revisions:
 
 ```
 📉 Measured complexity (base → head):
@@ -145,6 +179,6 @@ It does not matter who made the change — you, an agent, or a PR in CI. See [Me
 
 ## Next
 
-- [Reading the results](./reading-results) — how to interpret the scores, and what to ignore
+- [Reading the results](./reading-results) — how to interpret the numbers, and what to ignore
 - [CLI reference](../reference/cli) — every command and option
 - [CI integration](./ci) — quality gates and PR comments

@@ -51,7 +51,7 @@ dowsing analyze [dir]
 
 ## hotspots
 
-hotspot ランキングだけを素早く表示します。
+変更頻度の高い順にファイルを表示します。サイズはコスト列として並びます。旧来の合成 `score` は、継続性のための末尾カラムとしてだけ残っています ―― rank(freq)×rank(size) の式は[自前の反証ハーネスに負けており](/ja/metrics/validation)、並び順ではありません。
 
 ```bash
 dowsing hotspots [dir] --top 15
@@ -101,6 +101,29 @@ dowsing why <a> <b>
 dowsing why @acme/admin-web @acme/customer-web
 dowsing why packages/ui src/api --since "6 months ago"
 ```
+
+---
+
+## impact
+
+ファイルのシンボルレベル爆風半径 ―― 編集する**前**に読んでください。
+
+```bash
+dowsing impact <paths...>
+dowsing impact src/core/config.ts --json
+```
+
+| オプション     | 既定  | 説明                                    |
+| -------------- | ----- | --------------------------------------- |
+| `--cwd <path>` | `.`   | 解析対象ディレクトリ                    |
+| `--top <n>`    | 20    | 表示する export 行数（JSON は常に全件） |
+| `--json`       | false | JSON を標準出力へ                       |
+
+ファイルの export ごとに表示します: その名前を import しているファイル数、そのうち何件が型のみ（コンパイル時の露出だけで、ランタイムの爆風なし）か、そしてどのバレルが先へ再 export しているか。`export {x} from` で再 export するファイルもその名前の importer として数えます ―― 2 つの列は重なるので、決して足し合わせないでください。名前空間 importer（`import * as ns`。`export * as ns from` も含む）は、どの export にも到達しうる包括的な参照として別枠で数えます。
+
+静的な参照経路が見つからない export は「no static importer found」として並びます ―― 意図的に「unused（未使用）」とは呼びません: tsconfig の path alias、動的 import、`import x = require()`、リポジトリ外の消費者は静的解決には見えないためです。未解決 import の件数も表示し、そのギャップを可視化します。
+
+これはファイルを変更した**場合**の露出です ―― 変更の仕方を決めるための観測であって、そのファイルが変更されるかどうかの予測ではありません。実行のたびに現在のソースを走査し直します（キャッシュは使いません）。git 履歴からの共変更コンテキストを加えるには、先に `dowsing analyze` を実行してください。
 
 ---
 
@@ -189,7 +212,7 @@ dowsing check [dir] --min-file-health 3
 
 ## diff
 
-base からの変更がリスクの高い場所に触れているかを評価し、2 つのリビジョン間で複雑度が実際にどう動いたかを実測します。
+base からの変更を評価します: 共変更ツインの触り忘れ、触れた場所のリスク、そして 2 つのリビジョン間で複雑度が実際にどう動いたか。
 
 ```bash
 dowsing diff <base>
@@ -203,7 +226,9 @@ dowsing diff origin/main --markdown
 | `--markdown`   | false  | PR コメント用の Markdown を標準出力へ |
 | `--out <path>` | —      | Markdown をファイルへ出力             |
 
-変更された `.ts` / `.tsx` は両方のリビジョンから読み直して測るため、この差分は誰が変更したかに依存しません。詳しくは [効果を実測する](../guide/closing-the-loop) を参照してください。
+**共変更ツインの触り忘れ（missedCoChanges）。** diff が編集したファイルの歴史的な共変更相手（confidence ≥ 0.6、共有コミット ≥ 5。いずれも `diff.coChange` で変更可）が未編集のままだと、dowsing は最大 3 件の警告を出します ―― それぞれに、主張を 30 秒で自分の目で確認できる共有コミット数と証拠コミットのハッシュを添え、パッケージレベルの結合が hidden の場合は「no dependency edge」タグを付けます。警告は advisory 専用です: 何も見つからなければ沈黙し、終了コードには影響せず、head で削除済みのファイルは提案しません。意図して分岐させるペアは `diff.ignoreCoChangePairs` に載せれば二度と出ません。この警告が実際の編集漏れに対応するかどうかはまだ検証中です（事前登録した研究デザインはリポジトリの docs/12 にあります）―― 指示ではなく、履歴に裏打ちされた問いとして扱ってください。
+
+**複雑度の実測。** 変更された `.ts` / `.tsx` は両方のリビジョンから読み直して再パースするため、この差分は誰が変更したかに依存しません。詳しくは [効果を実測する](../guide/closing-the-loop) を参照してください。
 
 ---
 
@@ -220,6 +245,11 @@ export default defineConfig({
   coupling: { minDegree: 0.3, minShared: 5 },
   health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },
   check: { minFileHealth: 4, maxHiddenCoupling: 0 },
+  diff: {
+    coChange: { minConfidence: 0.6, minShared: 5, limit: 3 },
+    // 意図して分岐させるペア ―― 二度と警告されない
+    ignoreCoChangePairs: [["admin/src/api.ts", "customer/src/api.ts"]],
+  },
 });
 ```
 

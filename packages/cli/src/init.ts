@@ -19,22 +19,26 @@ const MARKER = "<!-- dowsing -->";
 
 function block(): string {
   return `${MARKER}
-## Refactoring priorities
+## Working in this repository with dowsing
 
-In this repository, use **dowsing** to decide where fixing things pays off most.
-Rather than working through static-analysis warnings top to bottom, prioritise code
-that is **changed often AND complex**.
+Before declaring a change complete, run **dowsing**: it warns when a file you
+changed has a historical co-change twin you left untouched — including pairs no
+import connects, which grep and the module graph cannot show you — each warning
+carrying the shared-commit count and receipt commit hashes as evidence.
 
 \`\`\`bash
-npx -y dowsing hotspots --json     # ranked by change frequency x complexity
+npx -y dowsing diff origin/main    # missed co-change twins (with receipts) + measured complexity delta
 npx -y dowsing coupling --hidden   # packages that change together with no dependency
 npx -y dowsing why <a> <b>         # why they change together, down to file pairs
-npx -y dowsing diff origin/main    # how complexity actually moved across a change
+npx -y dowsing hotspots --json     # most-changed files, ordered by change frequency
 \`\`\`
 
+- Treat a co-change warning as a question, not an instruction: open the partner
+  file and decide. Intentionally diverging pairs go in \`diff.ignoreCoChangePairs\`
+  in \`dowsing.config.ts\` and are never flagged again.
 - \`npx -y dowsing --help\` is the source of truth for commands and options. Read it
   rather than writing flags from memory.
-- **Do not propose a file whose score is 0** — nobody touches it, so there is no return.
+- **Do not propose a file nobody touches as a refactoring target** on complexity alone.
 - dowsing does not edit code. You do; then \`dowsing diff\` measures whether it helped.
 - How to read the numbers: ${READING_URL}
 ${MARKER}`;

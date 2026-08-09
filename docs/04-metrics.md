@@ -133,9 +133,11 @@ published number, per the transparency principle.
   and the product must never present them as predictions. For "what will be
   worked on next", plain churn/persistence remains the honest recommendation
   the tool already surfaces.
-- Planned TS-specific axis not yet implemented: symbol-level type blast
-  radius (files referencing a file's exports) — the axis a language-agnostic
-  competitor cannot compute.
+- The TS-specific axis — symbol-level blast radius (files referencing each
+  export) — **shipped 2026-08-09** as `dowsing impact` (§B-3): exact static
+  counts needing no statistical validation, framed as exposure-if-changed
+  only, never a prediction. The axis a language-agnostic competitor cannot
+  compute.
 
 ---
 
@@ -168,11 +170,11 @@ baseline in `changeContext`.
 
 **3. Structure (TS-specific, snapshot — clock-free by nature)**
 
-| Metric                    | One-line definition                                                                                                                                                                                         | Status                                                                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| file blast radius         | `files[].graph`: `dependents` / `typeOnlyDependents` (compile-time-only exposure) / `transitiveDependents` / `dependencies`, from static import resolution; misses counted in `fileGraph.unresolvedImports` | **shipped (2026-08-01)** — face-valid on dowsing itself (git/types.ts: 12 dependents all type-only, 38 transitive)        |
-| symbol-level blast radius | per-export referencing-file counts (which _symbol_ carries the reach)                                                                                                                                       | planned next — needs import entry names from the oxc module record; file granularity is the honest upper bound until then |
-| boundary-leaked exports   | exported symbols referenced from other packages                                                                                                                                                             | planned, after symbol-level reach                                                                                         |
+| Metric                    | One-line definition                                                                                                                                                                                                         | Status                                                                                                                                                                                                                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| file blast radius         | `files[].graph`: `dependents` / `typeOnlyDependents` (compile-time-only exposure) / `transitiveDependents` / `dependencies`, from static import resolution; misses counted in `fileGraph.unresolvedImports`                 | **shipped (2026-08-01)** — face-valid on dowsing itself (git/types.ts: 12 dependents all type-only, 38 transitive)                                                                                                                                                                                     |
+| symbol-level blast radius | per-export referencing-file counts (which _symbol_ carries the reach): named importers split type-only vs value, namespace (`import * as`) importers counted as blanket references, named/star re-exporters as onward reach | **shipped (2026-08-09)** — `dowsing impact <file>` / core `computeSymbolImpacts`; oxc module-record entry names, same resolver as the file graph. Face-valid on dowsing itself (structure.ts: compareStructure 4 importers vs StructuralVerdict 3 all-type-only; both barrels visible as re-exporters) |
+| boundary-leaked exports   | exported symbols referenced from other packages                                                                                                                                                                             | planned — derivable from symbol-level reach (importer package ≠ owner package)                                                                                                                                                                                                                         |
 
 **4. History × structure joins** — the sharpest separation-of-concerns signals
 

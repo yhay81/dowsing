@@ -1,29 +1,28 @@
 # dowsing
 
-> **Behavioral code analysis for TypeScript monorepos.** It crosses your git history with your code structure and points at the few places worth your time.
+> **Behavioral code analysis for TypeScript monorepos.** It reads your git history through an AST lens and tells you what only history knows: which files change together with no import between them, which of those a change left untouched, and what the change actually did to complexity.
 
 📖 **[dowsing.yhay81.com](https://dowsing.yhay81.com/)** · [日本語](./README.ja.md) · [简体中文](https://dowsing.yhay81.com/zh/)
 
-Technical debt is infinite; your time is not. dowsing answers one question: **where do you fix things so it pays off most?**
+The coupling that hurts is the kind no tool can see: the copied twin file, the implicit protocol, the config that must move in lockstep. It has no import edge, so grep, the module graph, and `nx affected` are all blind to it. Your git history is not.
 
 ```bash
-npx -y dowsing
+npx -y dowsing diff origin/main
 ```
 
 Run it in a TypeScript monorepo with git history. There is nothing to configure, no `node_modules` to install in the target repo, and no network or model calls — it reads git history and your TS sources, nothing else.
 
 ```
-⚠ Top hotspots (complexity=loc):
-┌───┬────────────────────────────────┬───────┬────────┬────────┬─────────┐
-│ # │ file                           │ score │   freq │     cx │ commits │
-├───┼────────────────────────────────┼───────┼────────┼────────┼─────────┤
-│ 1 │ services/api/src/runtime.ts    │ 0.999 │ 100pct │ 100pct │     255 │
-│ 2 │ services/api/tests/db/…test.ts │ 0.997 │ 100pct │ 100pct │     128 │
-└───┴────────────────────────────────┴───────┴────────┴────────┴─────────┘
+🔗 Files that usually change together with these — untouched here:
+  admin-web/src/lib/server-api.ts → customer-web/src/lib/server-api.ts
+    (together in 41/45 recent changes, 91%, no dependency edge)
+    e.g. 3f21ab90 2026-05-02, b7c44e12 2026-04-19, 91d0f3aa 2026-03-30
 
-🔗 Hidden coupling — packages that change together with no dependency (1):
-│ @acme/admin-web │ @acme/customer-web │ 33% │ 91 │ hidden ⚠ │
+📉 Measured complexity (base → head):
+  cognitive -41 / cyclomatic -18 / LoC -212
 ```
+
+Every warning is a falsifiable claim with the commits that back it — never a score. It is capped at three per run, silent when nothing is missed, and never fails the build. If a pair is intentionally diverging, mute it once in `dowsing.config.ts` and it stays muted.
 
 ## What it does that a linter does not
 
@@ -35,19 +34,20 @@ Run it in a TypeScript monorepo with git history. There is nothing to configure,
 
 ## Commands
 
-| Command               | What it does                                                          |
-| --------------------- | --------------------------------------------------------------------- |
-| `dowsing analyze`     | Analyse the workspace, write `.dowsing/dowsing.json`, print a summary |
-| `dowsing hotspots`    | The hotspot ranking on its own                                        |
-| `dowsing coupling`    | Change coupling (`--hidden` for pairs with no dependency)             |
-| `dowsing why <a> <b>` | Why two packages change together, down to the file pairs              |
-| `dowsing health`      | Code Health, with the deductions that produced it                     |
-| `dowsing knowledge`   | Ownership and bus factor, per package                                 |
-| `dowsing report`      | A single self-contained HTML report                                   |
-| `dowsing check`       | CI quality gate — non-zero exit on threshold violations               |
-| `dowsing diff <base>` | Risk of what a PR touches, plus the complexity delta it caused        |
+| Command               | What it does                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `dowsing analyze`     | Analyse the workspace, write `.dowsing/dowsing.json`, print a summary                                       |
+| `dowsing hotspots`    | The most-changed files, ordered by change frequency                                                         |
+| `dowsing coupling`    | Change coupling (`--hidden` for pairs with no dependency)                                                   |
+| `dowsing why <a> <b>` | Why two packages change together, down to the file pairs                                                    |
+| `dowsing impact <f>`  | Symbol-level blast radius: which export carries the reach, type-only vs runtime, and the barrels onward     |
+| `dowsing health`      | Code Health, with the deductions that produced it                                                           |
+| `dowsing knowledge`   | Ownership and bus factor, per package                                                                       |
+| `dowsing report`      | A single self-contained HTML report                                                                         |
+| `dowsing check`       | CI quality gate — non-zero exit on threshold violations                                                     |
+| `dowsing diff <base>` | Missed co-change twins (with receipt commits), risk of what a PR touches, and the measured complexity delta |
 
-Every option is in `dowsing --help` and the [CLI reference](https://dowsing.yhay81.com/reference/cli). Results are cached in `.dowsing/cache`, keyed by HEAD, working-tree state, and options, so repeated calls in one session are instant.
+Every option is in `dowsing --help` and the [CLI reference](https://dowsing.yhay81.com/reference/cli). History-backed commands cache their analysis in `.dowsing/cache`, keyed by HEAD, working-tree state, and options, so repeated calls in one session are instant (`impact` rescans the current sources on every run instead).
 
 ## For coding agents
 

@@ -26,23 +26,26 @@ npx dowsing analyze
 
 ```
   Discovering workspace... 40 packages (pnpm)
-  Reading git history (since 12 months ago)... 3920 commits
+  Reading git history (last 1000 change units)... 3920 commits
     excluded: 6 merge, 0 bot, 1 format-only, 0 ignore-revs
   Parsing AST (oxc)... 2238 files
   Building package graph... 40 packages, 168 edges
   Computing change coupling... 500 file pairs, 25 package pairs (1 hidden)
 
-⚠ Top hotspots (complexity=loc):
-┌───┬─────────────────────────────┬───────┬────────┬────────┬─────────┐
-│ # │ file                        │ score │   freq │     cx │ commits │
-├───┼─────────────────────────────┼───────┼────────┼────────┼─────────┤
-│ 1 │ services/api/src/runtime.ts │ 0.999 │ 100pct │ 100pct │     255 │
-└───┴─────────────────────────────┴───────┴────────┴────────┴─────────┘
+⚠ Most-changed files (complexity=loc):
+┌───┬─────────────────────────────┬─────────┬────────┬─────┬────────┬──────┬─────┬───────┬───────────┐
+│ # │ file                        │ commits │ slices │ rec │ co-med │ deps │ loc │ score │ package   │
+├───┼─────────────────────────────┼─────────┼────────┼─────┼────────┼──────┼─────┼───────┼───────────┤
+│ 1 │ services/api/src/runtime.ts │     255 │  10/10 │   0 │      3 │   12 │ 857 │ 0.999 │ @acme/api │
+└───┴─────────────────────────────┴─────────┴────────┴─────┴────────┴──────┴─────┴───────┴───────────┘
+  ordered by change frequency; loc is a cost, not a multiplier — dowsing.yhay81.com/metrics/validation
 
 📌 Top findings (where to look first):
   🔥 services/api/src/runtime.ts — 改动频繁且复杂（255 commits, 857 LoC）
-  🔗 @acme/admin-web ↔ @acme/customer-web — 无依赖却一起改动了 91 次
+  🔗 @acme/admin-web ↔ @acme/customer-web — 无依赖却一起改动了 91 次（耦合度 33%）
 ```
+
+表格**按单纯的变更频率排序**——后面的列（`slices` = 持续性、`rec` = 以变更单位计的新近度、`co-med` = 同一提交中被拖动的其他文件数的中位数、`deps` = 导入方、`loc` = 作为成本的体积）是留给你判断的彼此独立的观测值。末尾的 `score` 是旧的合成分数，仅为延续性保留：它[在自家的证伪评测中败北](../metrics/validation)，不是排序依据。
 
 完整结果同时写入 `.dowsing/dowsing.json`。
 
@@ -81,11 +84,33 @@ npx dowsing analyze --verify-churn
 
 ```
 🔍 Churn 验证（AST 比对，前 20 个文件）:
-  568 个版本中有 513 个是实质修改（55 个虚假：重命名 12 / 仅格式化 35 / 内容未变 8）
-  ⚠ customer-detail-panel.tsx: 42% 的 churn 并未改变语义
+  568 个版本中有 513 个是结构性修改（55 个虚增：仅重命名 12 / 仅格式化 35 / 结构相同（移动等）8）
+  ⚠ customer-detail-panel.tsx: 42% 的 churn 未改变任何代码结构
 ```
 
 它需要对每个版本执行 `git show`，因此是可选项，且只针对前 N 个文件。
+
+### 这个文件如果改了，会暴露什么？
+
+在编辑一个承重文件之前，先问问它的哪些 export 真正承载着影响面。
+
+```bash
+npx dowsing impact src/core/config.ts
+```
+
+```
+src/core/config.ts (@acme/core)
+  file blast radius: 12 direct dependents (9 type-only), 38 transitive
+┌───────────────┬───────┬───────────┬───────────┬────────────────┐
+│ export        │ kind  │ importers │ type-only │ re-exported by │
+├───────────────┼───────┼───────────┼───────────┼────────────────┤
+│ defineConfig  │ value │         9 │         6 │              1 │
+│ DowsingConfig │ type  │         7 │         7 │              1 │
+└───────────────┴───────┴───────────┴───────────┴────────────────┘
+  no static importer found for: loadLegacyConfig (aliases, dynamic imports, `import x = require()`, and external consumers are invisible here)
+```
+
+仅类型导入方只有编译期暴露、没有运行时波及。「未找到静态导入方」刻意不写成「未使用」——静态解析看不见所有东西，这次运行会把自己的盲区打印出来。这是「**如果**你改动这个文件」的暴露面，不是「你会去改它」的预测。各列怎么读，见[如何解读结果](./reading-results)。
 
 ### 这个文件为什么复杂？
 
@@ -114,7 +139,7 @@ npx dowsing knowledge
 
 ## 从代理中使用
 
-没有需要注册的东西。代理本来就能执行 CLI，而接口只有一条命令。
+没有需要注册的东西。代理本来就能执行 CLI，而一条命令就能让它了解整个接口。
 
 ```bash
 npx dowsing --help
@@ -126,15 +151,24 @@ npx dowsing --help
 gh skill install yhay81/dowsing dowsing --agent claude-code --scope user
 ```
 
-之后就可以在会话中直接问「这个仓库接下来该重构哪里？」，得到基于分析结果的回答。参见[编码代理集成](./agents)。
+从此代理就能检查自己的工作——编辑承重文件之前用 `dowsing impact`，宣告改动完成之前用 `dowsing diff`——并用提交作为证据回答「这个文件通常和谁一起改动？」。参见[编码代理集成](./agents)。
 
-## 确认重构是否奏效
+## 宣告完成之前，先检查这次改动
 
 ```bash
 npx dowsing diff origin/main
 ```
 
-它会在两个版本上重新测量每个变更文件，报告复杂度实际的变化。
+它会返回两件事。第一，如果你改过的某个文件有一个历史上的共变更伙伴这次没被触及，dowsing 会说出来——并附上证据提交：
+
+```
+🔗 通常与这些文件一起改动、但本次未被触及：
+  admin-web/src/lib/server-api.ts → customer-web/src/lib/server-api.ts
+    （最近 45 次变更中一起出现 41 次，91%，无依赖边）
+    例: 3f21ab90 2026-05-02, b7c44e12 2026-04-19, 91d0f3aa 2026-03-30
+```
+
+它未必需要修改——这条警告是一个有历史背书的问题，不是指令。每次运行至多三条，没有遗漏时保持沉默，绝不让构建失败。第二，每个变更文件都会在两个版本上被重新测量：
 
 ```
 📉 复杂度实测（base → head）:
@@ -145,6 +179,6 @@ npx dowsing diff origin/main
 
 ## 接下来
 
-- [如何解读结果](./reading-results) —— 怎么读这些分数，以及该忽略什么
+- [如何解读结果](./reading-results) —— 怎么读这些数字，以及该忽略什么
 - [CLI 参考](../reference/cli) —— 全部命令与选项
 - [CI 集成](./ci) —— 质量门禁与 PR 评论

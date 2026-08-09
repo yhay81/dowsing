@@ -22,7 +22,7 @@ The idea comes from Adam Tornhill: a hotspot is complex code you have to keep de
 - **Graves et al. (2000, TSE)** — the number of past changes predicts defects better than lines of code.
 - **Nagappan & Ball (2005, ICSE)** — relative code churn predicts defect density with high accuracy.
 
-In the original framing this is a two-dimensional intersection rather than a fixed product. dowsing implements the product of the two normalised ranks, because a ranking is what a prioritisation tool has to produce.
+In the original framing this is a two-dimensional intersection rather than a fixed product. dowsing implemented the product of the two normalised ranks — and then measured it: under a [pre-registered falsification harness](./validation) the product lost to plain change frequency on budget-efficiency, so the CLI now orders by change frequency alone and keeps the product only as a continuity column. The empirical basis above — change history carries signal — stands; the extra step of multiplying it into one composite is the part that did not survive.
 
 ### Is LoC a legitimate stand-in for complexity?
 

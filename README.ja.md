@@ -1,34 +1,43 @@
 # dowsing
 
-> **Behavioral code analysis for TypeScript monorepos** — CodeScene が切り拓いた「振る舞いに基づくコード分析」を、TS/TSX モノレポに特化して、透明・OSS・DX 最優先で解き直すツール群。
+> **Behavioral code analysis for TypeScript monorepos** — git 履歴を AST のレンズで読み、**履歴だけが知っていること**を教えるツール。import で繋がっていないのに一緒に変わるファイル、そのうち今回の変更で触れられていないもの、そして変更が複雑度を実際にどう動かしたか。
 
 名前はダウジング（地下の水脈を探り当てる）から。隠れた結合・偽の変更頻度・知識の偏りといった、**表からは見えないものを探り当てる**ツールです。
 
 ## これは何か
 
-技術的負債は無限にあるが、時間は有限。**「どこから直せば一番効くのか？」** に答えるツール。
+本当に痛い結合は、どのツールにも見えない結合です。コピーされた双子ファイル、暗黙のプロトコル、揃えて動かすべき設定 — import の辺がないので、grep にもモジュールグラフにも `nx affected` にも映らない。**git 履歴には映っています。**
 
-git の変更履歴とコード構造を掛け合わせ、「**頻繁に触る × 複雑な**コード（= hotspot）」を特定する。CodeScene の核心的洞察を踏襲しつつ、CodeScene が弱い領域で差別化する：
+```
+🔗 Files that usually change together with these — untouched here:
+  admin-web/src/lib/server-api.ts → customer-web/src/lib/server-api.ts
+    (together in 41/45 recent changes, 91%, no dependency edge)
+    e.g. 3f21ab90 2026-05-02, b7c44e12 2026-04-19, 91d0f3aa 2026-03-30
+```
 
-- 🧬 **TS の型システムを使う**唯一のツールを目指す（隠れた結合の検出、偽 churn の除外）
-- 📦 **モノレポ / パッケージグラフを第一級**に扱う（Nx/Turborepo の affected を「リスク版」に）
-- 🔍 **計算式を全公開**（CodeScene のブラックボックスに対する透明な Code Health）
+警告はスコアではなく、**証拠コミット付きの反証可能な主張**として出します。1 回の実行で最大 3 件、
+何もなければ沈黙し、ビルドは落としません。意図して分岐させるペアは `dowsing.config.ts` に
+一度書けば二度と出ません。
+
+- 🔗 **共変更ツインの未編集警告**（`dowsing diff` — 変更したファイルと歴史的にほぼ常に一緒に変わってきたのに、今回は未編集のファイルを証拠付きで提示）
+- 📦 **モノレポ / パッケージグラフを第一級**に扱う（依存辺のない共変更 = hidden coupling の分類）
+- 🧬 **変更頻度の検証**（AST 比較でリネーム・整形・値バンプを実変更から分離）
+- 📉 **効いたかどうかを実測する**（リファクタ前後の複雑度を測り直して差分で示す）
+- 🔍 **計算式と検証結果を全公開**（自前の反証ハーネスに負けた式は降格させ、その数値も公開）
 - 🤖 **エージェントが第一の消費者**（CLI + Agent Skill。MCP サーバは持たない）
-- 📉 **効いたかどうかを実測する**（`dowsing diff` — リファクタ前後の複雑度を測り直して差分で示す）
 - ⚡ **`npx` 一発・ゼロコンフィグ**で DX を最優先
 
-## ステータス
-
-**Phase 0–6 実装済み**（3.9k コミット / 40 パッケージのモノレポでドッグフーディング済み）。
+## 使い方
 
 ```bash
-npx dowsing analyze              # hotspot・パッケージリスク・隠れた結合
+npx dowsing diff origin/main     # 触り忘れ候補（証拠付き）+ リスク + 複雑度の前後差分
 npx dowsing coupling --hidden    # 依存関係がないのに一緒に変わるパッケージ
 npx dowsing why <a> <b>          # なぜ一緒に変わるのか（ファイル単位で）
+npx dowsing impact <file>        # export 別の爆風半径（どのシンボルが到達を運ぶか）
+npx dowsing analyze              # 変更頻度・パッケージリスク・隠れた結合の全体像
 npx dowsing health               # Code Health と減点の完全な内訳
 npx dowsing knowledge            # bus factor（パッケージ単位）と off-boarding 影響
 npx dowsing analyze --verify-churn  # 変更頻度のうち何回が実質的な変更か
-npx dowsing diff origin/main     # 触れた場所のリスク + 複雑度の前後差分（実測）
 ```
 
 解析結果は `.dowsing/cache` に残り、HEAD・作業ツリー・オプションが同じなら

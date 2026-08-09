@@ -51,7 +51,7 @@ With `--json` the report goes to stdout and no file is written.
 
 ## hotspots
 
-Prints just the hotspot ranking.
+Prints the most-changed files, ordered by change frequency, with size shown as a cost column. The legacy composite `score` survives only as a trailing continuity column — the rank(freq)×rank(size) formula [failed its own falsification harness](/metrics/validation) and is not the ordering.
 
 ```bash
 dowsing hotspots [dir] --top 15
@@ -101,6 +101,29 @@ Each target can be a package name, a file path, or a directory — resolved in t
 dowsing why @acme/admin-web @acme/customer-web
 dowsing why packages/ui src/api --since "6 months ago"
 ```
+
+---
+
+## impact
+
+Symbol-level blast radius of a file — read **before** you edit it.
+
+```bash
+dowsing impact <paths...>
+dowsing impact src/core/config.ts --json
+```
+
+| Option         | Default | Description                                      |
+| -------------- | ------- | ------------------------------------------------ |
+| `--cwd <path>` | `.`     | Directory to analyse                             |
+| `--top <n>`    | 20      | Export rows to display (JSON is always complete) |
+| `--json`       | false   | Write JSON to stdout                             |
+
+For each export of the file: how many files import that name, how many of those type-only (compile-time exposure only, no runtime blast), and which barrels re-export it onward. A file that re-exports a name via `export {x} from` also counts as an importer of that name — the two columns overlap, so never add them. Namespace importers (`import * as ns`, including `export * as ns from`) are counted separately as blanket references that may reach any export.
+
+Exports with no static reference route are listed as "no static importer found" — deliberately not "unused": tsconfig path aliases, dynamic imports, `import x = require()`, and consumers outside the repository are invisible to static resolution, and the unresolved-import count is printed so the gap is visible.
+
+This is the exposure **if** you change the file — an observation for deciding how to make a change, never a prediction of whether the file will change. It rescans the current sources on every run (no cache involved); run `dowsing analyze` first to add co-change context from the git history.
 
 ---
 
@@ -190,7 +213,7 @@ Only thresholds you name explicitly are enforced. Measure where you are first, t
 
 ## diff
 
-Assesses whether changes since a base touched risky ground, and measures how complexity actually moved between the two revisions.
+Assesses the changes since a base: missed co-change twins, the risk of what was touched, and how complexity actually moved between the two revisions.
 
 ```bash
 dowsing diff <base>
@@ -204,7 +227,9 @@ dowsing diff origin/main --markdown
 | `--markdown`   | false   | Write PR-comment Markdown to stdout |
 | `--out <path>` | —       | Write the Markdown to a file        |
 
-Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the delta is independent of who made the change. See [Measuring the effect](../guide/closing-the-loop).
+**Missed co-change twins.** When the diff edits a file whose historical co-change partner (confidence ≥ 0.6, shared commits ≥ 5, both configurable under `diff.coChange`) was left untouched, dowsing prints up to three warnings — each with the shared-commit counts and receipt commit hashes that make the claim checkable in thirty seconds, and a "no dependency edge" tag when the package-level coupling is hidden. The warnings are advisory only: silent when nothing is missed, never affecting the exit code, and files deleted at head are never suggested. A pair that intentionally diverges goes in `diff.ignoreCoChangePairs` and is never flagged again. Whether these warnings correspond to real missed edits is still being validated (the pre-registered study design is in the repository's docs/12) — treat them as questions backed by history, not instructions.
+
+**Measured complexity.** Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the delta is independent of who made the change. See [Measuring the effect](../guide/closing-the-loop).
 
 ---
 
@@ -221,6 +246,11 @@ export default defineConfig({
   coupling: { minDegree: 0.3, minShared: 5 },
   health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },
   check: { minFileHealth: 4, maxHiddenCoupling: 0 },
+  diff: {
+    coChange: { minConfidence: 0.6, minShared: 5, limit: 3 },
+    // Pairs that intentionally diverge — never flagged again
+    ignoreCoChangePairs: [["admin/src/api.ts", "customer/src/api.ts"]],
+  },
 });
 ```
 

@@ -83,6 +83,13 @@ the study survives as a continuity appendix in
 
 ## What remains unproven
 
+- The co-change twin warnings in [`dowsing diff`](/guide/closing-the-loop)
+  are presented as **historical facts with receipt commits, not as caught
+  mistakes**. Whether a warning corresponds to a real missed edit has not
+  been measured. A pre-registered study design is frozen in
+  [docs/12](https://github.com/yhay81/dowsing/blob/main/docs/12-rethink.md);
+  until it passes, this site makes no "prevents missed edits" claim — and
+  the result will be published here, pass or fail.
 - The decomposed metrics are **observations and exposure measures, not
   forecasts — and this has now been measured, not just claimed**: used alone
   as predictive rankings they beat neither churn nor persistence on future

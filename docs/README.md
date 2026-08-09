@@ -20,6 +20,7 @@
 | 09  | [09-pitfalls.md](./09-pitfalls.md)                             | 履歴データの落とし穴と対策（実装前に必読）                                                                           | 設計 |
 | 10  | [10-roadmap.md](./10-roadmap.md)                               | 段階的ロードマップと MVP の定義                                                                                      | 計画 |
 | 11  | [11-validation-methodology.md](./11-validation-methodology.md) | Validation methodology: does the ranking spend a refactoring budget well? (supersedes the defect-prediction framing) | 設計 |
+| 12  | [12-rethink.md](./12-rethink.md)                               | 根本再設計（2026-08-09）: 反証の後の方向転換 — co-change 集中、noopcheck 切り出し、有用性研究の事前登録              | 方針 |
 
 ## 一行サマリ
 
