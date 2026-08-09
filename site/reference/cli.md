@@ -230,7 +230,27 @@ dowsing diff origin/main --markdown
 
 **Missed co-change twins (opt-in).** With `--co-change` (or a `diff.coChange` block in the config), when the diff edits a file whose historical co-change partner (confidence ≥ 0.75, shared commits ≥ 8 by default) was left untouched, dowsing prints up to three warnings — each with the shared-commit counts and receipt commit hashes that make the claim checkable in thirty seconds, and a "no dependency edge" tag when the package-level coupling is hidden. Advisory only: silent when nothing is missed, never affecting the exit code; files deleted at head are never suggested; a pair that intentionally diverges goes in `diff.ignoreCoChangePairs` and is never flagged again.
 
-They are off by default because the [pre-registered usefulness study failed](/metrics/validation): warned pairs received a corrective partner edit only ~1.26× more often than matched controls, short of the frozen 2× bar, and the original thresholds blew the noise budget (which is also why the defaults are now 0.75 / 8 — the noise-passing values). Each warning remains a true, checkable historical pattern — a question backed by receipts, never proof of a missed edit.
+They are off by default because the [pre-registered usefulness study failed](/metrics/validation): warned pairs received a corrective partner edit only ~1.26× more often than matched controls, short of the frozen 2× bar, and the original thresholds blew the noise budget (which is also why the defaults are now 0.75 / 8 — the noise-passing values). Each warning remains a true, checkable historical pattern — a question backed by receipts, never proof of a missed edit. **Before opting in, run [`dowsing backtest`](#backtest)** — the study's spread was wide (0.68× to 3.45× per repository), and the only ratio that matters is the one on your history.
+
+---
+
+## backtest
+
+Measures the co-change warning's precision on **this repository's own history**, so the opt-in decision is made on your data, not on the 8-repository median.
+
+```bash
+dowsing backtest
+dowsing backtest --min-confidence 0.6 --min-shared 5 --json
+```
+
+| Option                 | Default | Description                                    |
+| ---------------------- | ------- | ---------------------------------------------- |
+| `--replay <n>`         | 1000    | Change units to replay from the end of history |
+| `--follow-up <n>`      | 20      | Follow-up window in change units               |
+| `--min-confidence <n>` | 0.75    | Warning threshold override                     |
+| `--min-shared <n>`     | 8       | Warning threshold override                     |
+
+It replays your history through the exact selection logic `diff --co-change` uses: at each change unit it fires the warnings that would have been shown, then checks whether the same author edited the flagged partner within the follow-up window — against matched cold controls. The verdict is a heuristic (the study's per-repository bar: ratio ≥ 2 and precision ≥ 0.4, with at least 20 fire points); it recommends opting in only when your own history clears it. Simplifications vs the published study (no partner-liveness check; simplified control matching) are documented in the source and bias the result against the warning, not for it.
 
 **Measured complexity.** Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the delta is independent of who made the change. See [Measuring the effect](../guide/closing-the-loop).
 

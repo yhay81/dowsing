@@ -41,6 +41,7 @@ npx dowsing analyze              # 変更頻度・パッケージリスク・隠
 npx dowsing health               # Code Health と減点の完全な内訳
 npx dowsing knowledge            # bus factor（パッケージ単位）と off-boarding 影響
 npx dowsing analyze --verify-churn  # 変更頻度のうち何回が実質的な変更か
+npx dowsing backtest             # co-change 警告が「このリポジトリで」効くかを測ってから判断
 ```
 
 解析結果は `.dowsing/cache` に残り、HEAD・作業ツリー・オプションが同じなら

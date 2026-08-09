@@ -199,3 +199,8 @@ export {
   type AssessDiffOptions,
 } from "./ci/diff.js";
 export { toSarif, type SarifOptions } from "./ci/sarif.js";
+export {
+  runBacktest,
+  type BacktestOptions,
+  type BacktestResult,
+} from "./ci/backtest.js";

@@ -7,6 +7,7 @@ import { runWhy } from "./why.js";
 import { runHealth, runKnowledge } from "./knowledge.js";
 import { runCheck, runDiff } from "./ci.js";
 import { runImpact } from "./impact.js";
+import { runBacktestCommand } from "./backtest.js";
 import { AGENT_NOTES } from "./agent-help.js";
 import { runInit } from "./init.js";
 
@@ -227,6 +228,43 @@ Examples:
   $ dowsing impact packages/ui/src/index.ts --json`,
   )
   .action(runImpact);
+
+program
+  .command("backtest")
+  .description(
+    "Measure the co-change warning's precision on THIS repository's history, before you opt in",
+  )
+  .argument("[dir]", "Directory to analyse", ".")
+  .option(
+    "--replay <n>",
+    "Change units to replay from the end of history",
+    "1000",
+  )
+  .option("--follow-up <n>", "Follow-up window in change units", "20")
+  .option("--min-confidence <n>", "Warning threshold override (default 0.75)")
+  .option("--min-shared <n>", "Warning threshold override (default 8)")
+  .option(...windowOption)
+  .option(...sinceOption)
+  .option(...untilOption)
+  .option("--json", "Write JSON to stdout", false)
+  .option(...configOption)
+  .addHelpText(
+    "after",
+    `
+Replays your history through the exact warning-selection logic dowsing diff
+--co-change uses: at each change unit, fires the warnings that would have
+been shown, then checks whether the same author edited the flagged partner
+file within the follow-up window — against matched cold controls.
+
+The pre-registered 8-repository study failed its bar at a median ratio of
+1.26x (docs/12), but the spread was wide (0.68x to 3.45x). This command
+answers the only question that matters for opting in: what is the ratio HERE?
+
+Examples:
+  $ dowsing backtest
+  $ dowsing backtest --min-confidence 0.6 --min-shared 5 --json`,
+  )
+  .action(runBacktestCommand);
 
 program
   .command("report")

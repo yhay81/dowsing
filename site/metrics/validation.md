@@ -107,6 +107,19 @@ noise-passing thresholds, and this site makes no "prevents missed edits"
 claim. What each warning still is: a true, checkable historical pattern with
 its receipt commits attached — a question, not an instruction.
 
+Two follow-ups shipped the same day. **`dowsing backtest`** turns the study's
+wide per-repository spread (0.68×–3.45×) into a product mechanism: it replays
+_your_ history through the shipped selection logic and recommends opting in
+only when your own numbers clear the study's per-repository bar — run on this
+repository itself it answers "ratio 0.90 — not recommended here". And a
+pre-registered **agent-in-the-loop pilot**
+([`benchmarks/agent-loop`](https://github.com/yhay81/dowsing/tree/main/benchmarks/agent-loop),
+12 real tasks × with/without dowsing context) hit a ceiling: both arms found
+the historically co-changed partner in 12/12 tasks, and the added check step
+cost ~13% more tool calls. At that repository's scale, a thorough agent needs
+no co-change hint — whether the context helps on large repositories, where
+exhaustive sweeping saturates, remains unmeasured and unclaimed.
+
 ## What remains unproven
 
 - The decomposed metrics are **observations and exposure measures, not

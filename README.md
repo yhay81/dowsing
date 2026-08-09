@@ -44,6 +44,7 @@ Every warning is a falsifiable claim with the commits that back it — never a s
 | `dowsing health`      | Code Health, with the deductions that produced it                                                           |
 | `dowsing knowledge`   | Ownership and bus factor, per package                                                                       |
 | `dowsing report`      | A single self-contained HTML report                                                                         |
+| `dowsing backtest`    | Measure the co-change warning's precision on THIS repo's history, before opting in                          |
 | `dowsing check`       | CI quality gate — non-zero exit on threshold violations                                                     |
 | `dowsing diff <base>` | Missed co-change twins (with receipt commits), risk of what a PR touches, and the measured complexity delta |
 
