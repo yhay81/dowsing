@@ -1,5 +1,10 @@
 # dowsing
 
+> [!NOTE]
+> **Status: concluded — this repository is archived (2026-08).**
+> dowsing set out to answer _"where do you fix things so it pays off most?"_ and ended up doing something rarer: it put its own claims under three pre-registered studies — the composite hotspot score ([failed its falsification harness](./docs/11-validation-methodology.md)), the co-change twin warnings ([failed their usefulness study](./docs/12-rethink.md)), and an agent-in-the-loop pilot ([ceiling — no measurable effect at this repository's scale](./benchmarks/agent-loop/)) — published every negative result, and shipped the consequences of each verdict. The tool still works as documented below, but no further maintenance is planned.
+> What survives: the AST structure-fingerprint engine lives on in **[noopcheck](https://github.com/yhay81/noopcheck)**, and the full validation record in [docs/](./docs/) and [benchmarks/](./benchmarks/) stands as reference for anyone building in this space. The documentation site has been retired; everything it contained is in this repository under [site/](./site/).
+
 > **Behavioral code analysis for TypeScript monorepos.** It reads your git history through an AST lens and tells you what only history knows: which files change together with no import between them, which of those a change left untouched, and what the change actually did to complexity.
 
 📖 **[dowsing.yhay81.com](https://dowsing.yhay81.com/)** · [日本語](./README.ja.md) · [简体中文](https://dowsing.yhay81.com/zh/)
