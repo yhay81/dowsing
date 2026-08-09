@@ -143,17 +143,32 @@ export async function runDiff(
 ): Promise<void> {
   const dir = opts.cwd ?? ".";
   const json = opts.json ?? false;
-  const report = await analyzeToReport(
-    dir,
-    opts,
-    json || opts.markdown === true,
-  );
+  const quiet = json || opts.markdown === true;
+  const config = await resolveConfig(dir, opts, quiet);
+  const report = await analyzeToReport(dir, opts, quiet, config);
+
+  // 証拠コミットの履歴窓は report と同じ指定にそろえる（CLI > config > 既定）
+  const since = opts.since ?? config.since;
+  const until = opts.until ?? config.until;
+  const windowRaw = opts.window ?? config.window;
+  const maxCommits = windowRaw === undefined ? undefined : Number(windowRaw);
 
   const assessment = await assessDiff({
     rootDir: dir,
     report,
     base,
     ...(opts.head !== undefined ? { head: opts.head } : {}),
+    ...(config.diff?.coChange !== undefined
+      ? { coChange: config.diff.coChange }
+      : {}),
+    ...(config.diff?.ignoreCoChangePairs !== undefined
+      ? { ignoreCoChangePairs: config.diff.ignoreCoChangePairs }
+      : {}),
+    ...(since !== undefined ? { since } : {}),
+    ...(until !== undefined ? { until } : {}),
+    ...(maxCommits !== undefined && Number.isFinite(maxCommits)
+      ? { maxCommits }
+      : {}),
   });
 
   if (json) {
@@ -180,56 +195,99 @@ export async function runDiff(
         ` (${assessment.risky.length} analysed, across ${assessment.touchedPackages.length} packages)`,
     ),
   );
-  if (assessment.risky.length === 0) {
-    console.log(pc.dim("  No analysable TypeScript files are included"));
-    return;
-  }
-  if (assessment.hotspotTouches > 0) {
+  if (assessment.shallowClone) {
     console.log(
       pc.yellow(
-        `  ⚠ touches ${assessment.hotspotTouches} hotspots — review these closely`,
+        "  ⚠ shallow clone — history-derived numbers (commits, co-changes, receipts) are incomplete. Use fetch-depth: 0",
       ),
     );
   }
-  const table = new Table({
-    columns: [
-      { name: "file", alignment: "left" },
-      { name: "hotspot", alignment: "right" },
-      { name: "health", alignment: "right" },
-      { name: "commits", alignment: "right" },
-      { name: "lines", alignment: "right" },
-    ],
-  });
-  for (const r of assessment.risky.slice(0, 15)) {
-    table.addRow(
-      {
-        file: r.path,
-        hotspot: r.hotspotScore.toFixed(2),
-        health: r.health.toFixed(1),
-        commits: r.commits,
-        lines: r.changedLines,
-      },
-      { color: r.hotspotScore >= 0.6 ? "red" : undefined },
+
+  // 看板の警告を先頭に（沈黙が既定なので、出るときは最初に目に入るべき）
+  if (assessment.missedCoChanges.length > 0) {
+    console.log(
+      pc.bold(
+        "\n🔗 Files that usually change together with these — untouched here:",
+      ),
+    );
+    for (const m of assessment.missedCoChanges) {
+      const pct = Math.round(m.confidence * 100);
+      console.log(
+        `  ${m.changed} → ${pc.bold(m.untouched)}` +
+          pc.dim(
+            ` (together in ${String(m.shared)}/${String(m.revisionsChanged)} recent changes, ${String(pct)}%` +
+              (m.packagePairKind === "hidden" ? ", no dependency edge" : "") +
+              ")",
+          ),
+      );
+      if (m.receipts.length > 0) {
+        console.log(
+          pc.dim(
+            `    e.g. ${m.receipts.map((r) => `${r.hash} ${r.date.slice(0, 10)}`).join(", ")}`,
+          ),
+        );
+      }
+    }
+    console.log(
+      pc.dim(
+        "  It may not need changing. To silence a pair for good: diff.ignoreCoChangePairs in dowsing.config.ts",
+      ),
     );
   }
-  table.printTable();
 
-  // A measurement, not the hotspot prediction. Report it as-is even when nothing improved.
-  const cx = assessment.complexity;
-  if (cx.files.length > 0) {
-    const signed = (n: number): string => (n > 0 ? `+${String(n)}` : String(n));
-    const line =
-      `  cognitive ${signed(cx.diff.cognitive)}` +
-      ` / cyclomatic ${signed(cx.diff.cyclomatic)}` +
-      ` / LoC ${signed(cx.diff.loc)}`;
-    console.log(pc.bold("\n📉 Measured complexity (base → head):"));
-    console.log(
-      cx.diff.cognitive === 0
-        ? pc.dim(`${line} (unchanged)`)
-        : cx.improved
-          ? pc.green(line)
-          : pc.yellow(line),
-    );
+  // 共変更警告は解析対象外のファイル（.md, 設定ファイル等）どうしのペアでも
+  // 出る（README.md ↔ README.ja.md 等）。risky が空でもここで落とさない。
+  if (assessment.risky.length === 0) {
+    console.log(pc.dim("  No analysable TypeScript files are included"));
+  } else {
+    if (assessment.hotspotTouches > 0) {
+      console.log(
+        pc.yellow(
+          `  ⚠ touches ${assessment.hotspotTouches} hotspots — review these closely`,
+        ),
+      );
+    }
+    const table = new Table({
+      columns: [
+        { name: "file", alignment: "left" },
+        { name: "hotspot", alignment: "right" },
+        { name: "health", alignment: "right" },
+        { name: "commits", alignment: "right" },
+        { name: "lines", alignment: "right" },
+      ],
+    });
+    for (const r of assessment.risky.slice(0, 15)) {
+      table.addRow(
+        {
+          file: r.path,
+          hotspot: r.hotspotScore.toFixed(2),
+          health: r.health.toFixed(1),
+          commits: r.commits,
+          lines: r.changedLines,
+        },
+        { color: r.hotspotScore >= 0.6 ? "red" : undefined },
+      );
+    }
+    table.printTable();
+
+    // A measurement, not the hotspot prediction. Report it as-is even when nothing improved.
+    const cx = assessment.complexity;
+    if (cx.files.length > 0) {
+      const signed = (n: number): string =>
+        n > 0 ? `+${String(n)}` : String(n);
+      const line =
+        `  cognitive ${signed(cx.diff.cognitive)}` +
+        ` / cyclomatic ${signed(cx.diff.cyclomatic)}` +
+        ` / LoC ${signed(cx.diff.loc)}`;
+      console.log(pc.bold("\n📉 Measured complexity (base → head):"));
+      console.log(
+        cx.diff.cognitive === 0
+          ? pc.dim(`${line} (unchanged)`)
+          : cx.improved
+            ? pc.green(line)
+            : pc.yellow(line),
+      );
+    }
   }
 
   const hidden = assessment.missingCoupled.filter((c) => c.kind === "hidden");

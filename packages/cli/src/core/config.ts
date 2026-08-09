@@ -66,6 +66,28 @@ export const dowsingConfigSchema = z.strictObject({
       maxHiddenCoupling: z.number().int().nonnegative().optional(),
     })
     .optional(),
+  /** `dowsing diff` の共変更ツイン警告 */
+  diff: z
+    .strictObject({
+      coChange: z
+        .strictObject({
+          /** 警告する最小 confidence = shared / (変更したファイルのリビジョン数)。既定 0.6 */
+          minConfidence: z.number().min(0).max(1).optional(),
+          /** 警告する最小共変更コミット数。既定 5 */
+          minShared: z.number().int().positive().optional(),
+          /** 1 回の diff で出す警告の上限。既定 3（0 で無効化） */
+          limit: z.number().int().nonnegative().optional(),
+        })
+        .optional(),
+      /**
+       * 意図的に別々に変えるペア。ここに載せた組は二度と警告しない
+       * （順不同。警告を 1 回消すたびにノイズが単調に減っていく設計）。
+       */
+      ignoreCoChangePairs: z
+        .array(z.tuple([z.string(), z.string()]))
+        .optional(),
+    })
+    .optional(),
 });
 
 export type DowsingConfig = z.infer<typeof dowsingConfigSchema>;
