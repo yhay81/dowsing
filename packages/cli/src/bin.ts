@@ -6,6 +6,8 @@ import { TOOL_VERSION } from "./version.js";
 import { runWhy } from "./why.js";
 import { runHealth, runKnowledge } from "./knowledge.js";
 import { runCheck, runDiff } from "./ci.js";
+import { runImpact } from "./impact.js";
+import { runBacktestCommand } from "./backtest.js";
 import { AGENT_NOTES } from "./agent-help.js";
 import { runInit } from "./init.js";
 
@@ -194,6 +196,77 @@ Examples:
   .action(runWhy);
 
 program
+  .command("impact")
+  .description(
+    "Symbol-level blast radius of a file: which export carries the reach, before you edit it",
+  )
+  .argument("<paths...>", "File path(s) to inspect")
+  .option("--cwd <path>", "Directory to analyse", ".")
+  .option(
+    "--top <n>",
+    "Number of export rows to display (JSON is always complete)",
+    "20",
+  )
+  .option("--json", "Write JSON to stdout", false)
+  .addHelpText(
+    "after",
+    `
+For each export of the file: how many files import that name (and how many of
+those type-only, i.e. compile-time exposure only), which barrels re-export it
+(a re-exporting file also counts as an importer of that name — the two columns
+overlap, do not add them), plus namespace (import * as ns) importers that may
+reach any export. This is the exposure IF you change the file — an
+observation, not a prediction of whether it will be changed. Resolution is
+static: tsconfig path aliases, dynamic imports, and \`import x = require()\`
+are not followed, and the unresolved count is printed.
+
+Run \`dowsing analyze\` first to add co-change context (which files usually
+change together with this one) from the cached report.
+
+Examples:
+  $ dowsing impact src/core/config.ts
+  $ dowsing impact packages/ui/src/index.ts --json`,
+  )
+  .action(runImpact);
+
+program
+  .command("backtest")
+  .description(
+    "Measure the co-change warning's precision on THIS repository's history, before you opt in",
+  )
+  .argument("[dir]", "Directory to analyse", ".")
+  .option(
+    "--replay <n>",
+    "Change units to replay from the end of history",
+    "1000",
+  )
+  .option("--follow-up <n>", "Follow-up window in change units", "20")
+  .option("--min-confidence <n>", "Warning threshold override (default 0.75)")
+  .option("--min-shared <n>", "Warning threshold override (default 8)")
+  .option(...windowOption)
+  .option(...sinceOption)
+  .option(...untilOption)
+  .option("--json", "Write JSON to stdout", false)
+  .option(...configOption)
+  .addHelpText(
+    "after",
+    `
+Replays your history through the exact warning-selection logic dowsing diff
+--co-change uses: at each change unit, fires the warnings that would have
+been shown, then checks whether the same author edited the flagged partner
+file within the follow-up window — against matched cold controls.
+
+The pre-registered 8-repository study failed its bar at a median ratio of
+1.26x (docs/12), but the spread was wide (0.68x to 3.45x). This command
+answers the only question that matters for opting in: what is the ratio HERE?
+
+Examples:
+  $ dowsing backtest
+  $ dowsing backtest --min-confidence 0.6 --min-shared 5 --json`,
+  )
+  .action(runBacktestCommand);
+
+program
   .command("report")
   .description("Generate a single self-contained HTML report you can share")
   .argument("[dir]", "Directory to analyse", ".")
@@ -273,7 +346,7 @@ Examples:
 program
   .command("diff")
   .description(
-    "Assess the changes since base (for PRs): the risk of what was touched, and how complexity actually moved",
+    "Assess the changes since base (for PRs): missed co-change twins, the risk of what was touched, and how complexity actually moved",
   )
   .argument(
     "<base>",
@@ -281,6 +354,11 @@ program
   )
   .option("--cwd <path>", "Directory to analyse", ".")
   .option("--head <ref>", "Comparison target (default: HEAD)")
+  .option(
+    "--co-change",
+    "Opt in to missed co-change twin warnings (default off — the pre-registered usefulness study failed; see docs/12)",
+    false,
+  )
   .option(...windowOption)
   .option(...sinceOption)
   .option("--markdown", "Write PR-comment Markdown to stdout", false)
@@ -292,6 +370,18 @@ program
   .addHelpText(
     "after",
     `
+missedCoChanges (opt-in via --co-change or diff.coChange in dowsing.config.ts)
+lists up to 3 files that historically changed in the same commit as a file
+this diff touches but were left untouched — including pairs with no import
+between them — each with its shared-commit count and receipt commit hashes.
+Advisory only: it never affects the exit code, and it is silent when nothing
+is missed. It is OFF by default because the pre-registered usefulness study
+came back negative: across 8 repositories, warned pairs received a corrective
+partner edit only ~1.26x more often than matched controls (docs/12 has the
+full numbers). The warnings remain available as historical facts you can
+check — questions, not instructions. Intentionally diverging pairs go in
+diff.ignoreCoChangePairs and are never flagged again.
+
 Complexity is re-measured at both base and head, so it does not matter who made
 the change. The point is to show whether a refactor helped as a measurement
 rather than a prediction.

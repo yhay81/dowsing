@@ -38,13 +38,13 @@ dowsing check          # → 什么都不检查，总是成功
 
 ### 可用的阈值
 
-| 选项                        | 含义                    |
-| --------------------------- | ----------------------- |
-| `--min-file-health <n>`     | 文件 health 下限        |
-| `--min-package-health <n>`  | 包 health 下限          |
-| `--max-hotspot <n>`         | hotspot 分数上限（0–1） |
-| `--min-bus-factor <n>`      | 包 bus factor 下限      |
-| `--max-hidden-coupling <n>` | 隐藏耦合数量上限        |
+| 选项                        | 含义                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| `--min-file-health <n>`     | 文件 health 下限                                                                       |
+| `--min-package-health <n>`  | 包 health 下限                                                                         |
+| `--max-hotspot <n>`         | 旧合成 hotspot 分数的上限（0–1）——[已降级的指标](/zh/metrics/validation)，为延续性保留 |
+| `--min-bus-factor <n>`      | 包 bus factor 下限                                                                     |
+| `--max-hidden-coupling <n>` | 隐藏耦合数量上限                                                                       |
 
 违规会连同原因一起显示。
 
@@ -60,15 +60,28 @@ dowsing check          # → 什么都不检查，总是成功
 ## PR 的风险评估
 
 ```bash
-dowsing diff origin/main --markdown
+dowsing diff origin/main --co-change --markdown
 ```
 
-以 Markdown 报告这个 PR **踩到了什么样的高风险区域**。
+以 Markdown 报告**这个 PR 可能漏掉了什么、以及它踩到了什么样的高风险区域**。共变更双子警告（用 `--co-change` 选择启用）排在最前——当 PR 修改的文件有历史共变更伙伴未被触及时，每条警告都附上共享提交数与让它可以核实的证据提交：
 
 ```markdown
 ## dowsing — 风险评估
 
 `origin/main...HEAD`: 21 个文件变更，其中 16 个被分析，涉及 4 个包
+
+### 🔗 通常与这些文件一起改动、但本 PR 未触及
+
+历史，而非判定：每一行都是一个附带支撑提交的可证伪主张。若某个配对
+是刻意分开演化的，把它加进 `dowsing.config.ts` 的
+`diff.ignoreCoChangePairs`，它就再也不会被标记。
+
+- 本 PR 修改了 `admin-web/src/lib/server-api.ts`，却没有修改
+  `customer-web/src/lib/server-api.ts`——在 `admin-web/src/lib/server-api.ts`
+  最近 45 次有效变更中，有 **41 次**两者在同一提交中一起变动（91%）。
+  两个包之间**没有依赖边**——除了历史，没有任何东西连接它们。
+  最近几次：`3f21ab90`（2026-05-02）、`b7c44e12`（2026-04-19）、
+  `91d0f3aa`（2026-03-30）。它未必需要修改——值得看一眼。
 
 > **它触及了 7 个 hotspot。** 这些地方改动频繁且复杂——请重点评审。
 
@@ -83,8 +96,10 @@ dowsing diff origin/main --markdown
 | @acme/admin-web | **@acme/customer-web** |    33% |     91 |
 ```
 
+双子警告只是建议性的，且默认关闭：[事前登记的有用性研究](/zh/metrics/validation)测得其信号仅为对照组的约 1.26 倍、未达合格线，因此需要选择启用。每次运行至多三条，没有遗漏时不出现，且从不影响退出码——`diff` 是评论，`check` 才是门禁。
+
 ::: tip 它不判断修改是否正确
-dowsing 不是 linter。它从不说「这个修改是错的」。它呈现你踩到的地方的风险，请你确认。即便某个常见的共变更伙伴这次没被触及，它也会补上「这不一定需要修改」——因为相关不等于因果。
+dowsing 不是 linter。它从不说「这个修改是错的」。它呈现历史对你踩到之处的了解，请你确认。即便某个常见的共变更伙伴这次没被触及，它也会补上「这不一定需要修改」——共变更警告是一个历史事实，不是被检出的错误。
 :::
 
 ## GitHub Code Scanning (SARIF)
@@ -104,7 +119,7 @@ dowsing check --sarif dowsing.sarif
 
 SARIF 输出仅限于 **findings（多个指标重叠之处）与阈值违规**。
 
-把每一个坏味道都列成告警会产生数千条，并且背叛这个工具存在的全部意义——给你一个优先级。dowsing 不是静态分析 linter 的替代品。
+把每一个坏味道都列成告警会产生数千条——正是 dowsing 想避免的噪声。它只提出多个指标重叠的少数几处，附上证据，其余保持沉默。dowsing 不是静态分析 linter 的替代品。
 
 分析条件（时间窗口、排除计数、是否浅克隆）保留在 `properties` 中，所以你随时可以知道结果基于什么。
 

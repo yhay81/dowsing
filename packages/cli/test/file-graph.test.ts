@@ -53,6 +53,9 @@ function file(
     commentLines: 1,
     blankLines: 1,
     imports,
+    importBindings: [],
+    exports: [],
+    exportStars: [],
     parseErrors: 0,
   };
 }

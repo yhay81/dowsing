@@ -36,6 +36,9 @@ function file(path: string, overrides: Partial<ScannedFile> = {}): ScannedFile {
     cognitive: { total: 0, max: 0 },
     functions: [],
     imports: [],
+    importBindings: [],
+    exports: [],
+    exportStars: [],
     parseErrors: 0,
     ...overrides,
   };

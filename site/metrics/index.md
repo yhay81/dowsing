@@ -10,7 +10,11 @@ Nothing about how dowsing scores your code is hidden. This page is the complete 
 They are grounded in the literature, but none of them is guaranteed to fit your repository. All are configurable.
 :::
 
-## Hotspot
+## Hotspot (legacy composite)
+
+::: warning Demoted after failing its own harness
+This formula lost to plain change frequency on budget-efficiency in the [pre-registered falsification run](./validation). The CLI table is ordered by change frequency; the score survives in the JSON and as a trailing continuity column. It stays published here because publishing the formulas — including the failed ones — is the point.
+:::
 
 ```
 change_frequency(f) = commits in the window that changed f (after removing merges/bots/format-only)
@@ -28,6 +32,36 @@ Aggregation to packages is reported both ways.
 hotspot_sum(pkg)          = Σ hotspot_score(f)
 hotspot_loc_weighted(pkg) = Σ(hotspot_score(f) × loc(f)) / Σ loc(f)
 ```
+
+## Change pattern (decomposed)
+
+What replaced the composite. **No composite score, no weights**: every metric is a plain count, share, or median with units, emitted independently in `files[].changePattern` and judged against the repository's own baseline in `changeContext` — by you or your agent.
+
+Time is repository-intrinsic: the window is the last 1000 qualifying change units by default (`--window`), and the metrics use the commit sequence as the clock, never the calendar. Calendar windowing (`--since` / `--until`) exists for date-anchored questions; the metric definitions are identical in both modes.
+
+| Field                  | Definition                                                                                             | Reads as                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `activeDeciles`        | of the window's commit sequence split into ten equal slices, slices containing ≥ 1 commit to this file | 10/10 = it never settles; 1–2/10 with many commits = one burst           |
+| `recencyIndex`         | qualifying change units since the file's last change (0 = newest commit)                               | intrinsic recency; grows as the repo moves on, not as the calendar turns |
+| `coChangedFilesMedian` | median count of other files in the same commit, over the file's non-large commits                      | vs `repoCoChangedFilesMedian` (≈ 1): high = editing it drags others in   |
+| `partnerPackages`      | distinct other packages among co-changed files                                                         | many = the file sits across concerns                                     |
+| `crossPackageShare`    | share of non-large commits that also touch another package                                             | high = its package boundary does not contain the change                  |
+| `largeCommitShare`     | share of the file's commits that were large changesets (excluded from the medians)                     | high = thin evidence for the other numbers                               |
+
+Exclusions are identical to churn, and the co-change fields additionally skip large changesets, mirroring the coupling policy. These are **observations of the current window, not stable traits, and not forecasts** — measured as standalone predictors they beat neither churn nor persistence ([the record](./validation)).
+
+## Symbol-level blast radius
+
+`dowsing impact` reports exact static counts, per export of a file:
+
+| Count               | Definition                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `importers`         | files importing that name (a file re-exporting it via `export {x} from` also counts — overlapping, never sum) |
+| `typeOnlyImporters` | importers referencing it only in type position — compile-time exposure, no runtime blast                      |
+| `reExportedBy`      | barrels carrying the name onward                                                                              |
+| namespace importers | `import * as ns` (and `export * as ns from`) — blanket references that may reach any export                   |
+
+An export with no static reference route is "no static importer found", deliberately not "unused": tsconfig path aliases, dynamic imports, `import x = require()`, and external consumers are invisible to static resolution, and the repo-wide unresolved-import count is printed alongside. These are exact counts needing no statistical validation — but they are the exposure **if** the file changes, never a likelihood that it will.
 
 ## Complexity
 
@@ -75,6 +109,16 @@ Coupling is classified against the package dependency graph.
 | `obvious`       | There is a dependency, so co-change is expected                         |
 
 The dependency graph carries **both** the declared dependencies from package.json and the actual imports extracted by oxc.
+
+## Co-change twin warnings (`dowsing diff`)
+
+A warning fires when the diff changes file A but not B, and historically:
+
+```
+confidence(A⇒B) = |A∩B| / |A| ≥ 0.6    and    |A∩B| ≥ 5
+```
+
+Both thresholds are configurable under `diff.coChange`. Candidates are dropped when B does not exist at head (deleted files are unverifiable) or when the pair is listed in `diff.ignoreCoChangePairs`. At most three warnings per run, each carrying `shared` / `revisions` / `confidence` and three receipt commit hashes — a falsifiable claim, not a judgement. The "no dependency edge" tag is asserted only from the package-level classification above, because file-level import resolution misses tsconfig aliases. Whether these warnings correspond to real missed edits is unmeasured; see [the validation page](./validation).
 
 ## Churn verification
 

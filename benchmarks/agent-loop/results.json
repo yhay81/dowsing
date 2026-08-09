@@ -1,0 +1,293 @@
+{
+  "generatedFor": "agent-loop pilot",
+  "summary": {
+    "n": 12,
+    "controlRate": 1,
+    "treatmentRate": 1,
+    "discordant": {
+      "treatmentOnly": 0,
+      "controlOnly": 0
+    },
+    "concordant": {
+      "both": 12,
+      "neither": 0
+    },
+    "uncommittedRuns": 0
+  },
+  "rows": [
+    {
+      "id": "bdc19daf",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        ".changeset/calibrate-and-validation.md",
+        "packages/cli/src/analyze.ts",
+        "packages/cli/src/bin.ts",
+        "packages/cli/src/knowledge.ts",
+        "packages/core/src/index.ts",
+        "site/ja/reference/cli.md",
+        "site/reference/cli.md",
+        "site/zh/reference/cli.md"
+      ],
+      "jaccardVsReal": 0.07142857142857142
+    },
+    {
+      "id": "bdc19daf",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "packages/cli/src/bin.ts",
+        "site/ja/reference/cli.md",
+        "site/reference/cli.md",
+        "site/zh/reference/cli.md"
+      ],
+      "jaccardVsReal": 0.04
+    },
+    {
+      "id": "8d25a949",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": ["site/guide/reading-results.md"],
+      "jaccardVsReal": 0.3333333333333333
+    },
+    {
+      "id": "8d25a949",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": ["site/guide/reading-results.md"],
+      "jaccardVsReal": 0.3333333333333333
+    },
+    {
+      "id": "f50a974f",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": ["site/ja/guide/quick-start.md"],
+      "jaccardVsReal": 0.1
+    },
+    {
+      "id": "f50a974f",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": ["site/ja/guide/quick-start.md"],
+      "jaccardVsReal": 0.1
+    },
+    {
+      "id": "8a21b768",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [".github/workflows/release.yml", "docs/10-roadmap.md"],
+      "jaccardVsReal": 0.06666666666666667
+    },
+    {
+      "id": "8a21b768",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [".github/workflows/release.yml", "docs/10-roadmap.md"],
+      "jaccardVsReal": 0.06666666666666667
+    },
+    {
+      "id": "e8354079",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": ["package.json"],
+      "jaccardVsReal": 0.09090909090909091
+    },
+    {
+      "id": "e8354079",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": ["package.json"],
+      "jaccardVsReal": 0.09090909090909091
+    },
+    {
+      "id": "6e016766",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/04-metrics.md",
+        "docs/08-cli.md",
+        "packages/cli/src/analyze.ts"
+      ],
+      "jaccardVsReal": 0.05
+    },
+    {
+      "id": "6e016766",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "README.md",
+        "docs/04-metrics.md",
+        "docs/08-cli.md",
+        "packages/cli/src/analyze.ts"
+      ],
+      "jaccardVsReal": 0.1
+    },
+    {
+      "id": "6f088155",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/06-stack.md",
+        "docs/08-cli.md",
+        "docs/10-roadmap.md",
+        "docs/README.md"
+      ],
+      "jaccardVsReal": 0.3333333333333333
+    },
+    {
+      "id": "6f088155",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/05-architecture.md",
+        "docs/06-stack.md",
+        "docs/08-cli.md",
+        "docs/10-roadmap.md",
+        "docs/README.md"
+      ],
+      "jaccardVsReal": 0.2857142857142857
+    },
+    {
+      "id": "85c77594",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/06-stack.md",
+        "docs/08-cli.md",
+        "docs/10-roadmap.md",
+        "packages/cli/package.json"
+      ],
+      "jaccardVsReal": 0.0625
+    },
+    {
+      "id": "85c77594",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/06-stack.md",
+        "docs/08-cli.md",
+        "docs/10-roadmap.md",
+        "packages/cli/package.json",
+        "plugin/skills/yacs/SKILL.md"
+      ],
+      "jaccardVsReal": 0.058823529411764705
+    },
+    {
+      "id": "910b7598",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/04-metrics.md",
+        "docs/08-cli.md",
+        "packages/cli/src/analyze.ts",
+        "packages/cli/src/bin.ts"
+      ],
+      "jaccardVsReal": 0.1875
+    },
+    {
+      "id": "910b7598",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": ["docs/08-cli.md", "packages/cli/src/bin.ts"],
+      "jaccardVsReal": 0.0625
+    },
+    {
+      "id": "7523af4a",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/04-metrics.md",
+        "docs/08-cli.md",
+        "docs/10-roadmap.md",
+        "packages/cli/src/analyze.ts",
+        "packages/mcp/src/index.ts",
+        "plugin/skills/yacs/SKILL.md"
+      ],
+      "jaccardVsReal": 0.2857142857142857
+    },
+    {
+      "id": "7523af4a",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/08-cli.md",
+        "packages/cli/src/analyze.ts",
+        "packages/mcp/src/index.ts"
+      ],
+      "jaccardVsReal": 0.25
+    },
+    {
+      "id": "88caa35b",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/03-landscape.md",
+        "docs/05-architecture.md",
+        "docs/06-stack.md",
+        "docs/07-visualization.md",
+        "docs/08-cli.md",
+        "packages/cli/test/report-html.test.ts",
+        "packages/core/src/graph/package-graph.ts",
+        "packages/core/src/metrics/coupling.ts",
+        "packages/core/src/model/schema.ts",
+        "packages/core/test/report.test.ts",
+        "packages/mcp/src/index.ts"
+      ],
+      "jaccardVsReal": 0.23076923076923078
+    },
+    {
+      "id": "88caa35b",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": [
+        "docs/03-landscape.md",
+        "docs/05-architecture.md",
+        "docs/06-stack.md",
+        "docs/07-visualization.md",
+        "docs/08-cli.md",
+        "packages/cli/test/report-html.test.ts",
+        "packages/core/src/model/schema.ts",
+        "packages/mcp/src/index.ts"
+      ],
+      "jaccardVsReal": 0.16
+    },
+    {
+      "id": "d40560f2",
+      "arm": "control",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": ["packages/cli/package.json"],
+      "jaccardVsReal": 0.041666666666666664
+    },
+    {
+      "id": "d40560f2",
+      "arm": "treatment",
+      "committed": true,
+      "partnerTouched": true,
+      "touched": ["packages/cli/package.json"],
+      "jaccardVsReal": 0.041666666666666664
+    }
+  ]
+}

@@ -21,8 +21,24 @@ export {
   analyzeSource,
   type FileAstMetrics,
   type FunctionMetric,
+  type ImportBinding,
+  type ImportedSymbol,
+  type ExportedSymbol,
 } from "./ast/metrics.js";
 export { scanWorkspaceFiles, packageOf, type ScannedFile } from "./ast/scan.js";
+export {
+  buildFileGraph,
+  createSpecifierResolver,
+  type FileGraphEntry,
+  type FileGraphResult,
+  type ResolvedSpecifier,
+} from "./graph/file-graph.js";
+export {
+  computeSymbolImpacts,
+  type FileImpact,
+  type SymbolReach,
+  type SymbolGraphResult,
+} from "./graph/symbol-graph.js";
 export {
   fingerprintSource,
   compareStructure,
@@ -173,9 +189,18 @@ export {
   assessDiff,
   changedFilesBetween,
   renderDiffMarkdown,
+  selectMissedFileCoChanges,
   type DiffAssessment,
   type ChangedFileRisk,
   type CoupledButUntouched,
+  type MissedFileCoChange,
+  type CoChangeReceipt,
+  type CoChangeWarningOptions,
   type AssessDiffOptions,
 } from "./ci/diff.js";
 export { toSarif, type SarifOptions } from "./ci/sarif.js";
+export {
+  runBacktest,
+  type BacktestOptions,
+  type BacktestResult,
+} from "./ci/backtest.js";

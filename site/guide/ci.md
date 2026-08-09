@@ -38,13 +38,13 @@ That is deliberate. **A gate that turns the repository red on day one does not g
 
 ### Available thresholds
 
-| Option                      | Meaning                          |
-| --------------------------- | -------------------------------- |
-| `--min-file-health <n>`     | Floor for file health            |
-| `--min-package-health <n>`  | Floor for package health         |
-| `--max-hotspot <n>`         | Ceiling for hotspot score (0–1)  |
-| `--min-bus-factor <n>`      | Floor for package bus factor     |
-| `--max-hidden-coupling <n>` | Ceiling on hidden coupling count |
+| Option                      | Meaning                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `--min-file-health <n>`     | Floor for file health                                                                                               |
+| `--min-package-health <n>`  | Floor for package health                                                                                            |
+| `--max-hotspot <n>`         | Ceiling for the legacy composite hotspot score (0–1) — a [demoted metric](/metrics/validation), kept for continuity |
+| `--min-bus-factor <n>`      | Floor for package bus factor                                                                                        |
+| `--max-hidden-coupling <n>` | Ceiling on hidden coupling count                                                                                    |
 
 Violations come with the reason attached.
 
@@ -60,15 +60,30 @@ Violations come with the reason attached.
 ## Risk assessment for a PR
 
 ```bash
-dowsing diff origin/main --markdown
+dowsing diff origin/main --co-change --markdown
 ```
 
-Reports, in Markdown, **what kind of risky ground this PR touched**.
+Reports, in Markdown, **what kind of risky ground the PR stepped on — and, when you opt in with `--co-change`, what it may have left untouched**. With the flag (or a `diff.coChange` block in `dowsing.config.ts`) the co-change twin warnings come first — when the PR edits a file whose historical co-change partner was not touched, each warning carries the shared-commit counts and the receipt commits that make it checkable:
 
 ```markdown
 ## dowsing — risk assessment
 
 `origin/main...HEAD`: 21 files changed, 16 analysed across 4 packages
+
+### 🔗 Files that usually change together with these — untouched in this PR
+
+History, not judgement: each row is a falsifiable claim with the commits
+that back it. If a pair is intentionally diverging, add it to
+`diff.ignoreCoChangePairs` in `dowsing.config.ts` and it will never be
+flagged again.
+
+- This PR edits `admin-web/src/lib/server-api.ts` but not
+  `customer-web/src/lib/server-api.ts` — in **41 of 45** recent meaningful
+  changes to `admin-web/src/lib/server-api.ts`, both changed in the same
+  commit (91%). The two packages have **no dependency edge** — nothing but
+  history connects them.
+  Last times: `3f21ab90` (2026-05-02), `b7c44e12` (2026-04-19),
+  `91d0f3aa` (2026-03-30). It may not need changing — worth a look.
 
 > **It touches 7 hotspots.** These change often and are complex — review them closely.
 
@@ -83,8 +98,10 @@ Reports, in Markdown, **what kind of risky ground this PR touched**.
 | @acme/admin-web | **@acme/customer-web** |    33% |         91 |
 ```
 
+The twin warnings are advisory only: at most three per run, absent when nothing is missed, and they never affect the exit code — `diff` is a comment, `check` is the gate. They ship off by default because dowsing's own pre-registered study found warned pairs received a corrective partner edit only about 1.26× as often as matched controls, short of the frozen pass bar of 2× and ≥ 40% ([the numbers](/metrics/validation)) — opt in for the checkable history, not for missed-edit detection.
+
 ::: tip It does not judge whether the change is correct
-dowsing is not a linter. It never says "this change is wrong". It surfaces the risk of the ground you stepped on and asks you to confirm. Even when a usual co-change partner was left untouched, it adds "this does not necessarily need changing" — because correlation is not causation.
+dowsing is not a linter. It never says "this change is wrong". It surfaces what history knows about the ground you stepped on and asks you to confirm. Even when a usual co-change partner was left untouched, it adds "it may not need changing" — a co-change warning is a historical fact, not a detected mistake.
 :::
 
 ## GitHub Code Scanning (SARIF)
@@ -104,7 +121,7 @@ dowsing check --sarif dowsing.sarif
 
 SARIF output is limited to **findings — places where several indicators overlap — and threshold violations**.
 
-Listing every smell as an alert produces thousands of entries and betrays the entire point of the tool, which is to give you a priority order. dowsing is not a replacement for a static-analysis linter.
+Listing every smell as an alert produces thousands of entries — exactly the noise dowsing exists to avoid. It surfaces the few places where several indicators overlap, with the evidence attached, and leaves the rest silent. dowsing is not a replacement for a static-analysis linter.
 
 The analysis conditions (time window, exclusion counts, whether the clone was shallow) are kept in `properties`, so you can always tell what the result was based on.
 

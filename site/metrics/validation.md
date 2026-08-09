@@ -81,6 +81,45 @@ post-mortem is
 the study survives as a continuity appendix in
 [`benchmarks/defect-prediction`](https://github.com/yhay81/dowsing/tree/main/benchmarks/defect-prediction).
 
+## The co-change twin study: measured, and it failed
+
+The pre-registered usefulness study for the co-change twin warnings in
+[`dowsing diff`](/guide/closing-the-loop) was run on 2026-08-09 (8
+repositories, two years of replayed history, matched controls; design frozen
+in [docs/12](https://github.com/yhay81/dowsing/blob/main/docs/12-rethink.md)
+before the run). The frozen pass bar was: warned pairs receive a corrective
+partner edit at **twice** the control rate and at ≥ 40% absolute, with at
+most 1 warning per 10 changes.
+
+**It did not pass.** At the original thresholds, median precision was 0.242
+vs 0.192 for controls — a ratio of **1.26×**, not 2× — and the warning rate
+blew the noise budget (0.250 per change unit vs 0.100 allowed). The one
+retro-adjustment the registration permits (thresholds raised to
+confidence ≥ 0.75 / shared ≥ 8, chosen by noise alone without looking at
+precision) brought noise within budget but left the ratio at 1.26×.
+Per-repository tables, the exact replay protocol, and every approximation are
+in docs/12; the raw results ship in
+[`benchmarks/decision-value`](https://github.com/yhay81/dowsing/tree/main/benchmarks/decision-value).
+
+The consequence, as pre-registered: the warnings are **off by default**
+(opt-in via `--co-change` or `diff.coChange`), the shipped defaults are the
+noise-passing thresholds, and this site makes no "prevents missed edits"
+claim. What each warning still is: a true, checkable historical pattern with
+its receipt commits attached — a question, not an instruction.
+
+Two follow-ups shipped the same day. **`dowsing backtest`** turns the study's
+wide per-repository spread (0.68×–3.45×) into a product mechanism: it replays
+_your_ history through the shipped selection logic and recommends opting in
+only when your own numbers clear the study's per-repository bar — run on this
+repository itself it answers "ratio 0.90 — not recommended here". And a
+pre-registered **agent-in-the-loop pilot**
+([`benchmarks/agent-loop`](https://github.com/yhay81/dowsing/tree/main/benchmarks/agent-loop),
+12 real tasks × with/without dowsing context) hit a ceiling: both arms found
+the historically co-changed partner in 12/12 tasks, and the added check step
+cost ~13% more tool calls. At that repository's scale, a thorough agent needs
+no co-change hint — whether the context helps on large repositories, where
+exhaustive sweeping saturates, remains unmeasured and unclaimed.
+
 ## What remains unproven
 
 - The decomposed metrics are **observations and exposure measures, not

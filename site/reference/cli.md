@@ -51,7 +51,7 @@ With `--json` the report goes to stdout and no file is written.
 
 ## hotspots
 
-Prints just the hotspot ranking.
+Prints the most-changed files, ordered by change frequency, with size shown as a cost column. The legacy composite `score` survives only as a trailing continuity column — the rank(freq)×rank(size) formula [failed its own falsification harness](/metrics/validation) and is not the ordering.
 
 ```bash
 dowsing hotspots [dir] --top 15
@@ -101,6 +101,29 @@ Each target can be a package name, a file path, or a directory — resolved in t
 dowsing why @acme/admin-web @acme/customer-web
 dowsing why packages/ui src/api --since "6 months ago"
 ```
+
+---
+
+## impact
+
+Symbol-level blast radius of a file — read **before** you edit it.
+
+```bash
+dowsing impact <paths...>
+dowsing impact src/core/config.ts --json
+```
+
+| Option         | Default | Description                                      |
+| -------------- | ------- | ------------------------------------------------ |
+| `--cwd <path>` | `.`     | Directory to analyse                             |
+| `--top <n>`    | 20      | Export rows to display (JSON is always complete) |
+| `--json`       | false   | Write JSON to stdout                             |
+
+For each export of the file: how many files import that name, how many of those type-only (compile-time exposure only, no runtime blast), and which barrels re-export it onward. A file that re-exports a name via `export {x} from` also counts as an importer of that name — the two columns overlap, so never add them. Namespace importers (`import * as ns`, including `export * as ns from`) are counted separately as blanket references that may reach any export.
+
+Exports with no static reference route are listed as "no static importer found" — deliberately not "unused": tsconfig path aliases, dynamic imports, `import x = require()`, and consumers outside the repository are invisible to static resolution, and the unresolved-import count is printed so the gap is visible.
+
+This is the exposure **if** you change the file — an observation for deciding how to make a change, never a prediction of whether the file will change. It rescans the current sources on every run (no cache involved); run `dowsing analyze` first to add co-change context from the git history.
 
 ---
 
@@ -190,21 +213,46 @@ Only thresholds you name explicitly are enforced. Measure where you are first, t
 
 ## diff
 
-Assesses whether changes since a base touched risky ground, and measures how complexity actually moved between the two revisions.
+Assesses the changes since a base: missed co-change twins, the risk of what was touched, and how complexity actually moved between the two revisions.
 
 ```bash
 dowsing diff <base>
 dowsing diff origin/main --markdown
 ```
 
-| Option         | Default | Description                         |
-| -------------- | ------- | ----------------------------------- |
-| `--head <ref>` | `HEAD`  | Comparison target                   |
-| `--cwd <path>` | `.`     | Directory to analyse                |
-| `--markdown`   | false   | Write PR-comment Markdown to stdout |
-| `--out <path>` | —       | Write the Markdown to a file        |
+| Option         | Default | Description                                  |
+| -------------- | ------- | -------------------------------------------- |
+| `--head <ref>` | `HEAD`  | Comparison target                            |
+| `--cwd <path>` | `.`     | Directory to analyse                         |
+| `--co-change`  | off     | Opt in to the missed co-change twin warnings |
+| `--markdown`   | false   | Write PR-comment Markdown to stdout          |
+| `--out <path>` | —       | Write the Markdown to a file                 |
 
-Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the delta is independent of who made the change. See [Measuring the effect](../guide/closing-the-loop).
+**Missed co-change twins (opt-in).** With `--co-change` (or a `diff.coChange` block in the config), when the diff edits a file whose historical co-change partner (confidence ≥ 0.75, shared commits ≥ 8 by default) was left untouched, dowsing prints up to three warnings — each with the shared-commit counts and receipt commit hashes that make the claim checkable in thirty seconds, and a "no dependency edge" tag when the package-level coupling is hidden. Advisory only: silent when nothing is missed, never affecting the exit code; files deleted at head are never suggested; a pair that intentionally diverges goes in `diff.ignoreCoChangePairs` and is never flagged again.
+
+They are off by default because the [pre-registered usefulness study failed](/metrics/validation): warned pairs received a corrective partner edit only ~1.26× more often than matched controls, short of the frozen 2× bar, and the original thresholds blew the noise budget (which is also why the defaults are now 0.75 / 8 — the noise-passing values). Each warning remains a true, checkable historical pattern — a question backed by receipts, never proof of a missed edit. **Before opting in, run [`dowsing backtest`](#backtest)** — the study's spread was wide (0.68× to 3.45× per repository), and the only ratio that matters is the one on your history.
+
+**Measured complexity.** Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the delta is independent of who made the change. See [Measuring the effect](../guide/closing-the-loop).
+
+---
+
+## backtest
+
+Measures the co-change warning's precision on **this repository's own history**, so the opt-in decision is made on your data, not on the 8-repository median.
+
+```bash
+dowsing backtest
+dowsing backtest --min-confidence 0.6 --min-shared 5 --json
+```
+
+| Option                 | Default | Description                                    |
+| ---------------------- | ------- | ---------------------------------------------- |
+| `--replay <n>`         | 1000    | Change units to replay from the end of history |
+| `--follow-up <n>`      | 20      | Follow-up window in change units               |
+| `--min-confidence <n>` | 0.75    | Warning threshold override                     |
+| `--min-shared <n>`     | 8       | Warning threshold override                     |
+
+It replays your history through the exact selection logic `diff --co-change` uses: at each change unit it fires the warnings that would have been shown, then checks whether the same author edited the flagged partner within the follow-up window — against matched cold controls. The verdict is a heuristic (the study's per-repository bar: ratio ≥ 2 and precision ≥ 0.4, with at least 20 fire points); it recommends opting in only when your own history clears it. Simplifications vs the published study (no partner-liveness check; simplified control matching) are documented in the source and bias the result against the warning, not for it.
 
 ---
 
@@ -221,6 +269,11 @@ export default defineConfig({
   coupling: { minDegree: 0.3, minShared: 5 },
   health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },
   check: { minFileHealth: 4, maxHiddenCoupling: 0 },
+  diff: {
+    coChange: { minConfidence: 0.6, minShared: 5, limit: 3 },
+    // Pairs that intentionally diverge — never flagged again
+    ignoreCoChangePairs: [["admin/src/api.ts", "customer/src/api.ts"]],
+  },
 });
 ```
 

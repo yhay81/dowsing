@@ -68,6 +68,41 @@ node benchmarks/decision-value/run.mjs       # 完整评测
 该研究作为延续性附录保留在
 [`benchmarks/defect-prediction`](https://github.com/yhay81/dowsing/tree/main/benchmarks/defect-prediction)。
 
+## 共变更双子研究：测了，而且不合格
+
+针对 [`dowsing diff`](/zh/guide/closing-the-loop) 共变更双子警告的事前
+登记有用性研究已于 2026-08-09 实施（8 个仓库、重放两年历史、匹配对照组；
+设计在运行前冻结于
+[docs/12](https://github.com/yhay81/dowsing/blob/main/docs/12-rethink.md)）。
+冻结的合格线是：被警告的配对收到伙伴侧修正编辑的频率达到对照组的
+**两倍**、绝对值 ≥ 40%，且每 10 次变更至多 1 条警告。
+
+**它没有通过。** 在原有阈值下，precision 的中位数为 0.242，对照组为
+0.192——比值是 **1.26×**，不是 2×——并且警告率超出了噪声预算（每变更
+单位 0.250，允许 0.100）。登记所允许的唯一一次追溯调整（阈值提高到
+confidence ≥ 0.75 / shared ≥ 8，仅按噪声选择、未看 precision）把噪声
+压回了预算之内，但比值仍停在 1.26×。分仓库的表格、精确的重放协议与
+全部近似都在 docs/12；原始结果随
+[`benchmarks/decision-value`](https://github.com/yhay81/dowsing/tree/main/benchmarks/decision-value)
+一起发布。
+
+后果，按事前登记执行：警告**默认关闭**（用 `--co-change` 或
+`diff.coChange` 选择启用），出货的默认阈值是通过噪声预算的那组值，
+本站不做任何「防止编辑漏改」的主张。每条警告仍然是什么：一个真实、
+可核查、附带证据提交的历史模式——一个问题，不是指令。
+
+同一天出货了两个后续。**`dowsing backtest`** 把研究中很宽的分仓库
+散布（0.68×–3.45×）变成了产品机制：它用出货的选择逻辑重放*你的*
+历史，只有当你自己的数字越过研究的分仓库合格线时才建议选择启用——
+在本仓库自己身上运行，它的回答是「比值 0.90——不建议在此启用」。
+另外，一个事前登记的**代理在环试点**
+（[`benchmarks/agent-loop`](https://github.com/yhay81/dowsing/tree/main/benchmarks/agent-loop)，
+12 个真实任务 × 有/无 dowsing 上下文）撞到了天花板：两个实验臂都在
+12/12 的任务中找到了历史上共变更的伙伴文件，而增加的检查步骤让工具
+调用多了约 13%。在那个仓库的规模上，一个彻底的代理不需要共变更提示
+——在穷尽式排查会饱和的大规模仓库上，这份上下文是否有帮助，仍未
+测量、也不做主张。
+
 ## 尚未证明的事
 
 - 分解指标是"**当前窗口的观测与暴露度量，而非预测**"——这一点现在已被

@@ -51,7 +51,7 @@ dowsing analyze [dir]
 
 ## hotspots
 
-只打印 hotspot 排名。
+打印改动最频繁的文件，按变更频率排序，体积作为成本列显示。旧的合成 `score` 只作为末尾的延续性列保留——rank(freq)×rank(size) 这个公式[在自家的证伪评测中败北](/zh/metrics/validation)，它不是排序依据。
 
 ```bash
 dowsing hotspots [dir] --top 15
@@ -91,16 +91,39 @@ dowsing why <a> <b>
 
 每个对象可以是包名、文件路径或目录——按这个顺序解析（包名 → 精确路径 → 前缀匹配）。
 
-```bash
-dowsing why @acme/admin-web @acme/customer-web
-dowsing why packages/ui src/api --since "6 months ago"
-```
-
 | 选项            | 默认值 | 说明             |
 | --------------- | ------ | ---------------- |
 | `--cwd <path>`  | `.`    | 要分析的目录     |
 | `--top <n>`     | 10     | 显示的文件对数量 |
 | `--commits <n>` | 10     | 代表性提交数量   |
+
+```bash
+dowsing why @acme/admin-web @acme/customer-web
+dowsing why packages/ui src/api --since "6 months ago"
+```
+
+---
+
+## impact
+
+一个文件的符号级爆炸半径——在动手编辑**之前**读。
+
+```bash
+dowsing impact <paths...>
+dowsing impact src/core/config.ts --json
+```
+
+| 选项           | 默认值 | 说明                                |
+| -------------- | ------ | ----------------------------------- |
+| `--cwd <path>` | `.`    | 要分析的目录                        |
+| `--top <n>`    | 20     | 显示的 export 行数（JSON 始终完整） |
+| `--json`       | false  | 将 JSON 写到标准输出                |
+
+对文件的每个 export：有多少文件导入这个名字、其中多少是仅类型导入（只有编译期暴露、没有运行时波及）、哪些 barrel 把它继续转发出去。通过 `export {x} from` 转发某个名字的文件，同时也被计为该名字的导入方——两列相互重叠，因此绝不要把它们相加。命名空间导入方（`import * as ns`，包括 `export * as ns from`）被单独统计为整体引用，可能触达任何一个 export。
+
+没有静态引用路径的 export 会被列为「未找到静态导入方」——刻意不写「未使用」：tsconfig 路径别名、动态导入、`import x = require()`，以及仓库之外的使用者，静态解析都看不见；未能解析的导入数量会被打印出来，让这个盲区保持可见。
+
+这是「**如果**你改动这个文件」会有的暴露面——一个帮你决定怎么改的观测值，绝不是这个文件会不会被改的预测。它每次运行都重新扫描当前源码（不经过缓存）；先运行 `dowsing analyze`，可以补上来自 git 历史的共变更上下文。
 
 ---
 
@@ -189,7 +212,7 @@ dowsing check [dir] --min-file-health 3
 
 ## diff
 
-评估自某个基线以来的改动是否踩到了高风险区域，并实测两个版本之间复杂度实际的变化。
+评估自某个基线以来的改动：遗漏的共变更双子、被触及位置的风险，以及两个版本之间复杂度实际的变化。
 
 ```bash
 dowsing diff <base>
@@ -200,10 +223,35 @@ dowsing diff origin/main --markdown
 | -------------- | ------ | -------------------------------------- |
 | `--head <ref>` | `HEAD` | 比较目标                               |
 | `--cwd <path>` | `.`    | 要分析的目录                           |
+| `--co-change`  | 关闭   | 选择启用「遗漏的共变更双子」警告       |
 | `--markdown`   | false  | 把 PR 评论用的 Markdown 输出到标准输出 |
 | `--out <path>` | —      | 把 Markdown 写入文件                   |
 
-每个变更的 `.ts` / `.tsx` 都会在两个版本上分别读取并重新解析，因此这个差值与谁改的无关。参见[实测改善效果](../guide/closing-the-loop)。
+**遗漏的共变更双子（可选启用）。** 加上 `--co-change`（或在配置里写一个 `diff.coChange` 块）后，当 diff 修改了某个文件，而它在历史上的共变更伙伴（默认 confidence ≥ 0.75、共享提交 ≥ 8）没有被触及时，dowsing 会打印至多三条警告——每条都附上共享提交数与证据提交哈希，让这个主张能在三十秒内被核实；当包级耦合是隐藏耦合时，还会带上「无依赖边」标签。只是建议性的：没有遗漏时保持沉默、从不影响退出码；在 head 已被删除的文件绝不会被提示；刻意分开演化的配对写进 `diff.ignoreCoChangePairs` 后就再也不会被标记。
+
+它们默认关闭，因为[事前登记的有用性研究不合格](/zh/metrics/validation)：被警告的配对随后收到伙伴侧修正编辑的频率，只有匹配对照组的约 1.26 倍，达不到冻结的 2 倍合格线；而且原有阈值超出了噪声预算（这也是默认值如今是 0.75 / 8——通过噪声预算的那组值——的原因）。每条警告依然是一个真实、可核查的历史模式——一个附带证据的问题，绝不是编辑遗漏的证明。**在选择启用之前，先运行 [`dowsing backtest`](#backtest)**——该研究在各仓库之间的散布很宽（每仓库 0.68× 到 3.45×），而唯一要紧的比值，是你自己历史上的那一个。
+
+**复杂度实测。** 每个变更的 `.ts` / `.tsx` 都会在两个版本上分别读取并重新解析，因此这个差值与谁改的无关。参见[实测改善效果](../guide/closing-the-loop)。
+
+---
+
+## backtest
+
+在**这个仓库自己的历史**上测量共变更警告的 precision，让选择启用与否的决定基于你的数据，而不是 8 个仓库的中位数。
+
+```bash
+dowsing backtest
+dowsing backtest --min-confidence 0.6 --min-shared 5 --json
+```
+
+| 选项                   | 默认值 | 说明                       |
+| ---------------------- | ------ | -------------------------- |
+| `--replay <n>`         | 1000   | 从历史末尾重放的变更单位数 |
+| `--follow-up <n>`      | 20     | 以变更单位计的跟进窗口     |
+| `--min-confidence <n>` | 0.75   | 警告阈值覆盖               |
+| `--min-shared <n>`     | 8      | 警告阈值覆盖               |
+
+它用 `diff --co-change` 所用的同一套选择逻辑重放你的历史：在每个变更单位上触发当时本应显示的警告，然后检查同一作者是否在跟进窗口内编辑了被点名的伙伴文件——并与匹配的 cold 对照组对比。判定是一个启发式（沿用研究的分仓库合格线：比值 ≥ 2 且 precision ≥ 0.4，且至少 20 个触发点）；只有当你自己的历史越过这条线时，它才会建议选择启用。相对已发表研究的简化（没有伙伴存活检查；简化的对照匹配）都写在源码里，而且其偏向是对警告不利，而不是有利。
 
 ---
 
@@ -220,6 +268,11 @@ export default defineConfig({
   coupling: { minDegree: 0.3, minShared: 5 },
   health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },
   check: { minFileHealth: 4, maxHiddenCoupling: 0 },
+  diff: {
+    coChange: { minConfidence: 0.6, minShared: 5, limit: 3 },
+    // 刻意分开演化的配对——不再被标记
+    ignoreCoChangePairs: [["admin/src/api.ts", "customer/src/api.ts"]],
+  },
 });
 ```
 

@@ -6,8 +6,10 @@ import { join } from "node:path";
 import { evaluateGate } from "../src/core/ci/gate.js";
 import { toSarif } from "../src/core/ci/sarif.js";
 import {
+  changedFilesBetween,
   measureComplexityDelta,
   renderDiffMarkdown,
+  selectMissedFileCoChanges,
 } from "../src/core/ci/diff.js";
 import type { DowsingReport } from "../src/core/model/schema.js";
 
@@ -313,8 +315,10 @@ describe("renderDiffMarkdown", () => {
       ],
       touchedPackages: ["@x/a"],
       missingCoupled: [],
+      missedCoChanges: [],
       hotspotTouches: 1,
       complexity: noComplexity,
+      shallowClone: false,
     });
     expect(md).toContain("It touches 1 hotspots");
     expect(md).toContain("src/a.ts");
@@ -330,8 +334,10 @@ describe("renderDiffMarkdown", () => {
       risky: [],
       touchedPackages: [],
       missingCoupled: [],
+      missedCoChanges: [],
       hotspotTouches: 0,
       complexity: noComplexity,
+      shallowClone: false,
     });
     expect(md).toContain("No analysable TypeScript files");
   });
@@ -361,12 +367,283 @@ describe("renderDiffMarkdown", () => {
           kind: "hidden",
         },
       ],
+      missedCoChanges: [],
       hotspotTouches: 0,
       complexity: noComplexity,
+      shallowClone: false,
     });
     expect(md).toContain("@x/b");
     // 断定しない表現になっている
     expect(md).toContain("they may not need changing");
+  });
+
+  it("ファイルレベルの触り忘れ候補を証拠コミット付きで出す", () => {
+    const md = renderDiffMarkdown({
+      base: "main",
+      head: "HEAD",
+      changedFiles: 1,
+      risky: [
+        {
+          path: "admin/src/api.ts",
+          hotspotScore: 0.2,
+          health: 9,
+          package: "@x/admin",
+          commits: 45,
+          changedLines: 12,
+        },
+      ],
+      touchedPackages: ["@x/admin"],
+      missingCoupled: [],
+      missedCoChanges: [
+        {
+          changed: "admin/src/api.ts",
+          untouched: "customer/src/api.ts",
+          shared: 41,
+          revisionsChanged: 45,
+          confidence: 41 / 45,
+          crossPackage: true,
+          packagePairKind: "hidden",
+          receipts: [
+            {
+              hash: "abc12345",
+              date: "2026-05-02T10:00:00+09:00",
+              subject: "sync api",
+            },
+          ],
+        },
+      ],
+      hotspotTouches: 0,
+      complexity: noComplexity,
+      shallowClone: false,
+    });
+    expect(md).toContain("customer/src/api.ts");
+    expect(md).toContain("41 of 45");
+    // 証拠コミットを必ず添える（反証可能な主張にする）
+    expect(md).toContain("abc12345");
+    // 依存辺がないことはパッケージレベルの分類でだけ主張する
+    expect(md).toContain("no dependency edge");
+    // 断定しない
+    expect(md).toContain("It may not need changing");
+    // 恒久的に黙らせる導線を示す
+    expect(md).toContain("ignoreCoChangePairs");
+  });
+
+  it("解析対象の TS がなくても共変更警告は出す（README.md ↔ README.ja.md 型）", () => {
+    const md = renderDiffMarkdown({
+      base: "main",
+      head: "HEAD",
+      changedFiles: 1,
+      risky: [],
+      touchedPackages: [],
+      missingCoupled: [],
+      missedCoChanges: [
+        {
+          changed: "README.md",
+          untouched: "README.ja.md",
+          shared: 30,
+          revisionsChanged: 34,
+          confidence: 30 / 34,
+          crossPackage: false,
+          packagePairKind: null,
+          receipts: [
+            {
+              hash: "deadbeef",
+              date: "2026-06-01T00:00:00+09:00",
+              subject: "docs",
+            },
+          ],
+        },
+      ],
+      hotspotTouches: 0,
+      complexity: noComplexity,
+      shallowClone: false,
+    });
+    // risky が空でも早期 return で警告を落とさない
+    expect(md).toContain("README.ja.md");
+    expect(md).toContain("deadbeef");
+  });
+
+  it("shallow clone では履歴由来の数値が不完全であることを注記する", () => {
+    const md = renderDiffMarkdown({
+      base: "main",
+      head: "HEAD",
+      changedFiles: 1,
+      risky: [
+        {
+          path: "src/a.ts",
+          hotspotScore: 0.1,
+          health: 9,
+          package: "@x/a",
+          commits: 2,
+          changedLines: 3,
+        },
+      ],
+      touchedPackages: ["@x/a"],
+      missingCoupled: [],
+      missedCoChanges: [],
+      hotspotTouches: 0,
+      complexity: noComplexity,
+      shallowClone: true,
+    });
+    expect(md).toContain("Shallow clone");
+    expect(md).toContain("fetch-depth: 0");
+  });
+});
+
+describe("selectMissedFileCoChanges", () => {
+  const pair = (
+    a: string,
+    b: string,
+    shared: number,
+    revA: number,
+    revB: number,
+  ): {
+    a: string;
+    b: string;
+    shared: number;
+    revisionsA: number;
+    revisionsB: number;
+    degree: number;
+    confidenceAtoB: number;
+    confidenceBtoA: number;
+  } => ({
+    a,
+    b,
+    shared,
+    revisionsA: revA,
+    revisionsB: revB,
+    degree: (2 * shared) / (revA + revB),
+    confidenceAtoB: shared / revA,
+    confidenceBtoA: shared / revB,
+  });
+
+  it("片側だけ変更された高確信ペアを返す", () => {
+    const out = selectMissedFileCoChanges(
+      [pair("a.ts", "b.ts", 41, 45, 50)],
+      new Set(["a.ts"]),
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]?.changed).toBe("a.ts");
+    expect(out[0]?.untouched).toBe("b.ts");
+    // confidence は「変更した側」を分母にする
+    expect(out[0]?.confidence).toBeCloseTo(41 / 45);
+    expect(out[0]?.revisionsChanged).toBe(45);
+  });
+
+  it("両方変更された・両方未変更のペアは対象外", () => {
+    const pairs = [pair("a.ts", "b.ts", 41, 45, 50)];
+    expect(selectMissedFileCoChanges(pairs, new Set(["a.ts", "b.ts"]))).toEqual(
+      [],
+    );
+    expect(selectMissedFileCoChanges(pairs, new Set(["c.ts"]))).toEqual([]);
+  });
+
+  it("confidence が閾値未満なら黙る（沈黙が既定）", () => {
+    // b.ts 視点の confidence は 10/40 = 0.25 < 0.75
+    const out = selectMissedFileCoChanges(
+      [pair("a.ts", "b.ts", 10, 12, 40)],
+      new Set(["b.ts"]),
+    );
+    expect(out).toEqual([]);
+  });
+
+  it("shared が少なすぎる薄い証拠では警告しない", () => {
+    // shared 6 は旧既定 5 なら通ったが、研究後の既定 8 では黙る（docs/12）
+    const out = selectMissedFileCoChanges(
+      [pair("a.ts", "b.ts", 6, 7, 7)],
+      new Set(["a.ts"]),
+    );
+    expect(out).toEqual([]);
+  });
+
+  it("ignore に載せたペアは順不同で二度と出ない", () => {
+    const pairs = [pair("a.ts", "b.ts", 41, 45, 50)];
+    expect(
+      selectMissedFileCoChanges(pairs, new Set(["a.ts"]), [["b.ts", "a.ts"]]),
+    ).toEqual([]);
+  });
+
+  it("上限を超えたら confidence の高い順に切り詰める", () => {
+    const pairs = [
+      pair("a.ts", "x.ts", 30, 50, 60), // 0.60
+      pair("b.ts", "y.ts", 45, 50, 60), // 0.90
+      pair("c.ts", "z.ts", 40, 50, 60), // 0.80
+      pair("d.ts", "w.ts", 35, 50, 60), // 0.70
+    ];
+    const out = selectMissedFileCoChanges(
+      pairs,
+      new Set(["a.ts", "b.ts", "c.ts", "d.ts"]),
+      [],
+      { limit: 2 },
+    );
+    expect(out.map((m) => m.changed)).toEqual(["b.ts", "c.ts"]);
+  });
+
+  it("head に存在しないファイル（削除済み）は警告せず、枠も消費しない", () => {
+    const pairs = [
+      pair("a.ts", "deleted.ts", 45, 50, 60), // 0.90 — だが削除済み
+      pair("a.ts", "alive.ts", 40, 50, 60), // 0.80
+    ];
+    const out = selectMissedFileCoChanges(pairs, new Set(["a.ts"]), [], {
+      limit: 1,
+      presentPaths: new Set(["a.ts", "alive.ts"]),
+    });
+    // 削除済みの高 confidence ペアが上限枠を食い潰さない
+    expect(out.map((m) => m.untouched)).toEqual(["alive.ts"]);
+  });
+
+  it("limit 0 で機能ごと無効化できる", () => {
+    const out = selectMissedFileCoChanges(
+      [pair("a.ts", "b.ts", 41, 45, 50)],
+      new Set(["a.ts"]),
+      [],
+      { limit: 0 },
+    );
+    expect(out).toEqual([]);
+  });
+});
+
+describe("changedFilesBetween", () => {
+  let repo: string;
+
+  function git(args: string[]): void {
+    execFileSync("git", args, { cwd: repo, encoding: "utf8" });
+  }
+
+  beforeAll(async () => {
+    repo = await mkdtemp(join(tmpdir(), "dowsing-changed-"));
+    git(["init", "-b", "main"]);
+    git(["config", "user.name", "Alice"]);
+    git(["config", "user.email", "alice@example.com"]);
+    await writeFile(join(repo, "old.ts"), "export const a = 1;\n");
+    await writeFile(join(repo, "日本語.ts"), "export const b = 1;\n");
+    git(["add", "-A"]);
+    git(["commit", "-m", "base"]);
+    git(["checkout", "-b", "feature"]);
+    // rename + 編集（既定の rename 検出だと `{old.ts => new.ts}` 合成パスになる）
+    git(["mv", "old.ts", "new.ts"]);
+    await writeFile(join(repo, "new.ts"), "export const a = 2;\n");
+    // 非 ASCII パス（core.quotepath 既定だと 8 進クォートされる）
+    await writeFile(join(repo, "日本語.ts"), "export const b = 2;\n");
+    git(["add", "-A"]);
+    git(["commit", "-m", "feature"]);
+  });
+
+  afterAll(async () => {
+    await rm(repo, { recursive: true, force: true });
+  });
+
+  it("rename+編集は新パスの実パスで返る（合成 `{a => b}` パスを作らない）", async () => {
+    const changed = await changedFilesBetween(repo, "main", "feature");
+    const paths = [...changed.keys()];
+    expect(paths).toContain("new.ts");
+    expect(paths).toContain("old.ts"); // delete 側も変更として現れる
+    expect(paths.some((p) => p.includes("=>"))).toBe(false);
+  });
+
+  it("非 ASCII パスをクォートせず生のまま返す", async () => {
+    const changed = await changedFilesBetween(repo, "main", "feature");
+    expect([...changed.keys()]).toContain("日本語.ts");
   });
 });
 

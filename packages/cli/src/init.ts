@@ -19,22 +19,27 @@ const MARKER = "<!-- dowsing -->";
 
 function block(): string {
   return `${MARKER}
-## Refactoring priorities
+## Working in this repository with dowsing
 
-In this repository, use **dowsing** to decide where fixing things pays off most.
-Rather than working through static-analysis warnings top to bottom, prioritise code
-that is **changed often AND complex**.
+**dowsing** reads this repository's git history through an AST lens: what a file's
+exports expose before you edit, whether churn is real, what changes together, and
+what a change actually did to complexity.
 
 \`\`\`bash
-npx -y dowsing hotspots --json     # ranked by change frequency x complexity
+npx -y dowsing impact <file>       # symbol-level blast radius, before you edit
+npx -y dowsing diff origin/main    # measured complexity delta (+ opt-in co-change twins via --co-change)
 npx -y dowsing coupling --hidden   # packages that change together with no dependency
 npx -y dowsing why <a> <b>         # why they change together, down to file pairs
-npx -y dowsing diff origin/main    # how complexity actually moved across a change
+npx -y dowsing hotspots --json     # most-changed files, ordered by change frequency
 \`\`\`
 
+- Co-change twin warnings are opt-in (\`--co-change\`) and are questions backed by
+  history, never proof of a missed edit — the pre-registered study behind that
+  framing is published in the repo's docs/12. Intentionally diverging pairs go in
+  \`diff.ignoreCoChangePairs\` in \`dowsing.config.ts\` and are never flagged again.
 - \`npx -y dowsing --help\` is the source of truth for commands and options. Read it
   rather than writing flags from memory.
-- **Do not propose a file whose score is 0** — nobody touches it, so there is no return.
+- **Do not propose a file nobody touches as a refactoring target** on complexity alone.
 - dowsing does not edit code. You do; then \`dowsing diff\` measures whether it helped.
 - How to read the numbers: ${READING_URL}
 ${MARKER}`;
