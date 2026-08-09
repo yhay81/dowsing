@@ -232,6 +232,8 @@ dowsing diff origin/main --markdown
 
 They are off by default because the [pre-registered usefulness study failed](/metrics/validation): warned pairs received a corrective partner edit only ~1.26× more often than matched controls, short of the frozen 2× bar, and the original thresholds blew the noise budget (which is also why the defaults are now 0.75 / 8 — the noise-passing values). Each warning remains a true, checkable historical pattern — a question backed by receipts, never proof of a missed edit. **Before opting in, run [`dowsing backtest`](#backtest)** — the study's spread was wide (0.68× to 3.45× per repository), and the only ratio that matters is the one on your history.
 
+**Measured complexity.** Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the delta is independent of who made the change. See [Measuring the effect](../guide/closing-the-loop).
+
 ---
 
 ## backtest
@@ -251,8 +253,6 @@ dowsing backtest --min-confidence 0.6 --min-shared 5 --json
 | `--min-shared <n>`     | 8       | Warning threshold override                     |
 
 It replays your history through the exact selection logic `diff --co-change` uses: at each change unit it fires the warnings that would have been shown, then checks whether the same author edited the flagged partner within the follow-up window — against matched cold controls. The verdict is a heuristic (the study's per-repository bar: ratio ≥ 2 and precision ≥ 0.4, with at least 20 fire points); it recommends opting in only when your own history clears it. Simplifications vs the published study (no partner-liveness check; simplified control matching) are documented in the source and bias the result against the warning, not for it.
-
-**Measured complexity.** Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the delta is independent of who made the change. See [Measuring the effect](../guide/closing-the-loop).
 
 ---
 
