@@ -81,15 +81,34 @@ post-mortem is
 the study survives as a continuity appendix in
 [`benchmarks/defect-prediction`](https://github.com/yhay81/dowsing/tree/main/benchmarks/defect-prediction).
 
+## The co-change twin study: measured, and it failed
+
+The pre-registered usefulness study for the co-change twin warnings in
+[`dowsing diff`](/guide/closing-the-loop) was run on 2026-08-09 (8
+repositories, two years of replayed history, matched controls; design frozen
+in [docs/12](https://github.com/yhay81/dowsing/blob/main/docs/12-rethink.md)
+before the run). The frozen pass bar was: warned pairs receive a corrective
+partner edit at **twice** the control rate and at ≥ 40% absolute, with at
+most 1 warning per 10 changes.
+
+**It did not pass.** At the original thresholds, median precision was 0.242
+vs 0.192 for controls — a ratio of **1.26×**, not 2× — and the warning rate
+blew the noise budget (0.250 per change unit vs 0.100 allowed). The one
+retro-adjustment the registration permits (thresholds raised to
+confidence ≥ 0.75 / shared ≥ 8, chosen by noise alone without looking at
+precision) brought noise within budget but left the ratio at 1.26×.
+Per-repository tables, the exact replay protocol, and every approximation are
+in docs/12; the raw results ship in
+[`benchmarks/decision-value`](https://github.com/yhay81/dowsing/tree/main/benchmarks/decision-value).
+
+The consequence, as pre-registered: the warnings are **off by default**
+(opt-in via `--co-change` or `diff.coChange`), the shipped defaults are the
+noise-passing thresholds, and this site makes no "prevents missed edits"
+claim. What each warning still is: a true, checkable historical pattern with
+its receipt commits attached — a question, not an instruction.
+
 ## What remains unproven
 
-- The co-change twin warnings in [`dowsing diff`](/guide/closing-the-loop)
-  are presented as **historical facts with receipt commits, not as caught
-  mistakes**. Whether a warning corresponds to a real missed edit has not
-  been measured. A pre-registered study design is frozen in
-  [docs/12](https://github.com/yhay81/dowsing/blob/main/docs/12-rethink.md);
-  until it passes, this site makes no "prevents missed edits" claim — and
-  the result will be published here, pass or fail.
 - The decomposed metrics are **observations and exposure measures, not
   forecasts — and this has now been measured, not just claimed**: used alone
   as predictive rankings they beat neither churn nor persistence on future

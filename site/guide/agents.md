@@ -80,10 +80,10 @@ Unlike the history-backed commands, `impact` rescans the current sources on ever
 Fixing is the agent's job; dowsing points at where to look and then measures what happened.
 
 ```bash
-dowsing diff origin/main
+dowsing diff origin/main --co-change
 ```
 
-Its `missedCoChanges` names files that historically changed in the same commit as a file the agent edited — including pairs no import connects, which grep and the module graph cannot show — each with the shared-commit counts and receipt commit hashes:
+With `--co-change` (off by default; a `diff.coChange` block in the config also enables it), its `missedCoChanges` names files that historically changed in the same commit as a file the agent edited — including pairs no import connects, which grep and the module graph cannot show — each with the shared-commit counts and receipt commit hashes:
 
 ```
 🔗 Files that usually change together with these — untouched here:
@@ -92,7 +92,7 @@ Its `missedCoChanges` names files that historically changed in the same commit a
     e.g. 3f21ab90 2026-05-02, b7c44e12 2026-04-19, 91d0f3aa 2026-03-30
 ```
 
-The warning is advisory and a **question, not an instruction**: the agent should open the partner file, decide whether the change implies one there, and cite the receipts when it acts. At most three per run, silent when nothing is missed, never failing the build; a pair that intentionally diverges goes in `diff.ignoreCoChangePairs` and never returns. Whether these warnings correspond to real missed edits is still being validated (the pre-registered design is in the repository's docs/12), so an agent must not cite a warning as proof by itself.
+The warning is advisory and a **question, not an instruction**: the agent should open the partner file, decide whether the change implies one there, and cite the receipts when it acts. At most three per run, silent when nothing is missed, never failing the build; a pair that intentionally diverges goes in `diff.ignoreCoChangePairs` and never returns. The warnings are opt-in for an honest reason: the pre-registered usefulness study found warned pairs received a corrective partner edit only about 1.26× as often as matched controls, short of the frozen pass bar of 2× and ≥ 40% ([the numbers](/metrics/validation)) — so an agent must not cite a warning as proof of a missed edit by itself.
 
 The same run re-measures every changed file at both revisions and reports how complexity actually moved. It does not care who made the change — a human commit, an agent's refactor, or a PR in CI — and it reports a regression as plainly as an improvement.
 

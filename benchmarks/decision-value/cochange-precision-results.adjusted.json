@@ -1,0 +1,680 @@
+{
+  "spec": "cc1",
+  "config": {
+    "seedISO": "2022-08-01",
+    "replayFromISO": "2024-08-01",
+    "endISO": "2026-08-01",
+    "K": 20,
+    "windowCommits": 1000,
+    "refreshEvery": 25,
+    "coupling": {
+      "minRevisions": 5,
+      "minShared": 5,
+      "minDegree": 0.3,
+      "maxChangesetSize": 50,
+      "limit": 500
+    },
+    "select": {
+      "minConfidence": 0.75,
+      "minShared": 8,
+      "limit": 3
+    },
+    "pass": {
+      "precisionFloor": 0.4,
+      "controlMultiple": 2
+    },
+    "noiseBudgetPerCU": 0.1
+  },
+  "generatedAt": "2026-08-09T07:32:40.822Z",
+  "results": [
+    {
+      "repo": "vuejs/core",
+      "headRev": "b5f8518379b77c3b62a7a9d2b52f6c76cda09bd5",
+      "stats": {
+        "raw": 2686,
+        "bots": 495,
+        "formatOnly": 4,
+        "ignoreRevs": 1,
+        "large": 5,
+        "cus": 2186
+      },
+      "replay": {
+        "firstReplayIdx": 1437,
+        "totalCUs": 2186,
+        "lastCompleteIdx": 2165,
+        "meanFrozenPairs": 133.2,
+        "completeEvents": 87,
+        "matchedControls": 17,
+        "unmatchedEvents": 70
+      },
+      "noise": {
+        "replayedCUs": 749,
+        "warningTotal": 90,
+        "warningCUs": 42,
+        "warningsPerCU": 0.12016021361815754,
+        "cuShareWithWarning": 0.056074766355140186
+      },
+      "events": 90,
+      "completeEvents": 87,
+      "corrective": 24,
+      "precision": 0.27586206896551724,
+      "matchedEvents": 17,
+      "matchedCorrective": 4,
+      "matchedPrecision": 0.23529411764705882,
+      "controls": 17,
+      "controlCorrective": 3,
+      "controlPrecision": 0.17647058823529413,
+      "exampleEvents": [
+        {
+          "sha": "2a29a71d8a",
+          "changed": "packages-private/dts-test/setupHelpers.test-d.ts",
+          "untouched": "packages/runtime-core/src/apiSetupHelpers.ts",
+          "confidence": 0.75,
+          "shared": 9,
+          "corrective": false
+        },
+        {
+          "sha": "6d4eb94853",
+          "changed": "packages/runtime-dom/package.json",
+          "untouched": "packages/compiler-dom/package.json",
+          "confidence": 0.987,
+          "shared": 77,
+          "corrective": false
+        },
+        {
+          "sha": "6d4eb94853",
+          "changed": "packages/runtime-dom/package.json",
+          "untouched": "packages/reactivity/package.json",
+          "confidence": 0.987,
+          "shared": 77,
+          "corrective": false
+        },
+        {
+          "sha": "6d4eb94853",
+          "changed": "packages/runtime-dom/package.json",
+          "untouched": "packages/runtime-core/package.json",
+          "confidence": 0.987,
+          "shared": 77,
+          "corrective": false
+        },
+        {
+          "sha": "ea190f24e4",
+          "changed": "packages/compiler-core/package.json",
+          "untouched": "packages/vue-compat/package.json",
+          "confidence": 0.987,
+          "shared": 78,
+          "corrective": false
+        }
+      ]
+    },
+    {
+      "repo": "jestjs/jest",
+      "headRev": "f49721c78e195558b40913977c9230f5b7f559d8",
+      "stats": {
+        "raw": 1386,
+        "bots": 146,
+        "formatOnly": 5,
+        "ignoreRevs": 0,
+        "large": 53,
+        "cus": 1235
+      },
+      "replay": {
+        "firstReplayIdx": 877,
+        "totalCUs": 1235,
+        "lastCompleteIdx": 1214,
+        "meanFrozenPairs": 500,
+        "completeEvents": 151,
+        "matchedControls": 21,
+        "unmatchedEvents": 130
+      },
+      "noise": {
+        "replayedCUs": 358,
+        "warningTotal": 163,
+        "warningCUs": 60,
+        "warningsPerCU": 0.4553072625698324,
+        "cuShareWithWarning": 0.16759776536312848
+      },
+      "events": 163,
+      "completeEvents": 151,
+      "corrective": 51,
+      "precision": 0.33774834437086093,
+      "matchedEvents": 21,
+      "matchedCorrective": 7,
+      "matchedPrecision": 0.3333333333333333,
+      "controls": 21,
+      "controlCorrective": 5,
+      "controlPrecision": 0.23809523809523808,
+      "exampleEvents": [
+        {
+          "sha": "7afa881832",
+          "changed": "packages/jest-core/package.json",
+          "untouched": "packages/jest-jasmine2/package.json",
+          "confidence": 0.92,
+          "shared": 23,
+          "corrective": false
+        },
+        {
+          "sha": "7afa881832",
+          "changed": "packages/jest-core/package.json",
+          "untouched": "packages/jest-repl/package.json",
+          "confidence": 0.92,
+          "shared": 23,
+          "corrective": false
+        },
+        {
+          "sha": "7afa881832",
+          "changed": "packages/jest-core/package.json",
+          "untouched": "packages/jest-resolve-dependencies/package.json",
+          "confidence": 0.92,
+          "shared": 23,
+          "corrective": false
+        },
+        {
+          "sha": "9a17df2de0",
+          "changed": "tstyche.config.json",
+          "untouched": "jest.config.ts.mjs",
+          "confidence": 0.929,
+          "shared": 13,
+          "corrective": false
+        },
+        {
+          "sha": "207654823e",
+          "changed": "packages/jest-core/package.json",
+          "untouched": "packages/jest-config/package.json",
+          "confidence": 0.962,
+          "shared": 25,
+          "corrective": false
+        }
+      ]
+    },
+    {
+      "repo": "vitejs/vite",
+      "headRev": "e6b6b167afa0a80548829d1f24a0712f9194389a",
+      "stats": {
+        "raw": 4894,
+        "bots": 396,
+        "formatOnly": 4,
+        "ignoreRevs": 2,
+        "large": 16,
+        "cus": 4492
+      },
+      "replay": {
+        "firstReplayIdx": 2159,
+        "totalCUs": 4492,
+        "lastCompleteIdx": 4471,
+        "meanFrozenPairs": 213.06382978723406,
+        "completeEvents": 174,
+        "matchedControls": 61,
+        "unmatchedEvents": 113
+      },
+      "noise": {
+        "replayedCUs": 2333,
+        "warningTotal": 174,
+        "warningCUs": 91,
+        "warningsPerCU": 0.0745820831547364,
+        "cuShareWithWarning": 0.03900557222460351
+      },
+      "events": 174,
+      "completeEvents": 174,
+      "corrective": 43,
+      "precision": 0.2471264367816092,
+      "matchedEvents": 61,
+      "matchedCorrective": 30,
+      "matchedPrecision": 0.4918032786885246,
+      "controls": 61,
+      "controlCorrective": 30,
+      "controlPrecision": 0.4918032786885246,
+      "exampleEvents": [
+        {
+          "sha": "d1891fda02",
+          "changed": "packages/create-vite/template-react-ts/package.json",
+          "untouched": "packages/create-vite/template-preact-ts/package.json",
+          "confidence": 0.813,
+          "shared": 13,
+          "corrective": false
+        },
+        {
+          "sha": "d1891fda02",
+          "changed": "packages/create-vite/template-react-ts/package.json",
+          "untouched": "packages/create-vite/template-react/package.json",
+          "confidence": 0.813,
+          "shared": 13,
+          "corrective": false
+        },
+        {
+          "sha": "d1891fda02",
+          "changed": "packages/create-vite/template-react-ts/package.json",
+          "untouched": "packages/create-vite/template-solid-ts/package.json",
+          "confidence": 0.813,
+          "shared": 13,
+          "corrective": false
+        },
+        {
+          "sha": "8bc122feea",
+          "changed": "packages/create-vite/template-react-ts/package.json",
+          "untouched": "packages/create-vite/template-preact-ts/package.json",
+          "confidence": 0.813,
+          "shared": 13,
+          "corrective": true
+        },
+        {
+          "sha": "8bc122feea",
+          "changed": "packages/create-vite/template-react-ts/package.json",
+          "untouched": "packages/create-vite/template-react/package.json",
+          "confidence": 0.813,
+          "shared": 13,
+          "corrective": true
+        }
+      ]
+    },
+    {
+      "repo": "microsoft/playwright",
+      "headRev": "368941457a82da112aa8610107e25f4bde94339a",
+      "stats": {
+        "raw": 9210,
+        "bots": 469,
+        "formatOnly": 7,
+        "ignoreRevs": 0,
+        "large": 57,
+        "cus": 8734
+      },
+      "replay": {
+        "firstReplayIdx": 4473,
+        "totalCUs": 8734,
+        "lastCompleteIdx": 8713,
+        "meanFrozenPairs": 328.70175438596493,
+        "completeEvents": 567,
+        "matchedControls": 446,
+        "unmatchedEvents": 121
+      },
+      "noise": {
+        "replayedCUs": 4261,
+        "warningTotal": 568,
+        "warningCUs": 354,
+        "warningsPerCU": 0.1333020417742314,
+        "cuShareWithWarning": 0.08307908941563014
+      },
+      "events": 568,
+      "completeEvents": 567,
+      "corrective": 163,
+      "precision": 0.2874779541446208,
+      "matchedEvents": 446,
+      "matchedCorrective": 119,
+      "matchedPrecision": 0.26681614349775784,
+      "controls": 446,
+      "controlCorrective": 116,
+      "controlPrecision": 0.2600896860986547,
+      "exampleEvents": [
+        {
+          "sha": "d0c840f639",
+          "changed": "packages/injected/src/clock.ts",
+          "untouched": "tests/library/page-clock.spec.ts",
+          "confidence": 0.75,
+          "shared": 9,
+          "corrective": false
+        },
+        {
+          "sha": "5a015b0d6e",
+          "changed": "docs/src/release-notes-csharp.md",
+          "untouched": "docs/src/release-notes-python.md",
+          "confidence": 0.8,
+          "shared": 8,
+          "corrective": false
+        },
+        {
+          "sha": "5a015b0d6e",
+          "changed": "docs/src/release-notes-csharp.md",
+          "untouched": "docs/src/release-notes-java.md",
+          "confidence": 0.8,
+          "shared": 8,
+          "corrective": false
+        },
+        {
+          "sha": "fd9276f2ac",
+          "changed": "README.md",
+          "untouched": "packages/isomorphic/deviceDescriptorsSource.json",
+          "confidence": 1,
+          "shared": 35,
+          "corrective": false
+        },
+        {
+          "sha": "fd9276f2ac",
+          "changed": "README.md",
+          "untouched": "packages/playwright-core/browsers.json",
+          "confidence": 1,
+          "shared": 35,
+          "corrective": false
+        }
+      ]
+    },
+    {
+      "repo": "nrwl/nx",
+      "headRev": "889f4cd45d7d30c450c34a82309c32ccf02fbbc9",
+      "stats": {
+        "raw": 11996,
+        "bots": 84,
+        "formatOnly": 11,
+        "ignoreRevs": 0,
+        "large": 308,
+        "cus": 11901
+      },
+      "replay": {
+        "firstReplayIdx": 6843,
+        "totalCUs": 11901,
+        "lastCompleteIdx": 11880,
+        "meanFrozenPairs": 90.83743842364532,
+        "completeEvents": 201,
+        "matchedControls": 163,
+        "unmatchedEvents": 38
+      },
+      "noise": {
+        "replayedCUs": 5058,
+        "warningTotal": 201,
+        "warningCUs": 128,
+        "warningsPerCU": 0.039739027283511266,
+        "cuShareWithWarning": 0.02530644523527086
+      },
+      "events": 201,
+      "completeEvents": 201,
+      "corrective": 78,
+      "precision": 0.3880597014925373,
+      "matchedEvents": 163,
+      "matchedCorrective": 64,
+      "matchedPrecision": 0.39263803680981596,
+      "controls": 163,
+      "controlCorrective": 56,
+      "controlPrecision": 0.34355828220858897,
+      "exampleEvents": [
+        {
+          "sha": "2f225d25ad",
+          "changed": "docs/shared/tutorials/typescript-packages.md",
+          "untouched": "docs/shared/tutorials/angular-monorepo.md",
+          "confidence": 0.8,
+          "shared": 8,
+          "corrective": false
+        },
+        {
+          "sha": "2f225d25ad",
+          "changed": "docs/shared/tutorials/typescript-packages.md",
+          "untouched": "docs/shared/tutorials/react-monorepo.md",
+          "confidence": 0.8,
+          "shared": 8,
+          "corrective": false
+        },
+        {
+          "sha": "1dcfbeeeee",
+          "changed": "packages/cypress/src/plugins/plugin.ts",
+          "untouched": "packages/cypress/src/plugins/plugin.spec.ts",
+          "confidence": 0.889,
+          "shared": 8,
+          "corrective": false
+        },
+        {
+          "sha": "26f46c2534",
+          "changed": "packages/nx/src/project-graph/utils/project-configuration-utils.spec.ts",
+          "untouched": "packages/nx/src/project-graph/utils/project-configuration-utils.ts",
+          "confidence": 0.923,
+          "shared": 12,
+          "corrective": false
+        },
+        {
+          "sha": "1d44d6cba9",
+          "changed": "packages/workspace/src/generators/ci-workflow/files/gitlab/.gitlab-ci.yml__tmpl__",
+          "untouched": "packages/workspace/src/generators/ci-workflow/files/bitbucket-pipelines/bitbucket-pipelines.yml__tmpl__",
+          "confidence": 1,
+          "shared": 8,
+          "corrective": false
+        }
+      ]
+    },
+    {
+      "repo": "angular/angular",
+      "headRev": "3a293291911ada3cfac1ba898e1257a9b8da3b7b",
+      "stats": {
+        "raw": 13068,
+        "bots": 1437,
+        "formatOnly": 34,
+        "ignoreRevs": 41,
+        "large": 170,
+        "cus": 11556
+      },
+      "replay": {
+        "firstReplayIdx": 5197,
+        "totalCUs": 11556,
+        "lastCompleteIdx": 11535,
+        "meanFrozenPairs": 160.5686274509804,
+        "completeEvents": 451,
+        "matchedControls": 292,
+        "unmatchedEvents": 159
+      },
+      "noise": {
+        "replayedCUs": 6359,
+        "warningTotal": 452,
+        "warningCUs": 223,
+        "warningsPerCU": 0.07108035854694135,
+        "cuShareWithWarning": 0.03506840698222991
+      },
+      "events": 452,
+      "completeEvents": 451,
+      "corrective": 68,
+      "precision": 0.15077605321507762,
+      "matchedEvents": 292,
+      "matchedCorrective": 36,
+      "matchedPrecision": 0.1232876712328767,
+      "controls": 292,
+      "controlCorrective": 30,
+      "controlPrecision": 0.10273972602739725,
+      "exampleEvents": [
+        {
+          "sha": "ca55b3d454",
+          "changed": "packages/compiler/src/typecheck/type_check_block.ts",
+          "untouched": "packages/compiler-cli/test/ngtsc/template_typecheck_spec.ts",
+          "confidence": 0.75,
+          "shared": 12,
+          "corrective": false
+        },
+        {
+          "sha": "3439cc2049",
+          "changed": "packages/core/src/event_delegation_utils.ts",
+          "untouched": "goldens/public-api/core/primitives/event-dispatch/index.api.md",
+          "confidence": 0.75,
+          "shared": 9,
+          "corrective": false
+        },
+        {
+          "sha": "f271021e19",
+          "changed": "packages/core/test/bundling/router/bundle.golden_symbols.json",
+          "untouched": "packages/core/test/bundling/defer/bundle.golden_symbols.json",
+          "confidence": 0.895,
+          "shared": 17,
+          "corrective": false
+        },
+        {
+          "sha": "f271021e19",
+          "changed": "packages/core/test/bundling/router/bundle.golden_symbols.json",
+          "untouched": "packages/core/test/bundling/standalone_bootstrap/bundle.golden_symbols.json",
+          "confidence": 0.842,
+          "shared": 16,
+          "corrective": false
+        },
+        {
+          "sha": "f271021e19",
+          "changed": "packages/core/test/bundling/router/bundle.golden_symbols.json",
+          "untouched": "packages/core/test/bundling/todo/bundle.golden_symbols.json",
+          "confidence": 0.842,
+          "shared": 16,
+          "corrective": false
+        }
+      ]
+    },
+    {
+      "repo": "nestjs/nest",
+      "headRev": "86d1e62e04ae2886e44522247f2cd29966e338ee",
+      "stats": {
+        "raw": 5340,
+        "bots": 3701,
+        "formatOnly": 14,
+        "ignoreRevs": 0,
+        "large": 10,
+        "cus": 1625
+      },
+      "replay": {
+        "firstReplayIdx": 890,
+        "totalCUs": 1625,
+        "lastCompleteIdx": 1604,
+        "meanFrozenPairs": 108.4,
+        "completeEvents": 150,
+        "matchedControls": 9,
+        "unmatchedEvents": 141
+      },
+      "noise": {
+        "replayedCUs": 735,
+        "warningTotal": 151,
+        "warningCUs": 60,
+        "warningsPerCU": 0.2054421768707483,
+        "cuShareWithWarning": 0.08163265306122448
+      },
+      "events": 151,
+      "completeEvents": 150,
+      "corrective": 88,
+      "precision": 0.5866666666666667,
+      "matchedEvents": 9,
+      "matchedCorrective": 0,
+      "matchedPrecision": 0,
+      "controls": 9,
+      "controlCorrective": 0,
+      "controlPrecision": 0,
+      "exampleEvents": [
+        {
+          "sha": "e0d2ba6c98",
+          "changed": "packages/platform-express/package.json",
+          "untouched": "packages/platform-socket.io/package.json",
+          "confidence": 1,
+          "shared": 67,
+          "corrective": false
+        },
+        {
+          "sha": "e0d2ba6c98",
+          "changed": "packages/platform-express/package.json",
+          "untouched": "packages/platform-ws/package.json",
+          "confidence": 1,
+          "shared": 67,
+          "corrective": false
+        },
+        {
+          "sha": "e0d2ba6c98",
+          "changed": "packages/platform-express/package.json",
+          "untouched": "packages/testing/package.json",
+          "confidence": 1,
+          "shared": 67,
+          "corrective": false
+        },
+        {
+          "sha": "05b77911cd",
+          "changed": "packages/platform-fastify/package.json",
+          "untouched": "packages/platform-express/package.json",
+          "confidence": 0.959,
+          "shared": 70,
+          "corrective": false
+        },
+        {
+          "sha": "05b77911cd",
+          "changed": "packages/platform-fastify/package.json",
+          "untouched": "packages/core/package.json",
+          "confidence": 0.959,
+          "shared": 70,
+          "corrective": false
+        }
+      ]
+    },
+    {
+      "repo": "storybookjs/storybook",
+      "headRev": "93020fbe509407103709b607ba9b21c7320cae86",
+      "stats": {
+        "raw": 27891,
+        "bots": 1345,
+        "formatOnly": 188,
+        "ignoreRevs": 9,
+        "large": 614,
+        "cus": 26349
+      },
+      "replay": {
+        "firstReplayIdx": 13301,
+        "totalCUs": 26349,
+        "lastCompleteIdx": 26328,
+        "meanFrozenPairs": 163.92337164750958,
+        "completeEvents": 719,
+        "matchedControls": 630,
+        "unmatchedEvents": 89
+      },
+      "noise": {
+        "replayedCUs": 13048,
+        "warningTotal": 719,
+        "warningCUs": 384,
+        "warningsPerCU": 0.05510423053341508,
+        "cuShareWithWarning": 0.029429797670141016
+      },
+      "events": 719,
+      "completeEvents": 719,
+      "corrective": 246,
+      "precision": 0.34214186369958277,
+      "matchedEvents": 630,
+      "matchedCorrective": 220,
+      "matchedPrecision": 0.3492063492063492,
+      "controls": 630,
+      "controlCorrective": 172,
+      "controlPrecision": 0.273015873015873,
+      "exampleEvents": [
+        {
+          "sha": "e30bfcc606",
+          "changed": "test-storybooks/portable-stories-kitchen-sink/nextjs/package.json",
+          "untouched": "test-storybooks/portable-stories-kitchen-sink/react/package.json",
+          "confidence": 1,
+          "shared": 13,
+          "corrective": false
+        },
+        {
+          "sha": "e30bfcc606",
+          "changed": "test-storybooks/portable-stories-kitchen-sink/nextjs/package.json",
+          "untouched": "test-storybooks/portable-stories-kitchen-sink/svelte/package.json",
+          "confidence": 0.846,
+          "shared": 11,
+          "corrective": false
+        },
+        {
+          "sha": "7f1f9a0724",
+          "changed": "code/addons/links/package.json",
+          "untouched": "code/package.json",
+          "confidence": 1,
+          "shared": 11,
+          "corrective": false
+        },
+        {
+          "sha": "7f1f9a0724",
+          "changed": "code/lib/source-loader/package.json",
+          "untouched": "code/package.json",
+          "confidence": 1,
+          "shared": 11,
+          "corrective": false
+        },
+        {
+          "sha": "7f1f9a0724",
+          "changed": "code/lib/codemod/package.json",
+          "untouched": "code/package.json",
+          "confidence": 0.923,
+          "shared": 12,
+          "corrective": false
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "n": 8,
+    "medianPrecision": 0.31261314925774086,
+    "medianControlPrecision": 0.24909246209694638,
+    "medianWarningsPerCU": 0.09737114838644698,
+    "maxWarningsPerCU": 0.4553072625698324,
+    "primaryPass": false,
+    "noisePass": true
+  }
+}

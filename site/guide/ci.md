@@ -60,10 +60,10 @@ Violations come with the reason attached.
 ## Risk assessment for a PR
 
 ```bash
-dowsing diff origin/main --markdown
+dowsing diff origin/main --co-change --markdown
 ```
 
-Reports, in Markdown, **what the PR may have left untouched and what kind of risky ground it stepped on**. The co-change twin warnings come first — when the PR edits a file whose historical co-change partner was not touched, each warning carries the shared-commit counts and the receipt commits that make it checkable:
+Reports, in Markdown, **what kind of risky ground the PR stepped on — and, when you opt in with `--co-change`, what it may have left untouched**. With the flag (or a `diff.coChange` block in `dowsing.config.ts`) the co-change twin warnings come first — when the PR edits a file whose historical co-change partner was not touched, each warning carries the shared-commit counts and the receipt commits that make it checkable:
 
 ```markdown
 ## dowsing — risk assessment
@@ -98,7 +98,7 @@ flagged again.
 | @acme/admin-web | **@acme/customer-web** |    33% |         91 |
 ```
 
-The twin warnings are advisory only: at most three per run, absent when nothing is missed, and they never affect the exit code — `diff` is a comment, `check` is the gate.
+The twin warnings are advisory only: at most three per run, absent when nothing is missed, and they never affect the exit code — `diff` is a comment, `check` is the gate. They ship off by default because dowsing's own pre-registered study found warned pairs received a corrective partner edit only about 1.26× as often as matched controls, short of the frozen pass bar of 2× and ≥ 40% ([the numbers](/metrics/validation)) — opt in for the checkable history, not for missed-edit detection.
 
 ::: tip It does not judge whether the change is correct
 dowsing is not a linter. It never says "this change is wrong". It surfaces what history knows about the ground you stepped on and asks you to confirm. Even when a usual co-change partner was left untouched, it adds "it may not need changing" — a co-change warning is a historical fact, not a detected mistake.

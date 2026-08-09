@@ -18,7 +18,7 @@ hero:
 
 features:
   - title: Catches the coupling no tool can see
-    details: The copied twin file, the implicit protocol, the config that moves in lockstep — none of it has an import edge, so grep, the module graph, and nx affected are all blind to it. dowsing diff warns when you change one side and not the other, with the past commits as evidence.
+    details: The copied twin file, the implicit protocol, the config that moves in lockstep — none of it has an import edge, so grep, the module graph, and nx affected are all blind to it. dowsing diff --co-change warns when you change one side and not the other, with the past commits as evidence — opt-in, because its own pre-registered study said the signal is weak, and the numbers are published.
   - title: Symbol-level blast radius, before you edit
     details: dowsing impact decomposes a file's reach by export — which name is imported by how many files, how many type-only (compile-time exposure only), which barrels carry it onward. The exposure if you change it, not a prediction that you will.
   - title: Monorepos and package boundaries are first-class
@@ -34,7 +34,7 @@ features:
 ## Thirty seconds
 
 ```bash
-npx dowsing diff origin/main
+npx dowsing diff origin/main --co-change
 ```
 
 Run it in a TypeScript repo with git history. There is nothing to configure.
@@ -49,7 +49,7 @@ Run it in a TypeScript repo with git history. There is nothing to configure.
   cognitive -41 / cyclomatic -18 / LoC -212
 ```
 
-Every warning is a falsifiable claim with the commits that back it — never a score. Capped at three per run, silent when nothing is missed, never fails the build; mute a pair once in `dowsing.config.ts` and it stays muted.
+Every warning is a falsifiable claim with the commits that back it — never a score. Capped at three per run, silent when nothing is missed, never fails the build; mute a pair once in `dowsing.config.ts` and it stays muted. The twin warnings are opt-in by their own evidence: the [pre-registered study](/metrics/validation) found the signal weaker than its frozen pass bar, so dowsing presents them as checkable history, not as missed-edit detection.
 
 ## How it differs
 

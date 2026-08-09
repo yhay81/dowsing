@@ -539,7 +539,7 @@ describe("selectMissedFileCoChanges", () => {
   });
 
   it("confidence が閾値未満なら黙る（沈黙が既定）", () => {
-    // b.ts 視点の confidence は 10/40 = 0.25 < 0.6
+    // b.ts 視点の confidence は 10/40 = 0.25 < 0.75
     const out = selectMissedFileCoChanges(
       [pair("a.ts", "b.ts", 10, 12, 40)],
       new Set(["b.ts"]),
@@ -548,8 +548,9 @@ describe("selectMissedFileCoChanges", () => {
   });
 
   it("shared が少なすぎる薄い証拠では警告しない", () => {
+    // shared 6 は旧既定 5 なら通ったが、研究後の既定 8 では黙る（docs/12）
     const out = selectMissedFileCoChanges(
-      [pair("a.ts", "b.ts", 3, 4, 4)],
+      [pair("a.ts", "b.ts", 6, 7, 7)],
       new Set(["a.ts"]),
     );
     expect(out).toEqual([]);

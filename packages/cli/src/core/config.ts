@@ -66,14 +66,18 @@ export const dowsingConfigSchema = z.strictObject({
       maxHiddenCoupling: z.number().int().nonnegative().optional(),
     })
     .optional(),
-  /** `dowsing diff` の共変更ツイン警告 */
+  /**
+   * `dowsing diff` の共変更ツイン警告。**既定 off** — 事前登録の有用性研究が
+   * 不合格だったため（docs/12 実走記録）、この `coChange` ブロックを書くこと
+   * （または `--co-change`）がオプトインになる。
+   */
   diff: z
     .strictObject({
       coChange: z
         .strictObject({
-          /** 警告する最小 confidence = shared / (変更したファイルのリビジョン数)。既定 0.6 */
+          /** 警告する最小 confidence = shared / (変更したファイルのリビジョン数)。既定 0.75 */
           minConfidence: z.number().min(0).max(1).optional(),
-          /** 警告する最小共変更コミット数。既定 5 */
+          /** 警告する最小共変更コミット数。既定 8 */
           minShared: z.number().int().positive().optional(),
           /** 1 回の diff で出す警告の上限。既定 3（0 で無効化） */
           limit: z.number().int().nonnegative().optional(),

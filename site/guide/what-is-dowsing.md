@@ -42,7 +42,7 @@ A real detection:
 
 Running `dowsing why` on that pair showed `server-api.ts` and the auth pages existing in near-identical form in both, changed together by commits like "add re-login prompt on session expiry to both web apps". Not a shared abstraction — copied code.
 
-And because the history carries the evidence, `dowsing diff <base>` raises it at the moment it is useful — when a change touches one side of a historical pair and not the other:
+And because the history carries the evidence, `dowsing diff <base> --co-change` raises it at the moment it is useful — when a change touches one side of a historical pair and not the other:
 
 ```
 🔗 Files that usually change together with these — untouched here:
@@ -52,6 +52,8 @@ And because the history carries the evidence, `dowsing diff <base>` raises it at
 ```
 
 Each warning is a historical fact with the receipt commits that make it checkable in thirty seconds — not a judgement that the file needs changing. It is capped at three per run, silent when nothing is missed, and never fails the build; a pair that intentionally diverges is muted once in `dowsing.config.ts` and never flagged again.
+
+The twin warnings are **opt-in** (`--co-change`, or a `diff.coChange` block in the config) — off by default because dowsing's own pre-registered study found warned pairs received a corrective partner edit only about 1.26× as often as matched controls, short of the frozen pass bar of 2× and ≥ 40% ([the numbers](../metrics/validation)). So dowsing offers them as checkable history with receipts, never as missed-edit detection.
 
 ### 3. Symbol-level blast radius, before you edit
 

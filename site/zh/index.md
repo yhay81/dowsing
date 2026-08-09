@@ -18,7 +18,7 @@ hero:
 
 features:
   - title: 捕捉任何工具都看不见的耦合
-    details: 被复制的双子文件、暗含的协议、总是同步变动的配置——它们都没有 import 边，所以 grep、模块图和 nx affected 对它们全都是盲的。当你只改了一边而漏掉另一边时，dowsing diff 会发出警告，并附上过去的提交作为证据。
+    details: 被复制的双子文件、暗含的协议、总是同步变动的配置——它们都没有 import 边，所以 grep、模块图和 nx affected 对它们全都是盲的。当你只改了一边而漏掉另一边时，dowsing diff --co-change 会发出警告，并附上过去的提交作为证据——可选启用，因为它自己的事前登记研究表明信号偏弱，而这些数字全部公开。
   - title: 动手之前，符号级的爆炸半径
     details: dowsing impact 把一个文件的影响面按 export 拆解——哪个名字被多少文件导入、其中多少是仅类型导入（只有编译期暴露）、哪些 barrel 把它继续转发出去。这是「如果你改动它」的暴露面，不是「你会去改它」的预测。
   - title: monorepo 与包边界是一等公民
@@ -34,7 +34,7 @@ features:
 ## 三十秒上手
 
 ```bash
-npx dowsing diff origin/main
+npx dowsing diff origin/main --co-change
 ```
 
 在一个有 git 历史的 TypeScript 仓库中运行。无需任何配置。
@@ -49,7 +49,7 @@ npx dowsing diff origin/main
   cognitive -41 / cyclomatic -18 / LoC -212
 ```
 
-每条警告都是一个可证伪的主张，附上支撑它的提交——从来不是分数。每次运行至多三条，没有遗漏时保持沉默，绝不让构建失败；在 `dowsing.config.ts` 里静音过一次的配对，就一直保持静音。
+每条警告都是一个可证伪的主张，附上支撑它的提交——从来不是分数。每次运行至多三条，没有遗漏时保持沉默，绝不让构建失败；在 `dowsing.config.ts` 里静音过一次的配对，就一直保持静音。双子警告依据它自己的证据而成为可选项：[事前登记的研究](/zh/metrics/validation)发现信号弱于事先冻结的合格线，因此 dowsing 把它们作为可核查的历史来呈现，而不是当作编辑遗漏的检测。
 
 ## 有何不同
 

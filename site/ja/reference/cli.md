@@ -219,14 +219,17 @@ dowsing diff <base>
 dowsing diff origin/main --markdown
 ```
 
-| オプション     | 既定   | 説明                                  |
-| -------------- | ------ | ------------------------------------- |
-| `--head <ref>` | `HEAD` | 比較先                                |
-| `--cwd <path>` | `.`    | 解析対象ディレクトリ                  |
-| `--markdown`   | false  | PR コメント用の Markdown を標準出力へ |
-| `--out <path>` | —      | Markdown をファイルへ出力             |
+| オプション     | 既定   | 説明                                   |
+| -------------- | ------ | -------------------------------------- |
+| `--head <ref>` | `HEAD` | 比較先                                 |
+| `--cwd <path>` | `.`    | 解析対象ディレクトリ                   |
+| `--co-change`  | off    | 共変更ツインの触り忘れ警告をオプトイン |
+| `--markdown`   | false  | PR コメント用の Markdown を標準出力へ  |
+| `--out <path>` | —      | Markdown をファイルへ出力              |
 
-**共変更ツインの触り忘れ（missedCoChanges）。** diff が編集したファイルの歴史的な共変更相手（confidence ≥ 0.6、共有コミット ≥ 5。いずれも `diff.coChange` で変更可）が未編集のままだと、dowsing は最大 3 件の警告を出します ―― それぞれに、主張を 30 秒で自分の目で確認できる共有コミット数と証拠コミットのハッシュを添え、パッケージレベルの結合が hidden の場合は「no dependency edge」タグを付けます。警告は advisory 専用です: 何も見つからなければ沈黙し、終了コードには影響せず、head で削除済みのファイルは提案しません。意図して分岐させるペアは `diff.ignoreCoChangePairs` に載せれば二度と出ません。この警告が実際の編集漏れに対応するかどうかはまだ検証中です（事前登録した研究デザインはリポジトリの docs/12 にあります）―― 指示ではなく、履歴に裏打ちされた問いとして扱ってください。
+**共変更ツインの触り忘れ（missedCoChanges、オプトイン）。** `--co-change` を付けると（または config に `diff.coChange` ブロックを書くと）、diff が編集したファイルの歴史的な共変更相手（既定で confidence ≥ 0.75、共有コミット ≥ 8）が未編集のままのとき、dowsing は最大 3 件の警告を出します ―― それぞれに、主張を 30 秒で自分の目で確認できる共有コミット数と証拠コミットのハッシュを添え、パッケージレベルの結合が hidden の場合は「no dependency edge」タグを付けます。advisory 専用です: 何も見つからなければ沈黙し、終了コードには影響せず、head で削除済みのファイルは提案しません。意図して分岐させるペアは `diff.ignoreCoChangePairs` に載せれば二度と出ません。
+
+既定で off なのは、[事前登録した有用性研究が不合格になった](/ja/metrics/validation)ためです: 警告されたペアに相手側への補正編集が起きた率はマッチド対照の約 1.26 倍にとどまり、凍結していた 2 倍の基準に届かず、当初の閾値はノイズ予算も超えました（いまの既定 0.75 / 8 は、そのノイズ予算を満たす値です）。それでも各警告は、真であり検証可能な歴史的パターンであることに変わりありません ―― 証拠に裏打ちされた問いであって、編集漏れの証明では決してありません。
 
 **複雑度の実測。** 変更された `.ts` / `.tsx` は両方のリビジョンから読み直して再パースするため、この差分は誰が変更したかに依存しません。詳しくは [効果を実測する](../guide/closing-the-loop) を参照してください。
 
@@ -246,7 +249,8 @@ export default defineConfig({
   health: { thresholds: { cognitive: 15 }, weights: { "large-file": 1.5 } },
   check: { minFileHealth: 4, maxHiddenCoupling: 0 },
   diff: {
-    coChange: { minConfidence: 0.6, minShared: 5, limit: 3 },
+    // このブロックを書くこと自体がツイン警告のオプトインになる（既定 off）
+    coChange: { minConfidence: 0.75, minShared: 8, limit: 3 },
     // 意図して分岐させるペア ―― 二度と警告されない
     ignoreCoChangePairs: [["admin/src/api.ts", "customer/src/api.ts"]],
   },

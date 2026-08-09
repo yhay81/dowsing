@@ -39,6 +39,37 @@ Stage 2 only (docs/11 §12.3).
   (repo-level medians + sign tests), and the falsifier verdicts F1–F4 printed
   verbatim (docs/11 §8).
 
+## Co-change precision study (docs/12 pre-registration)
+
+Measures the shipped `dowsing diff` missed-co-change warning against the
+frozen registration in [docs/12-rethink.md](../../docs/12-rethink.md): replay
+each repository's change units, fire the shipped selection (coupling defaults
+
+- `selectMissedFileCoChanges` defaults) against a pair set frozen every 25 CUs
+  over the shipped 1000-CU window, and score whether the same author edits the
+  untouched partner within K = 20 change units. Controls are the nearest
+  commits that changed the same file while the pair was cold.
+
+```bash
+node benchmarks/decision-value/cochange-fixture.mjs     # golden fixture first
+node benchmarks/decision-value/cochange-precision.mjs   # writes cochange-precision-results.json
+node benchmarks/decision-value/cochange-precision.mjs --repo vitejs/vite
+# the one pre-registered noise adjustment (marks the output as adjusted):
+node benchmarks/decision-value/cochange-precision.mjs --min-confidence 0.8 --min-shared 8
+```
+
+- [`cochange-fixture.mjs`](./cochange-fixture.mjs) — executable spec: planted
+  hot pair, reverse-direction firing, deleted partner, bot/format-only
+  exclusion, >50-file changesets, rename identity, control matching; every
+  expected number hand-derived.
+- [`lib/cochange.mjs`](./lib/cochange.mjs) — mirrors of the shipped
+  `computeFileCoupling` and `selectMissedFileCoChanges`, plus the replay.
+- [`lib/cochange-stream.mjs`](./lib/cochange-stream.mjs) — the CLI's
+  `collectGitHistory` stream (calendar mode) with presence tracking.
+
+Streams are cached under `cache/*.cochange.json`; clones are shared with the
+main harness via `DOWSING_BENCH_CACHE`.
+
 ## Reading the output
 
 The diagnostics table comes first by design (docs/11 §12.4): label coverage

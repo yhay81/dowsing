@@ -38,22 +38,24 @@ that the file will need changing.
 
 ## Before declaring a change complete
 
-Run `dowsing diff <base>` on the branch. Its `missedCoChanges` names files that
-historically changed in the same commit as a file you edited — including pairs no
-import connects, which grep and the module graph cannot show you — each with the
-shared-commit count and receipt commit hashes.
+Run `dowsing diff <base>` on the branch for the **measured complexity delta**. Report
+it even when it did not improve — "cognitive complexity went up by 12" is a valid
+result, not a failure to hide.
 
-- **Treat a warning as a question, not an instruction.** Open the partner file and
-  decide whether your change implies one there. The receipts let you verify the claim;
-  cite them when you act on it.
-- If a pair is intentionally diverging, tell the user to add it to
-  `diff.ignoreCoChangePairs` in `dowsing.config.ts` — muted pairs never return.
-- Warnings are capped at 3 and never fail the build. Whether they correlate with real
-  missed edits is still being validated (docs/12 in the repo) — do not cite a warning
-  as proof by itself.
+With `--co-change` (opt-in — see below) the same run also lists `missedCoChanges`:
+files that historically changed in the same commit as a file you edited — including
+pairs no import connects, which grep and the module graph cannot show you — each with
+the shared-commit count and receipt commit hashes.
 
-The same run reports the **measured complexity delta**. Report it even when it did not
-improve — "cognitive complexity went up by 12" is a valid result, not a failure to hide.
+- **These warnings are off by default, and for a measured reason.** The pre-registered
+  usefulness study (docs/12 in the repo) found warned pairs receive a corrective
+  partner edit only ~1.26× more often than matched controls — short of the frozen pass
+  bar. So a warning is a question backed by history, never proof of a missed edit;
+  do not present it as one.
+- If the user opts in: open the partner file and decide whether the change implies one
+  there; the receipts let you verify the claim. Intentionally diverging pairs go in
+  `diff.ignoreCoChangePairs` — muted pairs never return. Capped at 3, never fails the
+  build.
 
 ## Reading the numbers
 

@@ -135,6 +135,8 @@ export interface DiffCommandOptions extends CommonOptions {
   head?: string;
   markdown?: boolean;
   out?: string;
+  /** co-change ツイン警告のオプトイン（`--co-change`） */
+  coChange?: boolean;
 }
 
 export async function runDiff(
@@ -153,14 +155,17 @@ export async function runDiff(
   const windowRaw = opts.window ?? config.window;
   const maxCommits = windowRaw === undefined ? undefined : Number(windowRaw);
 
+  // co-change 警告は既定 off。事前登録研究（docs/12 実走記録）が不合格だった
+  // ため、`--co-change` か設定の diff.coChange による明示のオプトインが要る
+  const coChangeEnabled =
+    opts.coChange === true || config.diff?.coChange !== undefined;
+
   const assessment = await assessDiff({
     rootDir: dir,
     report,
     base,
     ...(opts.head !== undefined ? { head: opts.head } : {}),
-    ...(config.diff?.coChange !== undefined
-      ? { coChange: config.diff.coChange }
-      : {}),
+    coChange: coChangeEnabled ? (config.diff?.coChange ?? {}) : { limit: 0 },
     ...(config.diff?.ignoreCoChangePairs !== undefined
       ? { ignoreCoChangePairs: config.diff.ignoreCoChangePairs }
       : {}),

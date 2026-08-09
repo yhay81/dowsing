@@ -85,7 +85,7 @@ dowsing coupling --hidden --min-degree 15
 
 ## 共変更ツインの警告は指示ではなく問い
 
-`dowsing diff <base>` は、変更したファイルの歴史的な共変更相手が未編集のままだったとき、警告を出します。
+`dowsing diff <base> --co-change` は（オプトイン、既定 off）、変更したファイルの歴史的な共変更相手（既定で confidence ≥ 0.75、共有コミット ≥ 8）が未編集のままだったとき、警告を出します。
 
 ```
 🔗 Files that usually change together with these — untouched here:
@@ -97,7 +97,7 @@ dowsing coupling --hidden --min-degree 15
 読み方は次のとおりです。
 
 - **主張のすべてが確認可能です。** 「together in 41/45 recent changes」は解析窓の上での件数で、証拠コミットを使えば 30 秒で自分の目で検証できます。「no dependency edge」はパッケージレベルの結合が hidden であること ―― 2 つを繋いでいるのは履歴だけであること ―― を意味します。
-- **欠陥報告ではありません。** 相手のファイルは本当に変更が要らないかもしれません。開いて、判断して、先へ進んでください。この警告が実際の編集漏れに対応するかどうかはまだ検証中で、事前登録した研究デザインはリポジトリの [docs/12](https://github.com/yhay81/dowsing/blob/main/docs/12-rethink.md) に凍結されています ―― 警告単体を証拠として引用しないでください。
+- **欠陥報告ではありません。** 相手のファイルは本当に変更が要らないかもしれません。開いて、判断して、先へ進んでください。事前登録した有用性研究は実施済みで、**不合格でした**: 警告されたペアに補正編集が起きた率は対照の約 1.26 倍にとどまり、凍結していた 2 倍の基準に届きませんでした（[数値](/ja/metrics/validation)、設計は [docs/12](https://github.com/yhay81/dowsing/blob/main/docs/12-rethink.md)）。だからこの警告は既定 off であり、警告単体を編集漏れの証拠として引用してはいけません。
 - **沈黙が既定です。** 1 回の実行で最大 3 件、何もなければ何も出ず、終了コードには決して影響しません。意図して分岐させるペアは `diff.ignoreCoChangePairs` に載せれば二度と出ません。
 
 ## シンボル impact: 露出であって、可能性ではない

@@ -220,14 +220,17 @@ dowsing diff <base>
 dowsing diff origin/main --markdown
 ```
 
-| Option         | Default | Description                         |
-| -------------- | ------- | ----------------------------------- |
-| `--head <ref>` | `HEAD`  | Comparison target                   |
-| `--cwd <path>` | `.`     | Directory to analyse                |
-| `--markdown`   | false   | Write PR-comment Markdown to stdout |
-| `--out <path>` | —       | Write the Markdown to a file        |
+| Option         | Default | Description                                  |
+| -------------- | ------- | -------------------------------------------- |
+| `--head <ref>` | `HEAD`  | Comparison target                            |
+| `--cwd <path>` | `.`     | Directory to analyse                         |
+| `--co-change`  | off     | Opt in to the missed co-change twin warnings |
+| `--markdown`   | false   | Write PR-comment Markdown to stdout          |
+| `--out <path>` | —       | Write the Markdown to a file                 |
 
-**Missed co-change twins.** When the diff edits a file whose historical co-change partner (confidence ≥ 0.6, shared commits ≥ 5, both configurable under `diff.coChange`) was left untouched, dowsing prints up to three warnings — each with the shared-commit counts and receipt commit hashes that make the claim checkable in thirty seconds, and a "no dependency edge" tag when the package-level coupling is hidden. The warnings are advisory only: silent when nothing is missed, never affecting the exit code, and files deleted at head are never suggested. A pair that intentionally diverges goes in `diff.ignoreCoChangePairs` and is never flagged again. Whether these warnings correspond to real missed edits is still being validated (the pre-registered study design is in the repository's docs/12) — treat them as questions backed by history, not instructions.
+**Missed co-change twins (opt-in).** With `--co-change` (or a `diff.coChange` block in the config), when the diff edits a file whose historical co-change partner (confidence ≥ 0.75, shared commits ≥ 8 by default) was left untouched, dowsing prints up to three warnings — each with the shared-commit counts and receipt commit hashes that make the claim checkable in thirty seconds, and a "no dependency edge" tag when the package-level coupling is hidden. Advisory only: silent when nothing is missed, never affecting the exit code; files deleted at head are never suggested; a pair that intentionally diverges goes in `diff.ignoreCoChangePairs` and is never flagged again.
+
+They are off by default because the [pre-registered usefulness study failed](/metrics/validation): warned pairs received a corrective partner edit only ~1.26× more often than matched controls, short of the frozen 2× bar, and the original thresholds blew the noise budget (which is also why the defaults are now 0.75 / 8 — the noise-passing values). Each warning remains a true, checkable historical pattern — a question backed by receipts, never proof of a missed edit.
 
 **Measured complexity.** Every changed `.ts`/`.tsx` file is read at both revisions and re-parsed, so the delta is independent of who made the change. See [Measuring the effect](../guide/closing-the-loop).
 

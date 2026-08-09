@@ -316,6 +316,11 @@ program
   )
   .option("--cwd <path>", "Directory to analyse", ".")
   .option("--head <ref>", "Comparison target (default: HEAD)")
+  .option(
+    "--co-change",
+    "Opt in to missed co-change twin warnings (default off — the pre-registered usefulness study failed; see docs/12)",
+    false,
+  )
   .option(...windowOption)
   .option(...sinceOption)
   .option("--markdown", "Write PR-comment Markdown to stdout", false)
@@ -327,13 +332,17 @@ program
   .addHelpText(
     "after",
     `
-missedCoChanges lists up to 3 files that historically changed in the same
-commit as a file this diff touches but were left untouched — including pairs
-with no import between them — each with its shared-commit count and receipt
-commit hashes. Advisory only: it never affects the exit code, and it is silent
-when nothing is missed. Thresholds live under diff.coChange in
-dowsing.config.ts; intentionally diverging pairs go in diff.ignoreCoChangePairs
-and are never flagged again.
+missedCoChanges (opt-in via --co-change or diff.coChange in dowsing.config.ts)
+lists up to 3 files that historically changed in the same commit as a file
+this diff touches but were left untouched — including pairs with no import
+between them — each with its shared-commit count and receipt commit hashes.
+Advisory only: it never affects the exit code, and it is silent when nothing
+is missed. It is OFF by default because the pre-registered usefulness study
+came back negative: across 8 repositories, warned pairs received a corrective
+partner edit only ~1.26x more often than matched controls (docs/12 has the
+full numbers). The warnings remain available as historical facts you can
+check — questions, not instructions. Intentionally diverging pairs go in
+diff.ignoreCoChangePairs and are never flagged again.
 
 Complexity is re-measured at both base and head, so it does not matter who made
 the change. The point is to show whether a refactor helped as a measurement

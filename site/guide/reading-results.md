@@ -88,7 +88,7 @@ Do not conclude "they are coupled, so fix it" without running `dowsing why <a> <
 
 ## Co-change twin warnings are questions, not instructions
 
-`dowsing diff <base>` warns when a file you changed has a historical co-change partner that was left untouched:
+`dowsing diff <base> --co-change` warns when a file you changed has a historical co-change partner that was left untouched. The warnings are off by default — opt in with the flag, or a `diff.coChange` block in the config:
 
 ```
 🔗 Files that usually change together with these — untouched here:
@@ -100,7 +100,7 @@ Do not conclude "they are coupled, so fix it" without running `dowsing why <a> <
 How to read it:
 
 - **Every part of the claim is checkable.** "Together in 41/45 recent changes" is a count over the analysis window, and the receipt commits let you verify it in thirty seconds. "No dependency edge" means the package-level coupling is hidden — nothing but history connects the two.
-- **It is not a defect report.** The partner may genuinely not need changing. Open it, decide, move on. Whether these warnings correspond to real missed edits is still being validated — the pre-registered study design is frozen in the repository's [docs/12](https://github.com/yhay81/dowsing/blob/main/docs/12-rethink.md) — so do not cite a warning as proof by itself.
+- **It is not a defect report — and that is measured, not modesty.** The partner may genuinely not need changing. Open it, decide, move on. The pre-registered usefulness study found warned pairs received a corrective partner edit only about 1.26× as often as matched controls, short of the frozen pass bar of 2× and ≥ 40% ([the numbers](/metrics/validation)) — which is why the warnings ship opt-in, and why one must never be cited as proof of a missed edit by itself.
 - **Silence is the default.** At most three warnings per run, nothing when nothing is missed, and the exit code is never affected. A pair that intentionally diverges goes in `diff.ignoreCoChangePairs` and never returns.
 
 ## Symbol impact: exposure, not likelihood

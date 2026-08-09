@@ -41,13 +41,17 @@ export interface CoupledButUntouched {
 }
 
 /**
- * ファイルレベルの「共変更ツインの触り忘れ」警告（2026-08 方向転換の中核）。
+ * ファイルレベルの「共変更ツインの触り忘れ」警告。
  *
  * import グラフに映らない結合 — コピーされた双子ファイル・暗黙のプロトコル — は
  * grep にも AST にも Nx affected にも見えない。履歴だけが知っている。
  * 断定はせず、**過去のコミットという反証可能な証拠**を必ず添える。
- * 有用性(警告が実際の編集漏れに対応する率)は未検証なので advisory に留める
- * （docs/12-rethink.md の事前登録研究がパスするまでゲート化しない）。
+ *
+ * 事前登録した有用性研究（docs/12 実走記録 2026-08-09）は**不合格**だった:
+ * 8 リポジトリ中央値で precision 0.24〜0.31、対照比 1.26（要 2 倍かつ ≥0.40）。
+ * 登録の定めにより**既定 off** — `--co-change` か設定の `diff.coChange` で
+ * オプトインしたときだけ動き、効果の主張（「見落としを防ぐ」）は行わない。
+ * 警告は「歴史はこう言っている」という問いであって、指示ではない。
  */
 export interface CoChangeReceipt {
   hash: string;
@@ -79,9 +83,13 @@ export interface MissedFileCoChange {
 }
 
 export interface CoChangeWarningOptions {
-  /** 既定 0.6 */
+  /**
+   * 既定 0.75。当初の 0.6 は事前登録研究のノイズ予算（警告 ≤ 1/10PR）を
+   * 8/8 リポジトリで超過した。0.75/8 は precision を見ずにノイズ指標だけの
+   * スイープで選んだ、予算を満たす最小の引き上げ（docs/12 実走記録）。
+   */
   minConfidence?: number;
-  /** 既定 5 */
+  /** 既定 8（経緯は minConfidence と同じ） */
   minShared?: number;
   /** 既定 3。0 で無効化 */
   limit?: number;
@@ -111,8 +119,8 @@ export function selectMissedFileCoChanges(
   ignorePairs: readonly (readonly [string, string])[] = [],
   options: CoChangeWarningOptions = {},
 ): Omit<MissedFileCoChange, "crossPackage" | "packagePairKind" | "receipts">[] {
-  const minConfidence = options.minConfidence ?? 0.6;
-  const minShared = options.minShared ?? 5;
+  const minConfidence = options.minConfidence ?? 0.75;
+  const minShared = options.minShared ?? 8;
   const limit = options.limit ?? 3;
   if (limit === 0) return [];
 

@@ -156,10 +156,10 @@ gh skill install yhay81/dowsing dowsing --agent claude-code --scope user
 ## 完了と言う前に確かめる
 
 ```bash
-npx dowsing diff origin/main
+npx dowsing diff origin/main --co-change
 ```
 
-返ってくるものは 2 つ。まず、変更したファイルに歴史的な共変更相手がいて、それが未編集のままなら、dowsing は証拠コミット付きでそう言います。
+返ってくるものは 2 つ。まず ―― `--co-change` でオプトインした場合 ―― 変更したファイルに歴史的な共変更相手がいて、それが未編集のままなら、dowsing は証拠コミット付きでそう言います。
 
 ```
 🔗 Files that usually change together with these — untouched here:
@@ -168,7 +168,7 @@ npx dowsing diff origin/main
     e.g. 3f21ab90 2026-05-02, b7c44e12 2026-04-19, 91d0f3aa 2026-03-30
 ```
 
-変更が必要とは限りません ―― この警告は履歴に裏打ちされた問いであって、指示ではありません。1 回の実行で最大 3 件、何もなければ沈黙し、ビルドは落としません。次に、変更されたすべてのファイルが両方のリビジョンで測り直されます。
+変更が必要とは限りません ―― この警告は履歴に裏打ちされた問いであって、指示ではありません。1 回の実行で最大 3 件、何もなければ沈黙し、ビルドは落としません。既定で off なのは、[事前登録した有用性研究が合格基準に届かなかった](/ja/metrics/validation)ためです（補正編集の率は対照の約 1.26 倍で、凍結していた 2 倍の基準に未達）。次に、変更されたすべてのファイルが両方のリビジョンで測り直されます。
 
 ```
 📉 Measured complexity (base → head):

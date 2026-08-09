@@ -7,7 +7,7 @@
 The coupling that hurts is the kind no tool can see: the copied twin file, the implicit protocol, the config that must move in lockstep. It has no import edge, so grep, the module graph, and `nx affected` are all blind to it. Your git history is not.
 
 ```bash
-npx -y dowsing diff origin/main
+npx -y dowsing diff origin/main --co-change
 ```
 
 Run it in a TypeScript monorepo with git history. There is nothing to configure, no `node_modules` to install in the target repo, and no network or model calls — it reads git history and your TS sources, nothing else.
@@ -22,11 +22,11 @@ Run it in a TypeScript monorepo with git history. There is nothing to configure,
   cognitive -41 / cyclomatic -18 / LoC -212
 ```
 
-Every warning is a falsifiable claim with the commits that back it — never a score. It is capped at three per run, silent when nothing is missed, and never fails the build. If a pair is intentionally diverging, mute it once in `dowsing.config.ts` and it stays muted.
+Every warning is a falsifiable claim with the commits that back it — never a score. Capped at three per run, silent when nothing is missed, never fails the build, and muted pairs stay muted. The twin warnings are **opt-in by their own evidence**: our pre-registered study found warned pairs get a corrective partner edit only ~1.26× more often than matched controls ([the numbers are published](https://dowsing.yhay81.com/metrics/validation)), so dowsing offers them as checkable history, not as a claim that they prevent missed edits.
 
 ## What it does that a linter does not
 
-- **Tests its own advice, and says when it loses.** The original hotspot formula was put under a pre-registered falsification harness (8 repositories × 4 split dates, scored against convention-free rework mass): it **failed to beat its own churn input on budget-efficiency**, so dowsing no longer sells a composite score. Instead it emits decomposed, repository-intrinsic change metrics — chronicity, recency, co-change amplification, boundary crossing — as plain numbers that you or your agent judge. The [harness](./benchmarks/decision-value), [the verdicts, and the negative results are published](https://dowsing.yhay81.com/metrics/validation).
+- **Tests its own advice, and says when it loses.** The original hotspot formula was put under a pre-registered falsification harness (8 repositories × 4 split dates, scored against convention-free rework mass): it **failed to beat its own churn input on budget-efficiency**, so dowsing no longer sells a composite score. The same discipline was then applied to the co-change twin warnings — their pre-registered usefulness study came back negative, so they shipped opt-in, defaults raised to the noise-passing thresholds, numbers published. The [harness](./benchmarks/decision-value), [the verdicts, and the negative results are published](https://dowsing.yhay81.com/metrics/validation).
 - **Treats package boundaries as first-class.** It reads pnpm / bun / npm / yarn workspaces and Turborepo / Nx / Vite+ directly, which is how it finds packages that always change together **while having no dependency between them** — coupling a dependency graph cannot see.
 - **Publishes every formula.** A Code Health score breaks down to which smell cost how many points, with function names and line numbers. Thresholds and weights are labelled as the hypotheses they are, and you can calibrate them per repository.
 - **Verifies that change frequency is real.** A git line diff cannot tell whether meaning changed; dowsing compares the AST of each revision to separate real edits from renames, reformatting, and comment-only churn.

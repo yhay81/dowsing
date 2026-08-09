@@ -77,6 +77,31 @@ node benchmarks/decision-value/run.mjs       # 評価の本体
 [`benchmarks/defect-prediction`](https://github.com/yhay81/dowsing/tree/main/benchmarks/defect-prediction)
 に残っています。
 
+## 共変更ツイン研究: 測定した、そして不合格だった
+
+[`dowsing diff`](/ja/guide/closing-the-loop) の共変更ツイン警告に対する事前登録の
+有用性研究を 2026-08-09 に実施しました（8 リポジトリ、2 年分の履歴リプレイ、
+マッチド対照。設計は実行前に
+[docs/12](https://github.com/yhay81/dowsing/blob/main/docs/12-rethink.md)
+で凍結）。凍結していた合格基準は: 警告されたペアに相手側への補正編集が対照の
+**2 倍**の率で、かつ絶対値 40% 以上で起きること、警告は変更 10 件あたり
+1 件以下であること。
+
+**合格しませんでした。** 元の閾値では precision の中央値は 0.242、対照は
+0.192 ―― 比は 2 倍ではなく **1.26 倍**で、警告率はノイズ予算を超えました
+（許容 0.100/変更単位に対し 0.250）。登録が許す 1 回の遡及調整
+（precision を見ずにノイズだけで選んだ confidence ≥ 0.75 / shared ≥ 8 への
+引き上げ）でノイズは予算内に収まりましたが、比は 1.26 倍のままでした。
+リポジトリ別の表・正確なリプレイ手順・すべての近似は docs/12 に、生の結果は
+[`benchmarks/decision-value`](https://github.com/yhay81/dowsing/tree/main/benchmarks/decision-value)
+にあります。
+
+帰結は事前登録のとおりです: 警告は**既定 off**（`--co-change` または
+`diff.coChange` でオプトイン）になり、出荷する既定閾値はノイズ予算を満たす
+値になり、このサイトは「見落としを防ぐ」という主張をしません。それでも各警告が
+何であるかは変わりません: 証拠コミット付きの、真であり検証可能な歴史的
+パターン ―― 指示ではなく、問いです。
+
 ## まだ証明されていないこと
 
 - 分解指標は「**現在の窓の観測と露出の測定であって、予測ではない**」——

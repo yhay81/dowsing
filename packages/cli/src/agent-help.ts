@@ -122,14 +122,15 @@ Before editing a load-bearing file:
   need changing.
 
 Before declaring a change complete:
-  Run \`dowsing diff <base>\` on your branch. Its missedCoChanges list names
-  files that historically changed in the same commit as a file you edited —
-  including pairs no import connects, which grep and the module graph cannot
-  show you — each with the shared-commit count and receipt commit hashes you
-  can verify. Treat a warning as a question, not an instruction: open the
-  partner file, decide whether your change implies one there, and if a pair is
-  intentionally diverging tell the user to add it to diff.ignoreCoChangePairs
-  in dowsing.config.ts. Warnings are capped at 3, they never fail the build,
-  and whether they correlate with real missed edits is still being validated
-  (docs/12) — do not cite them as proof by themselves.
+  Run \`dowsing diff <base>\` on your branch for the measured complexity delta.
+  With --co-change (or a diff.coChange block in dowsing.config.ts) it also
+  lists missedCoChanges: files that historically changed in the same commit as
+  a file you edited — including pairs no import connects, which grep and the
+  module graph cannot show you — each with the shared-commit count and receipt
+  commit hashes you can verify. These warnings are OFF by default: the
+  pre-registered usefulness study found warned pairs get a corrective partner
+  edit only ~1.26x more often than matched controls (docs/12 has the numbers),
+  so treat a warning strictly as a question backed by history, never as proof
+  of a missed edit. Capped at 3, never fails the build; intentionally
+  diverging pairs go in diff.ignoreCoChangePairs.
 `;

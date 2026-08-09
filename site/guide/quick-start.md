@@ -156,10 +156,10 @@ From then on the agent can check its own work — `dowsing impact` before editin
 ## Check a change before you call it done
 
 ```bash
-npx dowsing diff origin/main
+npx dowsing diff origin/main --co-change
 ```
 
-Two things come back. First, if a file you changed has a historical co-change partner that was left untouched, dowsing says so — with the receipt commits:
+Two things come back. First — with `--co-change`, which is off by default — if a file you changed has a historical co-change partner that was left untouched, dowsing says so, with the receipt commits:
 
 ```
 🔗 Files that usually change together with these — untouched here:
@@ -168,7 +168,7 @@ Two things come back. First, if a file you changed has a historical co-change pa
     e.g. 3f21ab90 2026-05-02, b7c44e12 2026-04-19, 91d0f3aa 2026-03-30
 ```
 
-It may not need changing — the warning is a question backed by history, not an instruction. At most three per run, silent when nothing is missed, and it never fails the build. Second, every changed file is re-measured at both revisions:
+It may not need changing — the warning is a question backed by history, not an instruction. At most three per run, silent when nothing is missed, and it never fails the build. The warnings are opt-in because dowsing's own pre-registered study found warned pairs received a corrective partner edit only about 1.26× as often as matched controls, short of the frozen pass bar of 2× and ≥ 40% ([the numbers](../metrics/validation)). Second, every changed file is re-measured at both revisions:
 
 ```
 📉 Measured complexity (base → head):
