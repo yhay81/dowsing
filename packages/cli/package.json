@@ -1,6 +1,6 @@
 {
   "name": "dowsing",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Behavioral code analysis for TypeScript monorepos",
   "keywords": [
     "change-coupling",

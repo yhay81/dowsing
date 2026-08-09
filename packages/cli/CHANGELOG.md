@@ -1,5 +1,17 @@
 # dowsing
 
+## 0.4.0
+
+### Minor Changes
+
+- 73fbabd: New command `dowsing backtest` — measure the co-change warning's precision on **your repository's own history** before opting in. The pre-registered 8-repository study failed at the median (ratio 1.26×), but the per-repository spread was wide (0.68× to 3.45×), so the only ratio that matters for the opt-in decision is yours. The command replays your history through the exact selection logic `diff --co-change` uses, checks each fired warning for a corrective partner edit within the follow-up window, compares against matched cold controls, and gives a heuristic verdict against the study's own per-repository bar (ratio ≥ 2, precision ≥ 0.4, ≥ 20 fire points). Falsification culture as a feature: measure first, then enable.
+- 343eba9: The AST structure-fingerprint engine is now part of the public library API: `fingerprintSource` and `compareStructure` (with `StructureFingerprint` / `StructuralVerdict`) classify a two-revision change as identical / format-only / rename-only / value-only / changed / unknown. This is the project's best-validated asset (manually audited against real diffs; it caught release-bot version bumps by content alone), and the classification is useful outside this CLI — the first external consumer is noopcheck, a separate tool that verifies "this is just a refactor" claims.
+- 1a70e3b: `dowsing diff` can now warn when a changed file's historical co-change twin was left untouched — at file granularity, with receipt commits. Each warning is a falsifiable claim ("in 7 of 8 recent meaningful changes to A, B changed in the same commit — here are the hashes"), capped at 3 per run, advisory only (never fails the build), and silent when nothing is missed. Pairs that intentionally diverge can be muted for good via `diff.ignoreCoChangePairs`; files deleted at head are never suggested.
+
+  The feature is **opt-in** (`--co-change` or a `diff.coChange` block in `dowsing.config.ts`), not on by default: the pre-registered usefulness study (docs/12, run on 8 repositories × 2 years of history) found that warned pairs received a corrective partner edit only ~1.26× more often than matched controls — short of the frozen pass bar of 2× and ≥40% — and the originally planned thresholds blew the noise budget, so the defaults were raised to confidence ≥ 0.75 / shared ≥ 8 (the noise-passing values, chosen without looking at precision). The numbers are published either way. What remains true and checkable: each warning is a real historical pattern with its receipts attached.
+
+- 343eba9: New command `dowsing impact <file...>` — the symbol-level blast radius, for reading BEFORE you edit. For each export of the file: how many files import that name, how many of those type-only (compile-time exposure, no runtime blast), which barrels re-export it onward, plus namespace-import blanket references and exports with no static importer found. Adds co-change partners from the last `dowsing analyze` when available. This is the decomposition a language-agnostic tool cannot compute (it needs the TS module records), and it is framed honestly as exposure-if-changed — the observation an agent needs at edit time — never as a prediction of what will change.
+
 ## 0.3.1
 
 ### Patch Changes
