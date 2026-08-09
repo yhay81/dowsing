@@ -108,4 +108,28 @@ Reading the numbers:
   perpetually re-generated value file (version bumps, build stamps) — its raw
   churn is release automation, not engineering, so discount it as a
   refactoring target however high it ranks.
+
+Before editing a load-bearing file:
+  \`dowsing impact <file> --json\` decomposes the file's blast radius by export
+  symbol: which name is imported by how many files, how many of those are
+  type-only (compile-time exposure, no runtime blast), which barrels re-export
+  it onward, and whether namespace imports may reach any export. Use it to
+  size a contract change BEFORE making it — "renaming parseConfig lands on 2
+  files; widening the Config type lands on 14, all type-only" — and to spot
+  exports with no static importer (verify before deleting: aliases, dynamic
+  imports, and external consumers are invisible to it). This is exposure IF
+  you change the file — never cite it as a prediction that the file will
+  need changing.
+
+Before declaring a change complete:
+  Run \`dowsing diff <base>\` on your branch. Its missedCoChanges list names
+  files that historically changed in the same commit as a file you edited —
+  including pairs no import connects, which grep and the module graph cannot
+  show you — each with the shared-commit count and receipt commit hashes you
+  can verify. Treat a warning as a question, not an instruction: open the
+  partner file, decide whether your change implies one there, and if a pair is
+  intentionally diverging tell the user to add it to diff.ignoreCoChangePairs
+  in dowsing.config.ts. Warnings are capped at 3, they never fail the build,
+  and whether they correlate with real missed edits is still being validated
+  (docs/12) — do not cite them as proof by themselves.
 `;

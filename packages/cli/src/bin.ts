@@ -6,6 +6,7 @@ import { TOOL_VERSION } from "./version.js";
 import { runWhy } from "./why.js";
 import { runHealth, runKnowledge } from "./knowledge.js";
 import { runCheck, runDiff } from "./ci.js";
+import { runImpact } from "./impact.js";
 import { AGENT_NOTES } from "./agent-help.js";
 import { runInit } from "./init.js";
 
@@ -194,6 +195,40 @@ Examples:
   .action(runWhy);
 
 program
+  .command("impact")
+  .description(
+    "Symbol-level blast radius of a file: which export carries the reach, before you edit it",
+  )
+  .argument("<paths...>", "File path(s) to inspect")
+  .option("--cwd <path>", "Directory to analyse", ".")
+  .option(
+    "--top <n>",
+    "Number of export rows to display (JSON is always complete)",
+    "20",
+  )
+  .option("--json", "Write JSON to stdout", false)
+  .addHelpText(
+    "after",
+    `
+For each export of the file: how many files import that name (and how many of
+those type-only, i.e. compile-time exposure only), which barrels re-export it
+(a re-exporting file also counts as an importer of that name — the two columns
+overlap, do not add them), plus namespace (import * as ns) importers that may
+reach any export. This is the exposure IF you change the file — an
+observation, not a prediction of whether it will be changed. Resolution is
+static: tsconfig path aliases, dynamic imports, and \`import x = require()\`
+are not followed, and the unresolved count is printed.
+
+Run \`dowsing analyze\` first to add co-change context (which files usually
+change together with this one) from the cached report.
+
+Examples:
+  $ dowsing impact src/core/config.ts
+  $ dowsing impact packages/ui/src/index.ts --json`,
+  )
+  .action(runImpact);
+
+program
   .command("report")
   .description("Generate a single self-contained HTML report you can share")
   .argument("[dir]", "Directory to analyse", ".")
@@ -273,7 +308,7 @@ Examples:
 program
   .command("diff")
   .description(
-    "Assess the changes since base (for PRs): the risk of what was touched, and how complexity actually moved",
+    "Assess the changes since base (for PRs): missed co-change twins, the risk of what was touched, and how complexity actually moved",
   )
   .argument(
     "<base>",
@@ -292,6 +327,14 @@ program
   .addHelpText(
     "after",
     `
+missedCoChanges lists up to 3 files that historically changed in the same
+commit as a file this diff touches but were left untouched — including pairs
+with no import between them — each with its shared-commit count and receipt
+commit hashes. Advisory only: it never affects the exit code, and it is silent
+when nothing is missed. Thresholds live under diff.coChange in
+dowsing.config.ts; intentionally diverging pairs go in diff.ignoreCoChangePairs
+and are never flagged again.
+
 Complexity is re-measured at both base and head, so it does not matter who made
 the change. The point is to show whether a refactor helped as a measurement
 rather than a prediction.

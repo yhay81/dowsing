@@ -29,6 +29,33 @@ export interface ModuleImport {
   typeOnly: boolean;
 }
 
+/**
+ * シンボル単位の import（シンボル爆風半径の材料。docs/04-metrics.md §B-3）。
+ * `name` は参照先の公開名: default import は "default"、
+ * namespace import（`import * as ns`）は "*"（全 export の包括参照）。
+ */
+export interface ImportedSymbol {
+  name: string;
+  typeOnly: boolean;
+}
+
+export interface ImportBinding {
+  specifier: string;
+  symbols: ImportedSymbol[];
+}
+
+/** このファイルが公開するシンボル */
+export interface ExportedSymbol {
+  /** 公開名。default export は "default" */
+  name: string;
+  /** `export type` / type re-export か */
+  typeOnly: boolean;
+  /** re-export の取り込み元指定子（自前宣言なら null） */
+  from: string | null;
+  /** re-export 元での名前（`export { foo as bar } from` の foo）。自前宣言なら null */
+  importedName: string | null;
+}
+
 export interface FileAstMetrics {
   /** 総行数 */
   lines: number;
@@ -40,16 +67,32 @@ export interface FileAstMetrics {
   cognitive: { total: number; max: number };
   functions: FunctionMetric[];
   imports: ModuleImport[];
+  /** シンボル単位の import（specifier ごと）。爆風半径の計算材料 */
+  importBindings: ImportBinding[];
+  /** このファイルの export 表 */
+  exports: ExportedSymbol[];
+  /** `export * from` の取り込み元指定子 */
+  exportStars: string[];
   parseErrors: number;
+}
+
+interface SymbolName {
+  kind?: string;
+  name?: string | null;
 }
 
 interface ModuleRecord {
   staticImports?: {
     moduleRequest?: { value?: string };
-    entries?: { isType?: boolean }[];
+    entries?: { importName?: SymbolName; isType?: boolean }[];
   }[];
   staticExports?: {
-    entries?: { moduleRequest?: { value?: string }; isType?: boolean }[];
+    entries?: {
+      exportName?: SymbolName;
+      importName?: SymbolName;
+      moduleRequest?: { value?: string };
+      isType?: boolean;
+    }[];
   }[];
 }
 
@@ -82,6 +125,104 @@ function collectImports(moduleRecord: unknown): ModuleImport[] {
     }
   }
   return [...found].map(([specifier, typeOnly]) => ({ specifier, typeOnly }));
+}
+
+/** oxc の importName / exportName を公開名の文字列に正規化する */
+function symbolNameOf(name: SymbolName | undefined): string | null {
+  if (name === undefined) return null;
+  if (name.kind === "Name")
+    return typeof name.name === "string" ? name.name : null;
+  if (name.kind === "Default") return "default";
+  if (name.kind === "NamespaceObject") return "*";
+  return null;
+}
+
+/**
+ * シンボル単位の import を収集する（爆風半径の材料）。
+ * `export { foo } from './x'` も x.foo への参照なのでここに含める。
+ * `export * from './x'` は名前を持たないため含めない（exportStars が持つ）。
+ */
+function collectImportBindings(moduleRecord: unknown): ImportBinding[] {
+  const record = moduleRecord as ModuleRecord | undefined;
+  // specifier → name → typeOnly（同じ名前に値参照が 1 つでもあれば値参照）
+  const bySpecifier = new Map<string, Map<string, boolean>>();
+  const add = (
+    specifier: string | undefined,
+    name: string | null,
+    typeOnly: boolean,
+  ): void => {
+    if (specifier === undefined || specifier === "" || name === null) return;
+    let symbols = bySpecifier.get(specifier);
+    if (symbols === undefined)
+      bySpecifier.set(specifier, (symbols = new Map()));
+    const prev = symbols.get(name);
+    symbols.set(name, prev === undefined ? typeOnly : prev && typeOnly);
+  };
+  for (const imp of record?.staticImports ?? []) {
+    for (const e of imp.entries ?? []) {
+      add(
+        imp.moduleRequest?.value,
+        symbolNameOf(e.importName),
+        e.isType === true,
+      );
+    }
+  }
+  for (const exp of record?.staticExports ?? []) {
+    for (const e of exp.entries ?? []) {
+      if (e.moduleRequest?.value === undefined) continue;
+      if (e.importName?.kind === "AllButDefault") continue; // export * — 名前なし
+      // `export * as ns from` は oxc では kind "All"。意味は
+      // `import * as ns; export { ns }` と同じ包括参照なので "*" に写す
+      const name =
+        e.importName?.kind === "All" ? "*" : symbolNameOf(e.importName);
+      add(e.moduleRequest.value, name, e.isType === true);
+    }
+  }
+  return [...bySpecifier].map(([specifier, symbols]) => ({
+    specifier,
+    symbols: [...symbols].map(([name, typeOnly]) => ({ name, typeOnly })),
+  }));
+}
+
+/** export 表と `export * from` の取り込み元を収集する */
+function collectExports(moduleRecord: unknown): {
+  exports: ExportedSymbol[];
+  exportStars: string[];
+} {
+  const record = moduleRecord as ModuleRecord | undefined;
+  const stars = new Set<string>();
+  // 宣言マージ（`export interface Foo` + `export const Foo`）は entry が
+  // 名前ごとに複数来る。値宣言が 1 つでもあれば typeOnly=false（AND で合成、
+  // collectImportBindings と同じ規則）。先勝ちにすると「型 export なのに
+  // 値 importer がいる」という自己矛盾した表示になる
+  const seen = new Map<string, ExportedSymbol>();
+  for (const exp of record?.staticExports ?? []) {
+    for (const e of exp.entries ?? []) {
+      if (e.importName?.kind === "AllButDefault") {
+        if (e.moduleRequest?.value !== undefined)
+          stars.add(e.moduleRequest.value);
+        continue;
+      }
+      const name = symbolNameOf(e.exportName);
+      if (name === null) continue;
+      const typeOnly = e.isType === true;
+      const prev = seen.get(name);
+      if (prev !== undefined) {
+        prev.typeOnly = prev.typeOnly && typeOnly;
+        continue;
+      }
+      seen.set(name, {
+        name,
+        typeOnly,
+        from: e.moduleRequest?.value ?? null,
+        importedName:
+          e.moduleRequest?.value === undefined
+            ? null
+            : symbolNameOf(e.importName),
+      });
+    }
+  }
+  return { exports: [...seen.values()], exportStars: [...stars] };
 }
 
 interface AstNode {
@@ -355,6 +496,7 @@ export function analyzeSource(
     if (f.cyclomatic > cyclomaticMax) cyclomaticMax = f.cyclomatic;
     if (f.cognitive > cognitiveMax) cognitiveMax = f.cognitive;
   }
+  const { exports, exportStars } = collectExports(result.module);
   return {
     lines: lineCount,
     loc,
@@ -364,6 +506,9 @@ export function analyzeSource(
     cognitive: { total: cognitiveTotal, max: cognitiveMax },
     functions,
     imports: collectImports(result.module),
+    importBindings: collectImportBindings(result.module),
+    exports,
+    exportStars,
     parseErrors: result.errors.length,
   };
 }

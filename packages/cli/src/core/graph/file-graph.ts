@@ -18,9 +18,9 @@ import { resolveWorkspacePackage } from "./package-graph.js";
  *   `unresolvedImports` — tsconfig path aliases and dynamic imports are the
  *   known gaps, published rather than guessed at.
  *
- * Symbol-level reach (per-export referencing-file counts) needs import entry
- * names from the module record and is the planned next step; file granularity
- * is the honest upper bound until then.
+ * Symbol-level reach (per-export referencing-file counts) lives in
+ * symbol-graph.ts and shares this file's specifier resolver, so the two
+ * granularities can never disagree about what resolves where.
  */
 
 export interface FileGraphEntry {
@@ -78,31 +78,36 @@ function candidatesFor(base: string): string[] {
   return candidates;
 }
 
-export function buildFileGraph(
+/** 指定子の解決結果。external は想定内の非解決、unresolved は解決漏れ（診断対象） */
+export type ResolvedSpecifier =
+  | { kind: "file"; path: string }
+  | { kind: "external" }
+  | { kind: "unresolved" };
+
+/**
+ * import 指定子 → リポジトリ相対パスの静的 resolver。
+ * file-graph と symbol-graph（爆風半径）で同一の解決規則を共有する —
+ * 二つの解決規則が食い違うと「ファイルは依存しているのにシンボルは見えない」
+ * という矛盾した診断を出してしまうため。
+ */
+export function createSpecifierResolver(
   workspace: WorkspaceInfo,
-  files: ScannedFile[],
-): FileGraphResult {
-  const byPath = new Set(files.map((f) => f.path));
+  byPath: ReadonlySet<string>,
+): (fromPath: string, specifier: string) => ResolvedSpecifier {
   const packageNames = new Set(workspace.packages.map((p) => p.name));
   const relDirOf = new Map(
     workspace.packages.map((p) => [p.name, p.relDir === "." ? "" : p.relDir]),
   );
-
-  // Sentinel: externals are expected non-resolutions, not failures.
-  const EXTERNAL = Symbol("external");
-
-  const resolveTo = (
-    fromPath: string,
-    specifier: string,
-  ): string | null | typeof EXTERNAL => {
+  return (fromPath, specifier) => {
     if (specifier.startsWith(".")) {
       const base = normalizeSegments(`${posixDirname(fromPath)}/${specifier}`);
-      if (base === "") return null;
-      for (const c of candidatesFor(base)) if (byPath.has(c)) return c;
-      return null;
+      if (base === "") return { kind: "unresolved" };
+      for (const c of candidatesFor(base))
+        if (byPath.has(c)) return { kind: "file", path: c };
+      return { kind: "unresolved" };
     }
     const pkg = resolveWorkspacePackage(specifier, packageNames);
-    if (pkg === null) return EXTERNAL;
+    if (pkg === null) return { kind: "external" };
     const relDir = relDirOf.get(pkg) ?? "";
     const prefix = relDir === "" ? "" : `${relDir}/`;
     const subpath = specifier
@@ -114,10 +119,19 @@ export function buildFileGraph(
         ? [`${prefix}src/index`, `${prefix}index`, `${prefix}src/main`]
         : [`${prefix}${subpath}`, `${prefix}src/${subpath}`];
     for (const base of bases) {
-      for (const c of candidatesFor(base)) if (byPath.has(c)) return c;
+      for (const c of candidatesFor(base))
+        if (byPath.has(c)) return { kind: "file", path: c };
     }
-    return null;
+    return { kind: "unresolved" };
   };
+}
+
+export function buildFileGraph(
+  workspace: WorkspaceInfo,
+  files: ScannedFile[],
+): FileGraphResult {
+  const byPath = new Set(files.map((f) => f.path));
+  const resolve = createSpecifierResolver(workspace, byPath);
 
   const dependentsOf = new Map<string, Set<string>>();
   const valueDependentsOf = new Map<string, Set<string>>();
@@ -128,15 +142,16 @@ export function buildFileGraph(
 
   for (const file of files) {
     for (const imp of file.imports) {
-      const target = resolveTo(file.path, imp.specifier);
-      if (target === EXTERNAL) {
+      const resolved = resolve(file.path, imp.specifier);
+      if (resolved.kind === "external") {
         externalImports += 1;
         continue;
       }
-      if (target === null) {
+      if (resolved.kind === "unresolved") {
         unresolvedImports += 1;
         continue;
       }
+      const target = resolved.path;
       if (target === file.path) continue; // self-import via index barrels
       let deps = dependenciesOf.get(file.path);
       if (deps === undefined) dependenciesOf.set(file.path, (deps = new Set()));

@@ -18,6 +18,9 @@ function file(path: string, pkg: string | null, loc: number): ScannedFile {
     cognitive: { total: 0, max: 0 },
     functions: [],
     imports: [],
+    importBindings: [],
+    exports: [],
+    exportStars: [],
     parseErrors: 0,
   };
 }
